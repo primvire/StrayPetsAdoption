@@ -41,6 +41,7 @@ else
 @if (user.CanSubmitValidId)
 {
     <form asp-action="SubmitValidId" method="post" enctype="multipart/form-data" class="col-md-6 mb-4">
+        <partial name="_QaNotice" />
         <label for="ValidId" class="form-label">Upload a valid government ID</label>
         <input type="file" id="ValidId" name="ValidId" required class="form-control" accept="image/jpeg,image/png,image/webp" />
         <div class="form-text">JPEG, PNG or WebP, up to 10 MB. Only administrators can see it.</div>
@@ -65,6 +66,7 @@ else
     @if (user.CanSubmitShelterCertificate)
     {
         <form asp-action="SubmitShelter" method="post" enctype="multipart/form-data" class="col-md-6">
+            <partial name="_QaNotice" />
             <p>@(user.Role == UserRole.Rescuer ? "Run a registered shelter? Apply to upgrade your account." : "Submit a new certificate.")</p>
             <div class="mb-2">
                 <label for="ShelterName" class="form-label">Shelter name</label>
