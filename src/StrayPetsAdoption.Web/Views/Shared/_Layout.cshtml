@@ -32,6 +32,12 @@
                                 <a class="nav-link text-dark" asp-area="" asp-controller="MyPets" asp-action="Index">My pets</a>
                             </li>
                         }
+                        @if (User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Adopter))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="AdoptionApplications" asp-action="Index">My applications</a>
+                            </li>
+                        }
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>

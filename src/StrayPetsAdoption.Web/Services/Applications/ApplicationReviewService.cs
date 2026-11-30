@@ -1,0 +1,71 @@
+using Microsoft.EntityFrameworkCore;
+using StrayPetsAdoption.Web.Data;
+using StrayPetsAdoption.Web.Models.Entities;
+using StrayPetsAdoption.Web.Models.Enums;
+
+namespace StrayPetsAdoption.Web.Services.Applications;
+
+public class ApplicationReviewService(ApplicationDbContext db) : IApplicationReviewService
+{
+    public Task<Pet?> FindPetWithApplicationsAsync(int petId, string rescuerId) => db.Pets
+        .AsNoTracking()
+        .Include(p => p.Applications.OrderByDescending(a => a.CreatedAt))
+        .ThenInclude(a => a.Adopter)
+        .SingleOrDefaultAsync(p => p.Id == petId && p.RescuerId == rescuerId);
+
+    public async Task<ApplicationChangeResult> ApproveAsync(int applicationId, string rescuerId)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        var target = await db.LockPetOfApplicationAsync(applicationId, a => a.Pet!.RescuerId == rescuerId);
+        if (target is not var (pet, application))
+        {
+            return ApplicationChangeResult.NotFound;
+        }
+
+        if (pet.IsRemovedByAdmin || pet.IsArchived)
+        {
+            return ApplicationChangeResult.PetUnavailable;
+        }
+
+        if (!application.TryApprove())
+        {
+            return ApplicationChangeResult.NotPending;
+        }
+
+        var competing = await db.AdoptionApplications
+            .Where(a => a.PetId == pet.Id && a.Id != applicationId && a.Status == ApplicationStatus.Pending)
+            .ToListAsync();
+        foreach (var other in competing)
+        {
+            other.TryReject();
+        }
+
+        pet.MarkAdopted();
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return ApplicationChangeResult.Success;
+    }
+
+    public async Task<ApplicationChangeResult> RejectAsync(int applicationId, string rescuerId)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        var target = await db.LockPetOfApplicationAsync(applicationId, a => a.Pet!.RescuerId == rescuerId);
+        if (target is not var (pet, application))
+        {
+            return ApplicationChangeResult.NotFound;
+        }
+
+        if (!application.TryReject())
+        {
+            return ApplicationChangeResult.NotPending;
+        }
+
+        await db.SaveChangesAsync();
+        pet.SyncStatusWithApplications(await db.HasPendingApplicationsAsync(pet.Id));
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return ApplicationChangeResult.Success;
+    }
+}

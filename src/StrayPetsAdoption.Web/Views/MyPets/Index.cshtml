@@ -33,9 +33,10 @@ else
                     }
                 </td>
                 <td>
+                    <a asp-controller="ApplicationReviews" asp-action="Index" asp-route-petId="@pet.Id">Applications</a>
                     @if (!pet.IsArchived)
                     {
-                        <a asp-action="Edit" asp-route-id="@pet.Id">Edit</a>
+                        <a asp-action="Edit" asp-route-id="@pet.Id" class="ms-2">Edit</a>
                         <a asp-action="Delete" asp-route-id="@pet.Id" class="ms-2">Delete</a>
                     }
                 </td>

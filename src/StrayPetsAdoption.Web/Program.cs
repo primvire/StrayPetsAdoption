@@ -8,6 +8,7 @@ using StrayPetsAdoption.Web.Data.Seeding;
 using StrayPetsAdoption.Web.Identity;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Services.Accounts;
+using StrayPetsAdoption.Web.Services.Applications;
 using StrayPetsAdoption.Web.Services.Email;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.Services.Photos;
@@ -57,6 +58,8 @@ builder.Services.AddSingleton<IPhotoSanitizer, SkiaPhotoSanitizer>();
 builder.Services.AddSingleton<IPhotoStorage, LocalPhotoStorage>();
 builder.Services.AddScoped<IPetCatalogService, PetCatalogService>();
 builder.Services.AddScoped<IPetManagementService, PetManagementService>();
+builder.Services.AddScoped<IAdopterApplicationService, AdopterApplicationService>();
+builder.Services.AddScoped<IApplicationReviewService, ApplicationReviewService>();
 
 builder.Services.AddDataSeeding(builder.Configuration);
 builder.Services.AddControllersWithViews(options =>

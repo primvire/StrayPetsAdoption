@@ -1,4 +1,3 @@
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Models.Entities;
@@ -9,8 +8,6 @@ namespace StrayPetsAdoption.Web.Services.Pets;
 
 public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos) : IPetManagementService
 {
-    private const int ForeignKeyViolation = 547;
-
     public async Task<IReadOnlyList<Pet>> ListAsync(string rescuerId) => await db.Pets
         .AsNoTracking()
         .Where(p => p.RescuerId == rescuerId)
@@ -92,8 +89,11 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos)
 
     public async Task<PetDeleteResult> DeleteAsync(int petId, string rescuerId)
     {
-        var pet = await FindEditableAsync(petId, rescuerId);
-        if (pet is null)
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        // Locked, so no application can arrive between the checks and the delete.
+        var pet = await db.LockPetAsync(petId);
+        if (pet is null || pet.RescuerId != rescuerId || pet.IsArchived)
         {
             return PetDeleteResult.NotFound;
         }
@@ -109,19 +109,13 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos)
         {
             pet.Archive();
             await db.SaveChangesAsync();
+            await transaction.CommitAsync();
             return PetDeleteResult.Archived;
         }
 
         db.Pets.Remove(pet);
-        try
-        {
-            await db.SaveChangesAsync();
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: ForeignKeyViolation })
-        {
-            // An application arrived between the check and the delete.
-            return PetDeleteResult.HasPendingApplications;
-        }
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         photos.Delete(pet.PhotoUrl);
         return PetDeleteResult.Deleted;
