@@ -385,6 +385,9 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsRemovedByAdmin")
                         .HasColumnType("bit");
 

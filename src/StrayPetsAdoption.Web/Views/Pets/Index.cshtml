@@ -1,0 +1,43 @@
+@using StrayPetsAdoption.Web.ViewModels.Pets
+@model PetBrowseViewModel
+@{
+    ViewData["Title"] = "Browse pets";
+    var results = Model.Results;
+}
+<h1>Browse pets</h1>
+<partial name="_SearchForm" model="Model.Criteria" />
+<p>@results.TotalCount @(results.TotalCount == 1 ? "pet" : "pets") found</p>
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
+    @foreach (var pet in results.Items)
+    {
+        <div class="col">
+            <div class="card h-100">
+                @if (pet.PhotoUrl is not null)
+                {
+                    <img src="@pet.PhotoUrl" class="card-img-top object-fit-cover" height="200" alt="Photo of @pet.Name" loading="lazy" />
+                }
+                <div class="card-body">
+                    <h2 class="card-title h5"><a asp-action="Details" asp-route-id="@pet.Id" class="stretched-link">@pet.Name</a></h2>
+                    <span class="badge @PetDisplay.BadgeClass(pet.Status)">@pet.Status</span>
+                    <p class="card-text mb-0">@pet.Species@(pet.Breed is null ? "" : $", {pet.Breed}")</p>
+                    <p class="card-text mb-0">@PetDisplay.Age(pet.AgeMonths), @pet.Sex, @pet.Size</p>
+                    <p class="card-text text-muted">@pet.Location</p>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+@if (results.TotalPages > 1)
+{
+    <nav class="mt-3 d-flex gap-3" aria-label="Pages">
+        @if (results.PageNumber > 1)
+        {
+            <a asp-action="Index" asp-all-route-data="Model.Criteria.ToRouteValues(results.PageNumber - 1)">Previous</a>
+        }
+        <span>Page @results.PageNumber of @results.TotalPages</span>
+        @if (results.PageNumber < results.TotalPages)
+        {
+            <a asp-action="Index" asp-all-route-data="Model.Criteria.ToRouteValues(results.PageNumber + 1)">Next</a>
+        }
+    </nav>
+}

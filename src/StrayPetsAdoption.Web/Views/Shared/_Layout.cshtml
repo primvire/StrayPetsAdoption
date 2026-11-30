@@ -24,6 +24,15 @@
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Pets" asp-action="Index">Browse pets</a>
+                        </li>
+                        @if (User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.RescuerShelter))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="MyPets" asp-action="Index">My pets</a>
+                            </li>
+                        }
+                        <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
                     </ul>
@@ -34,7 +43,7 @@
     </header>
     <div class="container">
         <main role="main" class="pb-3">
-            @if (TempData["StatusMessage"] is string statusMessage)
+            @if (TempData[StrayPetsAdoption.Web.Models.Common.TempDataKeys.StatusMessage] is string statusMessage)
             {
                 <div class="alert alert-info" role="status">@statusMessage</div>
             }

@@ -1,0 +1,14 @@
+@model StrayPetsAdoption.Web.ViewModels.Pets.PetFormViewModel
+@{
+    ViewData["Title"] = "Edit listing";
+}
+<h1>Edit listing</h1>
+<form asp-action="Edit" method="post" enctype="multipart/form-data" class="col-md-7">
+    <partial name="_PetForm" />
+    <p class="text-muted">Leave the photo empty to keep the current one.</p>
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a asp-action="Index" class="btn btn-link">Cancel</a>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

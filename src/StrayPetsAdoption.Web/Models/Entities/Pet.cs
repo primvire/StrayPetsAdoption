@@ -35,5 +35,10 @@ public class Pet : AuditableEntity
 
     public string? ModerationNote { get; private set; }
 
+    /// <summary>Withdrawn by its rescuer but kept because it has history.</summary>
+    public bool IsArchived { get; private set; }
+
     public ICollection<AdoptionApplication> Applications { get; } = new List<AdoptionApplication>();
+
+    public void Archive() => IsArchived = true;
 }

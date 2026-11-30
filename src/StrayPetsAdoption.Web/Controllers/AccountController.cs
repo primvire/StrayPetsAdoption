@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Services.Accounts;
 using StrayPetsAdoption.Web.ViewModels.Account;
 
@@ -8,7 +9,6 @@ namespace StrayPetsAdoption.Web.Controllers;
 public class AccountController(IAccountService accounts) : Controller
 {
     private const string VerificationEmailKey = "VerificationEmail";
-    private const string StatusMessageKey = "StatusMessage";
 
     [HttpGet]
     public IActionResult Register() => IsSignedIn ? RedirectHome() : View(new RegisterViewModel());
@@ -59,7 +59,7 @@ public class AccountController(IAccountService accounts) : Controller
         }
 
         TempData.Remove(VerificationEmailKey);
-        TempData[StatusMessageKey] = "Your email is verified. You can now log in.";
+        TempData[TempDataKeys.StatusMessage] = "Your email is verified. You can now log in.";
         return RedirectToAction(nameof(Login));
     }
 
@@ -68,7 +68,7 @@ public class AccountController(IAccountService accounts) : Controller
     {
         if (!ModelState.IsValid)
         {
-            TempData[StatusMessageKey] = "Enter a valid email address to receive a new code.";
+            TempData[TempDataKeys.StatusMessage] = "Enter a valid email address to receive a new code.";
             return RedirectToAction(nameof(VerifyEmail));
         }
 
@@ -128,7 +128,7 @@ public class AccountController(IAccountService accounts) : Controller
     private RedirectToActionResult RedirectToVerification(string email, string message)
     {
         TempData[VerificationEmailKey] = email;
-        TempData[StatusMessageKey] = message;
+        TempData[TempDataKeys.StatusMessage] = message;
         return RedirectToAction(nameof(VerifyEmail));
     }
 }

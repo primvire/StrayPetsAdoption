@@ -1,0 +1,10 @@
+@model StrayPetsAdoption.Web.Models.Entities.Pet
+@{
+    ViewData["Title"] = "Delete listing";
+}
+<h1>Delete @Model.Name?</h1>
+<p>This removes the listing from the gallery. Listings with application history are archived instead of deleted.</p>
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+    <button type="submit" class="btn btn-danger">Delete</button>
+    <a asp-action="Index" class="btn btn-link">Cancel</a>
+</form>
