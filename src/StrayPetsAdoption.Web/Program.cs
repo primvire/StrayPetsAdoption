@@ -11,11 +11,11 @@ using StrayPetsAdoption.Web.Identity;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Services.Accounts;
 using StrayPetsAdoption.Web.Services.Applications;
-using StrayPetsAdoption.Web.Services.Documents;
 using StrayPetsAdoption.Web.Services.Email;
 using StrayPetsAdoption.Web.Services.Moderation;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.Services.Photos;
+using StrayPetsAdoption.Web.Services.Storage;
 using StrayPetsAdoption.Web.Services.Verification;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -31,7 +31,7 @@ if (builder.Environment.IsStaging())
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
-builder.AddPersistentDataProtection();
+builder.AddFileStorage();
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<AuditTimestampInterceptor>();
@@ -78,14 +78,11 @@ builder.Services.AddScoped<IVerificationCodeMailer, VerificationCodeMailer>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 
-builder.Services.AddSingleton<IPhotoSanitizer, SkiaPhotoSanitizer>();
-builder.Services.AddSingleton<IPhotoStorage, LocalPhotoStorage>();
 builder.Services.AddScoped<IPetCatalogService, PetCatalogService>();
 builder.Services.AddScoped<IPetManagementService, PetManagementService>();
 builder.Services.AddScoped<IAdopterApplicationService, AdopterApplicationService>();
 builder.Services.AddScoped<IApplicationReviewService, ApplicationReviewService>();
 
-builder.Services.AddSingleton<IVerificationDocumentStorage, LocalVerificationDocumentStorage>();
 builder.Services.AddScoped<IVerificationSubmissionService, VerificationSubmissionService>();
 builder.Services.AddScoped<IVerificationReviewService, VerificationReviewService>();
 builder.Services.AddScoped<IUserModerationService, UserModerationService>();
@@ -103,7 +100,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 
 var app = builder.Build();
 
-app.EnsureStorageFolders();
+app.PrepareStorage();
 await app.MigrateDatabaseAsync();
 await app.SeedDataAsync();
 
@@ -118,12 +115,11 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Uploads appear at runtime, so MapStaticAssets (build-time files only) cannot serve them.
-var uploadsPath = Path.Combine(app.Environment.WebRootPath, LocalPhotoStorage.UploadsFolder);
+// Uploads live outside the app folder; only the public uploads folder is served, never the storage root.
 app.UseStaticFiles(new StaticFileOptions
 {
-    FileProvider = new PhysicalFileProvider(uploadsPath),
-    RequestPath = $"/{LocalPhotoStorage.UploadsFolder}",
+    FileProvider = new PhysicalFileProvider(app.Services.GetRequiredService<StoragePaths>().Uploads),
+    RequestPath = LocalPhotoStorage.RequestPath,
     OnPrepareResponse = context => context.Context.Response.Headers.XContentTypeOptions = "nosniff",
 });
 
