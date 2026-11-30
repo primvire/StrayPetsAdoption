@@ -1,0 +1,41 @@
+@using StrayPetsAdoption.Web.ViewModels.Pets
+@model PetDetailsViewModel
+@{
+    var pet = Model.Pet;
+    ViewData["Title"] = pet.Name;
+}
+<div class="row">
+    <div class="col-md-5">
+        @if (pet.PhotoUrl is not null)
+        {
+            <img src="@pet.PhotoUrl" class="img-fluid rounded" alt="Photo of @pet.Name" />
+        }
+    </div>
+    <div class="col-md-7">
+        <h1>@pet.Name <span class="badge fs-6 @PetDisplay.BadgeClass(pet.Status)">@pet.Status</span></h1>
+        @if (pet.IsRemovedByAdmin || pet.IsArchived)
+        {
+            <p class="alert alert-warning">Only you can see this listing.</p>
+        }
+        <dl class="row">
+            <dt class="col-sm-4">Species</dt><dd class="col-sm-8">@pet.Species</dd>
+            <dt class="col-sm-4">Breed</dt><dd class="col-sm-8">@(pet.Breed ?? "Not specified")</dd>
+            <dt class="col-sm-4">Age</dt><dd class="col-sm-8">@PetDisplay.Age(pet.AgeMonths)</dd>
+            <dt class="col-sm-4">Sex</dt><dd class="col-sm-8">@pet.Sex</dd>
+            <dt class="col-sm-4">Size</dt><dd class="col-sm-8">@pet.Size</dd>
+            <dt class="col-sm-4">Health</dt><dd class="col-sm-8">@pet.HealthStatus</dd>
+            <dt class="col-sm-4">Location</dt><dd class="col-sm-8">@pet.Location</dd>
+            <dt class="col-sm-4">Listed by</dt><dd class="col-sm-8">@pet.Rescuer?.DisplayName <partial name="_VerifiedBadge" model="@(pet.Rescuer?.VerifiedBadge ?? string.Empty)" /></dd>
+        </dl>
+        <h2 class="h5">Story</h2>
+        <p style="white-space: pre-line">@pet.Description</p>
+        @if (Model.CanApply)
+        {
+            <a asp-controller="AdoptionApplications" asp-action="Create" asp-route-petId="@pet.Id" class="btn btn-primary">Apply to Adopt</a>
+        }
+        @if (Model.IsOwner && !pet.IsArchived)
+        {
+            <a asp-controller="MyPets" asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-outline-primary">Edit</a>
+        }
+    </div>
+</div>

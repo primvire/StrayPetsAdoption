@@ -1,0 +1,50 @@
+@using StrayPetsAdoption.Web.Models.Enums
+@model StrayPetsAdoption.Web.ViewModels.Pets.PetFormViewModel
+<div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" />
+    <span asp-validation-for="Name" class="text-danger"></span>
+</div>
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Species" class="form-label"></label>
+        <select asp-for="Species" asp-items="Html.GetEnumSelectList<PetSpecies>()" class="form-select"><option value="">Choose...</option></select>
+        <span asp-validation-for="Species" class="text-danger"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Breed" class="form-label"></label>
+        <input asp-for="Breed" class="form-control" />
+        <span asp-validation-for="Breed" class="text-danger"></span>
+    </div>
+    <div class="col-sm-4 mb-3">
+        <label asp-for="AgeMonths" class="form-label"></label>
+        <input asp-for="AgeMonths" class="form-control" />
+        <span asp-validation-for="AgeMonths" class="text-danger"></span>
+    </div>
+    <div class="col-sm-4 mb-3">
+        <label asp-for="Sex" class="form-label"></label>
+        <select asp-for="Sex" asp-items="Html.GetEnumSelectList<PetSex>()" class="form-select"><option value="">Choose...</option></select>
+        <span asp-validation-for="Sex" class="text-danger"></span>
+    </div>
+    <div class="col-sm-4 mb-3">
+        <label asp-for="Size" class="form-label"></label>
+        <select asp-for="Size" asp-items="Html.GetEnumSelectList<PetSize>()" class="form-select"><option value="">Choose...</option></select>
+        <span asp-validation-for="Size" class="text-danger"></span>
+    </div>
+</div>
+<div class="mb-3">
+    <label asp-for="HealthStatus" class="form-label"></label>
+    <input asp-for="HealthStatus" class="form-control" />
+    <span asp-validation-for="HealthStatus" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <textarea asp-for="Description" class="form-control" rows="5"></textarea>
+    <span asp-validation-for="Description" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Location" class="form-label"></label>
+    <input asp-for="Location" class="form-control" />
+    <span asp-validation-for="Location" class="text-danger"></span>
+</div>

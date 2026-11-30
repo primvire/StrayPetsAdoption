@@ -1,0 +1,136 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using StrayPetsAdoption.Web.Models.Common;
+using StrayPetsAdoption.Web.Services.Accounts;
+using StrayPetsAdoption.Web.ViewModels.Account;
+
+namespace StrayPetsAdoption.Web.Controllers;
+
+public class AccountController(IAccountService accounts) : Controller
+{
+    // Room for an ID and a certificate of 10 MB each.
+    private const int MaxRegistrationBytes = 25 * 1024 * 1024;
+
+    private const string VerificationEmailKey = "VerificationEmail";
+
+    [HttpGet]
+    public IActionResult Register() => IsSignedIn ? RedirectHome() : View(new RegisterViewModel());
+
+    [HttpPost, RequestSizeLimit(MaxRegistrationBytes)]
+    public async Task<IActionResult> Register(RegisterViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var result = await accounts.RegisterAsync(model.ToRequest());
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error);
+            }
+
+            return View(model);
+        }
+
+        return RedirectToVerification(model.Email, result.EmailSent
+            ? "We sent a 6-digit code to your email."
+            : "Your account was created, but the code could not be sent. Request a new one in a minute.");
+    }
+
+    [HttpGet]
+    public IActionResult VerifyEmail() => View(new VerifyEmailViewModel
+    {
+        Email = TempData.Peek(VerificationEmailKey) as string ?? string.Empty,
+    });
+
+    [HttpPost]
+    public async Task<IActionResult> VerifyEmail(VerifyEmailViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        if (!await accounts.VerifyEmailAsync(model.Email, model.Code))
+        {
+            ModelState.AddModelError(string.Empty, "The code is invalid or has expired. Check it or request a new one.");
+            return View(model);
+        }
+
+        TempData.Remove(VerificationEmailKey);
+        TempData[TempDataKeys.StatusMessage] = "Your email is verified. You can now log in.";
+        return RedirectToAction(nameof(Login));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ResendCode(ResendCodeViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            TempData[TempDataKeys.StatusMessage] = "Enter a valid email address to receive a new code.";
+            return RedirectToAction(nameof(VerifyEmail));
+        }
+
+        await accounts.ResendVerificationCodeAsync(model.Email);
+        return RedirectToVerification(
+            model.Email,
+            "If this account still needs verification, a new code is on its way. Wait a minute between requests (up to 5 per hour).");
+    }
+
+    [HttpGet]
+    public IActionResult Login(string? returnUrl = null) =>
+        IsSignedIn ? RedirectHome() : View(new LoginViewModel { ReturnUrl = returnUrl });
+
+    [HttpPost]
+    public async Task<IActionResult> Login(LoginViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        switch (await accounts.LoginAsync(model.Email, model.Password, model.RememberMe))
+        {
+            case LoginResult.Success:
+                return Url.IsLocalUrl(model.ReturnUrl) ? LocalRedirect(model.ReturnUrl) : RedirectHome();
+            case LoginResult.EmailNotConfirmed:
+                return RedirectToVerification(
+                    model.Email, "Verify your email before logging in. Request a new code if yours has expired.");
+            case LoginResult.Suspended:
+                ModelState.AddModelError(string.Empty, "This account is suspended. Contact an administrator.");
+                break;
+            case LoginResult.LockedOut:
+                ModelState.AddModelError(string.Empty, "Too many failed attempts. Try again later.");
+                break;
+            default:
+                ModelState.AddModelError(string.Empty, "Invalid email or password.");
+                break;
+        }
+
+        return View(model);
+    }
+
+    [HttpPost, Authorize]
+    public async Task<IActionResult> Logout()
+    {
+        await accounts.LogoutAsync();
+        return RedirectHome();
+    }
+
+    [HttpGet]
+    public IActionResult AccessDenied() => View();
+
+    private bool IsSignedIn => User.Identity?.IsAuthenticated == true;
+
+    private RedirectToActionResult RedirectHome() => RedirectToAction(nameof(HomeController.Index), "Home");
+
+    private RedirectToActionResult RedirectToVerification(string email, string message)
+    {
+        TempData[VerificationEmailKey] = email;
+        TempData[TempDataKeys.StatusMessage] = message;
+        return RedirectToAction(nameof(VerifyEmail));
+    }
+}

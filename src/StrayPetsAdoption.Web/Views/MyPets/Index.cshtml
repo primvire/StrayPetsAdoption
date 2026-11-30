@@ -1,0 +1,47 @@
+@using StrayPetsAdoption.Web.ViewModels.Pets
+@model IReadOnlyList<StrayPetsAdoption.Web.Models.Entities.Pet>
+@{
+    ViewData["Title"] = "My pets";
+}
+<h1>My pets</h1>
+<p><a asp-action="Create" class="btn btn-primary">List a pet</a></p>
+@if (Model.Count == 0)
+{
+    <p>You have not listed any pets yet.</p>
+}
+else
+{
+    <table class="table align-middle">
+        <thead><tr><th>Name</th><th>Species</th><th>Age</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var pet in Model)
+        {
+            <tr>
+                <td><a asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id">@pet.Name</a></td>
+                <td>@pet.Species</td>
+                <td>@PetDisplay.Age(pet.AgeMonths)</td>
+                <td>
+                    <span class="badge @PetDisplay.BadgeClass(pet.Status)">@pet.Status</span>
+                    @if (pet.IsArchived)
+                    {
+                        <span class="badge bg-dark">Archived</span>
+                    }
+                    @if (pet.IsRemovedByAdmin)
+                    {
+                        <span class="badge bg-danger">Removed by admin</span>
+                        <div class="small text-muted">@pet.ModerationNote</div>
+                    }
+                </td>
+                <td>
+                    <a asp-controller="ApplicationReviews" asp-action="Index" asp-route-petId="@pet.Id">Applications</a>
+                    @if (!pet.IsArchived)
+                    {
+                        <a asp-action="Edit" asp-route-id="@pet.Id" class="ms-2">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@pet.Id" class="ms-2">Delete</a>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

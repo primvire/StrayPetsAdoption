@@ -1,0 +1,39 @@
+@using StrayPetsAdoption.Web.Models.Enums
+@using StrayPetsAdoption.Web.ViewModels.Applications
+@using StrayPetsAdoption.Web.ViewModels.Pets
+@model StrayPetsAdoption.Web.Models.Entities.Pet
+@{
+    ViewData["Title"] = "Applications";
+}
+<h1>Applications for @Model.Name <span class="badge fs-6 @PetDisplay.BadgeClass(Model.Status)">@Model.Status</span></h1>
+<p><a asp-controller="MyPets" asp-action="Index">Back to my pets</a></p>
+@if (Model.Applications.Count == 0)
+{
+    <p>No applications yet.</p>
+}
+@foreach (var application in Model.Applications)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <h2 class="h5">@application.Adopter?.FullName <partial name="_VerifiedBadge" model="@(application.Adopter?.VerifiedBadge ?? string.Empty)" /> <span class="badge @ApplicationDisplay.BadgeClass(application.Status)">@application.Status</span></h2>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Submitted</dt><dd class="col-sm-9">@application.CreatedAt.LocalDateTime.ToString("MMM d, yyyy h:mm tt")</dd>
+                <dt class="col-sm-3">Reason</dt><dd class="col-sm-9" style="white-space: pre-line">@application.Reason</dd>
+                <dt class="col-sm-3">Living situation</dt><dd class="col-sm-9" style="white-space: pre-line">@application.LivingSituation</dd>
+                <dt class="col-sm-3">Other pets</dt><dd class="col-sm-9">@(application.OtherPets ?? "None given")</dd>
+                <dt class="col-sm-3">Contact number</dt><dd class="col-sm-9">@application.ContactNumber</dd>
+            </dl>
+            @if (application.Status == ApplicationStatus.Pending)
+            {
+                <form method="post">
+                    <input type="hidden" name="petId" value="@Model.Id" />
+                    @if (!Model.IsRemovedByAdmin)
+                    {
+                        <button type="submit" asp-action="Approve" asp-route-id="@application.Id" class="btn btn-success">Approve</button>
+                    }
+                    <button type="submit" asp-action="Reject" asp-route-id="@application.Id" class="btn btn-outline-danger">Reject</button>
+                </form>
+            }
+        </div>
+    </div>
+}

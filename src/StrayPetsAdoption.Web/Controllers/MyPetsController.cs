@@ -1,0 +1,128 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using StrayPetsAdoption.Web.Models.Common;
+using StrayPetsAdoption.Web.Services.Pets;
+using StrayPetsAdoption.Web.ViewModels.Pets;
+
+namespace StrayPetsAdoption.Web.Controllers;
+
+/// <summary>Listing management for the signed-in rescuer or shelter.</summary>
+[Authorize(Roles = AppRoles.PetManagers)]
+public class MyPetsController(IPetManagementService pets) : Controller
+{
+    // Above the 5 MB photo limit, so a slightly large photo gets a form error instead of a dropped request.
+    private const int MaxRequestBytes = 10 * 1024 * 1024;
+
+    private string RescuerId => User.GetUserId()!;
+
+    [HttpGet]
+    public async Task<IActionResult> Index() => View(await pets.ListAsync(RescuerId));
+
+    [HttpGet]
+    public async Task<IActionResult> Create() =>
+        await pets.CanPublishAsync(RescuerId) ? View(new OwnerPetFormViewModel()) : RedirectToVerification();
+
+    [HttpPost, RequestSizeLimit(MaxRequestBytes)]
+    public async Task<IActionResult> Create(OwnerPetFormViewModel model)
+    {
+        if (model.Photo is null)
+        {
+            ModelState.AddModelError(nameof(model.Photo), "Choose a photo.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var result = await pets.CreateAsync(RescuerId, model.ToDetails(), model.Photo!);
+        if (result.IsUnverified)
+        {
+            return RedirectToVerification();
+        }
+
+        if (result.PhotoError is not null)
+        {
+            ModelState.AddModelError(nameof(model.Photo), result.PhotoError);
+            return View(model);
+        }
+
+        return RedirectWithMessage("Pet listed.");
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var pet = await pets.FindEditableAsync(id, RescuerId);
+        if (pet is null)
+        {
+            return NotFound();
+        }
+
+        if (!await pets.CanPublishAsync(RescuerId))
+        {
+            return RedirectToVerification();
+        }
+
+        var model = new OwnerPetFormViewModel();
+        model.CopyFrom(pet);
+        return View(model);
+    }
+
+    [HttpPost, RequestSizeLimit(MaxRequestBytes)]
+    public async Task<IActionResult> Edit(int id, OwnerPetFormViewModel model)
+    {
+        if (await pets.FindEditableAsync(id, RescuerId) is null)
+        {
+            return NotFound();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var result = await pets.UpdateAsync(id, RescuerId, model.ToDetails(), model.Photo);
+        if (result.IsUnverified)
+        {
+            return RedirectToVerification();
+        }
+
+        if (result.PhotoError is not null)
+        {
+            ModelState.AddModelError(nameof(model.Photo), result.PhotoError);
+            return View(model);
+        }
+
+        return result.PetId is null ? NotFound() : RedirectWithMessage("Listing updated.");
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var pet = await pets.FindEditableAsync(id, RescuerId);
+        return pet is null ? NotFound() : View(pet);
+    }
+
+    [HttpPost, ActionName("Delete")]
+    public async Task<IActionResult> DeleteConfirmed(int id) => await pets.DeleteAsync(id, RescuerId) switch
+    {
+        PetDeleteResult.Deleted => RedirectWithMessage("Listing deleted."),
+        PetDeleteResult.Archived => RedirectWithMessage("Listing archived to preserve its history."),
+        PetDeleteResult.HasPendingApplications => RedirectWithMessage(
+            "This pet has pending applications. Resolve them before deleting the listing."),
+        _ => NotFound(),
+    };
+
+    private RedirectToActionResult RedirectToVerification()
+    {
+        TempData[TempDataKeys.StatusMessage] = "Your account must be verified before you can create or edit listings.";
+        return RedirectToAction(nameof(ProfileController.Index), "Profile");
+    }
+
+    private RedirectToActionResult RedirectWithMessage(string message)
+    {
+        TempData[TempDataKeys.StatusMessage] = message;
+        return RedirectToAction(nameof(Index));
+    }
+}

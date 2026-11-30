@@ -1,0 +1,34 @@
+@model StrayPetsAdoption.Web.ViewModels.Applications.ApplicationFormViewModel
+@{
+    ViewData["Title"] = "Apply to adopt";
+}
+<h1>Apply to adopt @Model.PetName</h1>
+<form asp-action="Create" method="post" class="col-md-7">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <input type="hidden" asp-for="PetId" />
+    <div class="mb-3">
+        <label asp-for="Reason" class="form-label"></label>
+        <textarea asp-for="Reason" class="form-control" rows="4"></textarea>
+        <span asp-validation-for="Reason" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="LivingSituation" class="form-label"></label>
+        <textarea asp-for="LivingSituation" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="LivingSituation" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="OtherPets" class="form-label"></label>
+        <input asp-for="OtherPets" class="form-control" />
+        <span asp-validation-for="OtherPets" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="ContactNumber" class="form-label"></label>
+        <input asp-for="ContactNumber" type="tel" class="form-control" autocomplete="tel" />
+        <span asp-validation-for="ContactNumber" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Submit application</button>
+    <a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId" class="btn btn-link">Cancel</a>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

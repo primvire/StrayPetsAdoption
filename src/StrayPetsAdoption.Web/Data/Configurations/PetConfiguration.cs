@@ -1,0 +1,44 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using StrayPetsAdoption.Web.Models.Entities;
+using StrayPetsAdoption.Web.Models.Enums;
+
+namespace StrayPetsAdoption.Web.Data.Configurations;
+
+public class PetConfiguration : IEntityTypeConfiguration<Pet>
+{
+    public void Configure(EntityTypeBuilder<Pet> builder)
+    {
+        builder.ToTable("Pets", table =>
+        {
+            table.HasEnumCheck<PetSpecies>("Pets", nameof(Pet.Species));
+            table.HasEnumCheck<PetSex>("Pets", nameof(Pet.Sex));
+            table.HasEnumCheck<PetSize>("Pets", nameof(Pet.Size));
+            table.HasEnumCheck<PetStatus>("Pets", nameof(Pet.Status));
+            table.HasCheckConstraint("CK_Pets_AgeMonths", "[AgeMonths] >= 0");
+        });
+
+        builder.Property(p => p.Name).HasMaxLength(100);
+        builder.Property(p => p.Species).HasEnumNameConversion();
+        builder.Property(p => p.Breed).HasMaxLength(100);
+        builder.Property(p => p.Sex).HasEnumNameConversion();
+        builder.Property(p => p.Size).HasEnumNameConversion();
+        builder.Property(p => p.HealthStatus).HasMaxLength(250);
+        builder.Property(p => p.Description).HasMaxLength(4000);
+        builder.Property(p => p.Location).HasMaxLength(200);
+        builder.Property(p => p.PhotoUrl).HasMaxLength(500);
+        builder.Property(p => p.Status).HasEnumNameConversion();
+        builder.Property(p => p.ModerationNote).HasMaxLength(1000);
+
+        // Supports the browse gallery and its filters.
+        builder.HasIndex(p => new { p.IsRemovedByAdmin, p.Status, p.CreatedAt });
+        builder.HasIndex(p => p.Species);
+        builder.HasIndex(p => p.Location);
+
+        // Listings must not vanish when an account is deleted; accounts are suspended instead.
+        builder.HasOne(p => p.Rescuer)
+            .WithMany(u => u.Pets)
+            .HasForeignKey(p => p.RescuerId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

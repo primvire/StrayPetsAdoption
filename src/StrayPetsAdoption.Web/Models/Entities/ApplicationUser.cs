@@ -1,0 +1,167 @@
+using Microsoft.AspNetCore.Identity;
+using StrayPetsAdoption.Web.Models.Common;
+using StrayPetsAdoption.Web.Models.Enums;
+
+namespace StrayPetsAdoption.Web.Models.Entities;
+
+public class ApplicationUser : IdentityUser, IHasCreatedAt
+{
+    public required string FullName { get; set; }
+
+    /// <summary>The account type; null for the seeded administrator.</summary>
+    public UserRole? Role { get; set; }
+
+    public bool IsSuspended { get; private set; }
+
+    public string? SuspensionReason { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public IdVerificationStatus IdVerificationStatus { get; private set; } = IdVerificationStatus.Pending;
+
+    /// <summary>Null until an ID is uploaded (accounts that predate ID verification).</summary>
+    public string? ValidIdFileName { get; private set; }
+
+    public string? IdRejectionReason { get; private set; }
+
+    public string? IdReviewedByAdminId { get; private set; }
+
+    public DateTimeOffset? IdReviewedAt { get; private set; }
+
+    public ShelterVerificationStatus ShelterVerificationStatus { get; private set; } = ShelterVerificationStatus.None;
+
+    public string? ShelterName { get; private set; }
+
+    public string? ShelterCertificateFileName { get; private set; }
+
+    public string? ShelterRejectionReason { get; private set; }
+
+    public string? ShelterReviewedByAdminId { get; private set; }
+
+    public DateTimeOffset? ShelterReviewedAt { get; private set; }
+
+    public ICollection<Pet> Pets { get; } = new List<Pet>();
+
+    public ICollection<AdoptionApplication> AdoptionApplications { get; } = new List<AdoptionApplication>();
+
+    public ICollection<EmailVerificationCode> VerificationCodes { get; } = new List<EmailVerificationCode>();
+
+    /// <summary>A shelter needs both its ID and its certificate approved; everyone else needs the ID.</summary>
+    public bool IsVerified => Role is not null
+        && IdVerificationStatus == IdVerificationStatus.Approved
+        && (Role != UserRole.Shelter || ShelterVerificationStatus == ShelterVerificationStatus.Approved);
+
+    public string? VerifiedBadge => IsVerified && !IsSuspended ? $"Verified {Role}" : null;
+
+    public string DisplayName => IsVerified && Role == UserRole.Shelter ? ShelterName ?? FullName : FullName;
+
+    public bool HasPendingValidId =>
+        IdVerificationStatus == IdVerificationStatus.Pending && ValidIdFileName is not null;
+
+    public bool HasPendingShelterCertificate => ShelterVerificationStatus == ShelterVerificationStatus.Pending;
+
+    public bool CanSubmitValidId => Role is not null
+        && IdVerificationStatus != IdVerificationStatus.Approved
+        && !HasPendingValidId;
+
+    public bool CanSubmitShelterCertificate =>
+        ShelterVerificationStatus is ShelterVerificationStatus.None or ShelterVerificationStatus.Rejected
+        && (Role == UserRole.Shelter || (Role == UserRole.Rescuer && IsVerified));
+
+    public bool TrySubmitValidId(string fileName)
+    {
+        if (!CanSubmitValidId)
+        {
+            return false;
+        }
+
+        IdVerificationStatus = IdVerificationStatus.Pending;
+        ValidIdFileName = fileName;
+        IdRejectionReason = null;
+        IdReviewedByAdminId = null;
+        IdReviewedAt = null;
+        return true;
+    }
+
+    /// <summary>Records the decision; a null <paramref name="rejectionReason"/> approves.</summary>
+    public bool TryReviewValidId(string adminId, string? rejectionReason, DateTimeOffset now)
+    {
+        if (!HasPendingValidId)
+        {
+            return false;
+        }
+
+        IdVerificationStatus = rejectionReason is null ? IdVerificationStatus.Approved : IdVerificationStatus.Rejected;
+        IdRejectionReason = rejectionReason;
+        IdReviewedByAdminId = adminId;
+        IdReviewedAt = now;
+        return true;
+    }
+
+    public bool TrySubmitShelterCertificate(string shelterName, string fileName)
+    {
+        if (!CanSubmitShelterCertificate)
+        {
+            return false;
+        }
+
+        ShelterVerificationStatus = ShelterVerificationStatus.Pending;
+        ShelterName = shelterName;
+        ShelterCertificateFileName = fileName;
+        ShelterRejectionReason = null;
+        ShelterReviewedByAdminId = null;
+        ShelterReviewedAt = null;
+        return true;
+    }
+
+    /// <summary>
+    /// Records the decision; a null <paramref name="rejectionReason"/> approves and makes the account a Shelter.
+    /// The caller keeps the Identity role in step.
+    /// </summary>
+    public bool TryReviewShelter(string adminId, string? rejectionReason, DateTimeOffset now)
+    {
+        if (!HasPendingShelterCertificate)
+        {
+            return false;
+        }
+
+        if (rejectionReason is null)
+        {
+            ShelterVerificationStatus = ShelterVerificationStatus.Approved;
+            Role = UserRole.Shelter;
+        }
+        else
+        {
+            ShelterVerificationStatus = ShelterVerificationStatus.Rejected;
+        }
+
+        ShelterRejectionReason = rejectionReason;
+        ShelterReviewedByAdminId = adminId;
+        ShelterReviewedAt = now;
+        return true;
+    }
+
+    public bool TrySuspend(string reason)
+    {
+        if (IsSuspended)
+        {
+            return false;
+        }
+
+        IsSuspended = true;
+        SuspensionReason = reason;
+        return true;
+    }
+
+    public bool TryReinstate()
+    {
+        if (!IsSuspended)
+        {
+            return false;
+        }
+
+        IsSuspended = false;
+        SuspensionReason = null;
+        return true;
+    }
+}

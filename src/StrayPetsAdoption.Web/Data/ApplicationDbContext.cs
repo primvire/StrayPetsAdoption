@@ -1,0 +1,23 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using StrayPetsAdoption.Web.Models.Entities;
+
+namespace StrayPetsAdoption.Web.Data;
+
+public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+    : IdentityDbContext<ApplicationUser>(options)
+{
+    public DbSet<Pet> Pets => Set<Pet>();
+
+    public DbSet<AdoptionApplication> AdoptionApplications => Set<AdoptionApplication>();
+
+    public DbSet<EmailVerificationCode> EmailVerificationCodes => Set<EmailVerificationCode>();
+
+    public DbSet<ModerationLog> ModerationLogs => Set<ModerationLog>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder); // Must run first: configures the Identity tables.
+        builder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+    }
+}

@@ -1,0 +1,28 @@
+@model AdminListViewModel<ApplicationUser>
+@{
+    ViewData["Title"] = "Users";
+}
+<h1>Users</h1>
+<form method="get" class="d-flex gap-2 mb-3">
+    <input name="search" value="@Model.Search" class="form-control w-auto" placeholder="Name or email" aria-label="Search" />
+    <label class="form-check-label align-self-center"><input type="checkbox" name="suspendedOnly" value="true" checked="@Model.Flagged" /> Suspended only</label>
+    <button type="submit" class="btn btn-primary">Search</button>
+</form>
+<table class="table align-middle">
+    <thead><tr><th>Email</th><th>Name</th><th>Type</th><th>ID</th><th>Shelter</th><th>Account</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var user in Model.Results.Items)
+    {
+        <tr>
+            <td>@user.Email</td>
+            <td>@user.FullName <partial name="_VerifiedBadge" model="@(user.VerifiedBadge ?? string.Empty)" /></td>
+            <td>@(user.Role?.ToString() ?? "Admin")</td>
+            <td>@(user.Role is null ? "" : user.IdVerificationStatus)</td>
+            <td>@(user.Role is null ? "" : user.ShelterVerificationStatus)</td>
+            <td>@(user.IsSuspended ? "Suspended" : "Active")</td>
+            <td><a asp-action="Details" asp-route-id="@user.Id">View</a></td>
+        </tr>
+    }
+    </tbody>
+</table>
+<partial name="_Pager" model="@((Model.Results.PageNumber, Model.Results.TotalPages, Model.Search, "suspendedOnly", Model.Flagged))" />

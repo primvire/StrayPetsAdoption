@@ -1,0 +1,72 @@
+@using StrayPetsAdoption.Web.Models.Enums
+@model StrayPetsAdoption.Web.ViewModels.Account.RegisterViewModel
+@{
+    ViewData["Title"] = "Register";
+}
+<h1>Register</h1>
+<form asp-action="Register" method="post" enctype="multipart/form-data" class="col-md-5">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="mb-3">
+        <label asp-for="FullName" class="form-label"></label>
+        <input asp-for="FullName" class="form-control" autocomplete="name" />
+        <span asp-validation-for="FullName" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" autocomplete="email" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Password" class="form-label"></label>
+        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="Password" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="ConfirmPassword" class="form-label"></label>
+        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Role" class="form-label"></label>
+        <select asp-for="Role" class="form-select">
+            <option value="">Choose...</option>
+            <option value="@UserRole.Adopter">Adopter</option>
+            <option value="@UserRole.Rescuer">Rescuer (individual)</option>
+            <option value="@UserRole.Shelter">Shelter (registered organization)</option>
+        </select>
+        <span asp-validation-for="Role" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="ValidId" class="form-label"></label>
+        <input asp-for="ValidId" class="form-control" accept="image/jpeg,image/png,image/webp" />
+        <div class="form-text">PhilID/National ID, Driver's License, Passport, UMID or Postal ID. JPEG, PNG or WebP, up to 10 MB. Only administrators can see it.</div>
+        <span asp-validation-for="ValidId" class="text-danger"></span>
+    </div>
+    <fieldset id="shelter-fields">
+        <legend class="h6">Shelters only</legend>
+        <div class="mb-3">
+            <label asp-for="ShelterName" class="form-label"></label>
+            <input asp-for="ShelterName" class="form-control" />
+            <span asp-validation-for="ShelterName" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="ShelterCertificate" class="form-label"></label>
+            <input asp-for="ShelterCertificate" class="form-control" accept="application/pdf,image/jpeg,image/png,image/webp" />
+            <div class="form-text">SEC/DTI Registration, Mayor's/Business Permit or BAI Animal Facility Registration. PDF, JPEG, PNG or WebP, up to 10 MB.</div>
+            <span asp-validation-for="ShelterCertificate" class="text-danger"></span>
+        </div>
+    </fieldset>
+    <button type="submit" class="btn btn-primary">Register</button>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const role = document.getElementById("Role");
+            const fields = document.getElementById("shelter-fields");
+            const update = () => { fields.hidden = role.value !== "Shelter"; };
+            role.addEventListener("change", update);
+            update();
+        })();
+    </script>
+}

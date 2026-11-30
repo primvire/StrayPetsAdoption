@@ -1,0 +1,34 @@
+@using StrayPetsAdoption.Web.Services.Documents
+@model (string UserId, VerificationDocumentType Type, string? FileName, bool IsPending)
+@if (Model.FileName is null)
+{
+    <p>No document uploaded.</p>
+}
+else
+{
+    var url = Url.Action("Document", new { id = Model.UserId, type = Model.Type });
+    var downloadUrl = Url.Action("Document", new { id = Model.UserId, type = Model.Type, download = true });
+    @if (Model.FileName.EndsWith(LocalVerificationDocumentStorage.PdfExtension, StringComparison.Ordinal))
+    {
+        <p><a href="@url" target="_blank" rel="noopener">Open PDF</a></p>
+    }
+    else
+    {
+        <p><a href="@url" target="_blank" rel="noopener"><img src="@url" class="img-fluid border" style="max-height: 400px" alt="Submitted document" /></a></p>
+    }
+    <p><a href="@downloadUrl">Download</a></p>
+    @if (Model.IsPending)
+    {
+        <form method="post" asp-action="Approve" asp-route-id="@Model.UserId" class="mb-2">
+            <input type="hidden" name="Type" value="@Model.Type" />
+            <input type="hidden" name="FileName" value="@Model.FileName" />
+            <button type="submit" class="btn btn-success">Approve</button>
+        </form>
+        <form method="post" asp-action="Reject" asp-route-id="@Model.UserId" class="col-md-6">
+            <input type="hidden" name="Type" value="@Model.Type" />
+            <input type="hidden" name="FileName" value="@Model.FileName" />
+            <input name="Reason" required maxlength="500" class="form-control mb-2" placeholder="Rejection reason" aria-label="Rejection reason" />
+            <button type="submit" class="btn btn-danger">Reject</button>
+        </form>
+    }
+}
