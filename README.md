@@ -1,147 +1,95 @@
 # Stray Pets Adoption Platform
 
-A web app where rescuers and shelters list stray pets and adopters apply to adopt them.
+A web platform that connects stray pets in the Philippines with adopters. Individual rescuers and registered shelters list pets, adopters apply to adopt them, and administrators verify identities and moderate content.
 
-Built with ASP.NET Core MVC (.NET 10), Entity Framework Core (Code-First) and Microsoft SQL Server.
+## Overview
 
-## Features
+Finding a home for a stray pet depends on trust: adopters need to know who is listing a pet, and rescuers need to know who is applying. The platform addresses this with verified accounts, a structured application process and an administrator audit trail.
 
-- Registration as Adopter, Rescuer or Shelter, with a valid government ID and a 6-digit email code
-- Password reset by email code
-- Pet listings with photos, search and filters
-- Adoption applications with automatic pet status (Available, Pending, Adopted)
-- Admin review of IDs and shelter certificates, account suspension, listing moderation and an audit log
-- "Verified" badges for adopters, rescuers and shelters
+1. Members register, confirm their email with a 6-digit code and submit a valid government ID.
+2. An administrator reviews the ID. Approved members receive a **Verified** badge.
+3. Verified rescuers and shelters list pets, and verified adopters apply.
+4. The rescuer or shelter approves one application. The pet becomes adopted and competing applications are closed automatically.
 
-## Prerequisites
+## Features by role
 
-| Tool | Notes |
+### Everyone
+- Browse pets with search and filters for species, age, size, sex, location and status
+- See whether a pet was posted by a Verified Rescuer or Verified Shelter
+- Reset a forgotten password with an emailed code
+
+### Adopter
+- Apply for a pet with a reason, living situation, other pets and contact number
+- Track every application in **My applications**
+- Cancel a pending application, and apply again later if the pet is still open
+
+### Rescuer
+- Create, edit, and delete or archive own listings with photos
+- Review applications, see which applicants are verified, and approve or reject them
+- Apply for an upgrade to Shelter with official documents
+
+### Shelter
+- All rescuer features, under the shelter's name
+- Verified with an ID and a certificate, such as SEC/DTI registration, a Mayor's/Business Permit or a BAI Animal Facility Registration
+
+### Admin
+- Review IDs and shelter certificates in a verification queue
+- Suspend and reinstate accounts, which hides and restores an owner's listings
+- Edit, remove and restore listings
+- See the history of every action with administrator, time and reason
+
+## Pet status
+
+| Status | Meaning |
 |---|---|
-| [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0) | 10.0.401 or a later 10.0 SDK (see `global.json`) |
-| SQL Server LocalDB or Express | LocalDB can be installed with Visual Studio or SQL Server Express |
-| SSMS (optional) | To look at the tables |
+| Available | No pending applications |
+| Pending | At least one pending application; others may still apply |
+| Adopted | An application was approved; final |
 
-The app is developed and tested on Windows.
+Withdrawing or rejecting the last pending application returns the pet to Available.
 
-## Setup
+## Tech stack
 
-Run these commands in PowerShell from the repository root (the folder with `StrayPetsAdoption.slnx`).
-
-### 1. Restore the tools and build
-
-```powershell
-dotnet tool restore
-dotnet build
-```
-
-### 2. Choose the database server
-
-The default connection uses LocalDB and needs no change:
-
-```
-Server=(localdb)\MSSQLLocalDB;Database=StrayPetsAdoptionDb;Trusted_Connection=True;TrustServerCertificate=True;
-```
-
-To use another server, such as SQL Server Express, override it without editing any file:
-
-```powershell
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost\SQLEXPRESS;Database=StrayPetsAdoptionDb;Trusted_Connection=True;TrustServerCertificate=True;" --project src/StrayPetsAdoption.Web
-```
-
-### 3. Create the database
-
-```powershell
-dotnet ef database update --project src/StrayPetsAdoption.Web
-```
-
-### 4. Set the administrator account
-
-The administrator is created when the app starts. Choose your own email and a password with at least 8 characters, including an uppercase letter, a lowercase letter, a digit and a symbol.
-
-```powershell
-dotnet user-secrets set "AdminSeed:Email" "admin@example.com" --project src/StrayPetsAdoption.Web
-dotnet user-secrets set "AdminSeed:Password" "<your-admin-password>" --project src/StrayPetsAdoption.Web
-```
-
-Changing these values later does not change the password of an existing administrator.
-
-### 5. Optional: send real emails
-
-Skip this step to test without email: **codes are then printed in the console** under `EMAIL NOT SENT`.
-
-Example for Gmail, which needs an [App Password](https://myaccount.google.com/apppasswords) (2-Step Verification must be on):
-
-```powershell
-$proj = "src/StrayPetsAdoption.Web"
-dotnet user-secrets set "Smtp:Host" "smtp.gmail.com" --project $proj
-dotnet user-secrets set "Smtp:Port" "587" --project $proj
-dotnet user-secrets set "Smtp:Username" "<your-address>@gmail.com" --project $proj
-dotnet user-secrets set "Smtp:FromAddress" "<your-address>@gmail.com" --project $proj
-
-# Prompts for the App Password so it stays out of the command history
-$secure = Read-Host "App Password" -AsSecureString
-$plain = [System.Net.NetworkCredential]::new("", $secure).Password -replace "\s", ""
-dotnet user-secrets set "Smtp:Password" $plain --project $proj
-Remove-Variable secure, plain
-```
-
-To go back to console codes, run `dotnet user-secrets remove "Smtp:Host" --project $proj` and restart the app.
-
-Never put passwords in `appsettings.json`. User secrets are stored outside the repository and load only in Development.
-
-### 6. Run
-
-```powershell
-dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
-```
-
-Open <http://localhost:5172>. Press Ctrl+C to stop.
-
-## Test walkthrough
-
-Use sample images, not real IDs. Separate browsers or private windows let you stay logged in as several people.
-
-1. **Register** a Rescuer and an Adopter with any JPEG, PNG or WebP image as the ID. Enter each 6-digit code from the email or console.
-2. **Log in as both.** The Rescuer cannot list pets and the Adopter cannot apply until their IDs are approved.
-3. **Log in as the administrator**, open **Verifications** and approve both IDs. Badges appear on their next page.
-4. **As the Rescuer**, open **My pets** and list a pet with a photo.
-5. **As the Adopter**, open **Browse pets** and apply. The pet becomes Pending.
-6. **As the Rescuer**, open **My pets**, then **Applications**, and approve. The pet becomes Adopted.
-7. **Shelter upgrade:** as the Rescuer, submit a shelter name and a PDF in **My profile** (click your email in the top bar), then approve it as the administrator.
-8. **Moderation:** as the administrator, remove a listing in **Listings** or suspend an account in **Users**.
-9. **Password reset:** use **Forgot password?** on the login page.
-
-## Checking the data in SSMS
-
-Connect to `(localdb)\MSSQLLocalDB` with Windows Authentication and open `StrayPetsAdoptionDb`.
-
-| Table | Contents |
+| Area | Technology |
 |---|---|
-| `AspNetUsers`, `AspNetRoles`, `AspNetUserRoles` | Accounts, verification status, roles |
-| `EmailVerificationCodes` | Hashed email and password reset codes |
-| `Pets` | Listings |
-| `AdoptionApplications` | Applications |
-| `ModerationLogs` | Admin actions with reason and time |
+| Framework | ASP.NET Core MVC, .NET 10 (C#) |
+| Data | Entity Framework Core 10 (Code-First), Microsoft SQL Server |
+| Accounts | ASP.NET Core Identity, cookie authentication, role-based authorization |
+| Email | MailKit over SMTP with TLS |
+| Images | SkiaSharp |
+| Interface | Razor views, Bootstrap |
 
-## Files created while running
+## Security highlights
 
-These are ignored by Git and must never be committed:
+- **Email and reset codes** are cryptographically random, stored as salted hashes, single use, limited to 5 attempts and valid for 10 minutes.
+- **Uploads are identified by content, not file name.** Images are rebuilt from their pixels, which removes EXIF and GPS data.
+- **IDs and certificates** are kept outside the web root and can be opened only by administrators. Each view is logged.
+- **Suspension takes effect immediately**, because every signed-in request checks the account again.
+- **Ownership checks** stop members from changing another member's listings or viewing the applications for them.
+- **Account privacy:** password reset and code requests respond the same way whether or not an account exists.
+- **Request protection:** antiforgery validation on form submissions, HttpOnly cookies, login lockout and open-redirect checks.
+- **Database constraints** back up the rules in code, such as one approved application per pet.
 
-| Folder (under `src/StrayPetsAdoption.Web`) | Contents |
-|---|---|
-| `wwwroot/uploads/` | Pet photos, public |
-| `App_Data/VerificationDocs/` | IDs and shelter certificates, readable only by administrators through the app |
+## Architecture highlights
 
-## Troubleshooting
+- **Thin controllers** delegate to services behind interfaces, so email, photo storage and document storage can be replaced independently.
+- **Encapsulated domain model:** statuses change only through methods that enforce the valid transitions.
+- **Safe under concurrency:** changes to a pet and its applications run in a transaction that locks the pet's row, so simultaneous approvals or withdrawals cannot conflict.
+- **One visibility rule** decides which listings the public can see, shared by browsing and applying.
+- **Automatic audit data:** an EF Core interceptor stamps creation and update times, and moderation actions are stored in a log.
 
-| Problem | Fix |
-|---|---|
-| `Invalid object name 'AspNetRoles'` or `Cannot open database` at startup | Run step 3 |
-| `Admin seeding skipped` in the console | Run step 4 and restart |
-| Build error: file is locked by `StrayPetsAdoption.Web` | Stop the running app with Ctrl+C |
-| No email arrives | Check spam, then look for `could not be delivered` in the console. `535` means the username or App Password is wrong |
-| LocalDB does not start and its error log mentions `misaligned log IOs` | The drive reports sectors larger than 4 KB. See [Microsoft's guide](https://learn.microsoft.com/troubleshoot/sql/database-engine/database-file-operations/troubleshoot-os-4kb-disk-sector-size) |
+```
+src/StrayPetsAdoption.Web
+├── Areas/Admin      Verification queue, users and listings
+├── Controllers      Public and member pages
+├── Data             DbContext, entity configuration, migrations, seeding
+├── Identity         Sign-in rules and badge claims
+├── Models           Entities, enums and shared base types
+├── Services         Accounts, applications, documents, email, moderation, pets, photos, verification
+├── ViewModels       Form and page models
+└── Views            Razor pages
+```
 
-## Branches
+## Project status
 
-`main` is stable, `develop` is for integration, and work happens on `feature/*` branches cut from `develop`.
+In QA testing. It is not yet intended for real personal documents: uploaded IDs are access-controlled but not encrypted on disk.

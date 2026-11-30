@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,14 @@ using StrayPetsAdoption.Web.Services.Photos;
 using StrayPetsAdoption.Web.Services.Verification;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Staging is the local QA environment ("qa" launch profile): production-style errors and cookies,
+// with the developer's user secrets and unpublished static assets. Environment variables still win.
+if (builder.Environment.IsStaging())
+{
+    builder.Configuration.AddUserSecrets<Program>(optional: true).AddEnvironmentVariables();
+    builder.WebHost.UseStaticWebAssets();
+}
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
@@ -84,11 +93,18 @@ builder.Services.AddDataSeeding(builder.Configuration);
 builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 
+// Behind a tunnel or reverse proxy on this machine, recover the visitor's address and https scheme.
+// Only loopback proxies are trusted (the default), so remote clients cannot forge these headers.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
+
 var app = builder.Build();
 
 await app.SeedDataAsync();
 
-// Configure the HTTP request pipeline.
+// Configure the HTTP request pipeline. Forwarded headers come first so everything after sees the real scheme.
+app.UseForwardedHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
