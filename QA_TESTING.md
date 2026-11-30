@@ -62,7 +62,7 @@ dotnet user-secrets set "Storage:EncryptionKey" ([Convert]::ToBase64String($byte
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=.\SQLEXPRESS;Database=StrayPetsAdoptionDb;Trusted_Connection=True;TrustServerCertificate=True;' --project $web
 ```
 
-**SMTP is optional.** Leave it unset. Every 6-digit verification and reset code is then printed in the terminal that runs the app:
+**SMTP is optional.** While it is not set, every 6-digit verification and reset code is printed in the terminal that runs the app, even for a real email address:
 
 ```text
 ===== EMAIL NOT SENT (dev fallback) =====
@@ -112,7 +112,7 @@ Your secrets, accounts and uploads are kept.
 | The database cannot be reached | `sqllocaldb start MSSQLLocalDB`, or check the SQL Server Express service and connection string |
 | LocalDB does not start on a newer SSD | See Microsoft's [disk sector size fix](https://learn.microsoft.com/troubleshoot/sql/database-engine/database-file-operations/troubleshoot-os-4kb-disk-sector-size) |
 | Port 5172 is in use | Stop the other copy of the app |
-| No code in the terminal | Wait a minute, then resend. If SMTP is configured, the code is emailed instead |
+| No code received | Wait a minute, then resend. If SMTP is configured, check your inbox and spam folder; otherwise check the terminal |
 | Administrator cannot log in | Check `AdminSeed` for typing errors; a weak password stops the app with an error at startup |
 
 ## Part 2: Test case checklist
@@ -120,7 +120,11 @@ Your secrets, accounts and uploads are kept.
 ### Before you start
 
 - Use a separate browser profile or private window for each account, so several accounts stay signed in at once. Private windows of one browser share a session.
-- Use `@example.com` addresses. Codes appear in the terminal, so no mailbox is needed.
+- Choose email addresses by how the app sends its codes:
+  - **SMTP configured (including a shared test site):** use real addresses whose inbox you can open. Codes arrive by email; check the spam folder too. Do not use made-up addresses, because their emails bounce.
+  - **SMTP not configured (the local setup in Part 1):** use any address, real or made up, such as `adopter1@example.com`. Codes appear in the terminal and nothing is emailed.
+- Each account needs its own address. With Gmail, one inbox is enough: `yourname+adopter1@gmail.com` and `yourname+rescuer1@gmail.com` count as different accounts here, but both deliver to `yourname@gmail.com`.
+- In the test cases, a code is *sent* when it arrives by email or appears in the terminal.
 - The checklist is cumulative. Run the sections in order.
 
 **Accounts**
@@ -145,7 +149,7 @@ Mark a box only when the result matches exactly.
 
 ### 1. Registration and email OTP
 
-- [ ] **REG-01** Register **Adopter 1** with `id.png`. *The Verify email page opens and a 6-digit code appears in the terminal.*
+- [ ] **REG-01** Register **Adopter 1** with `id.png`. *The Verify email page opens and a 6-digit code is sent.*
 - [ ] **REG-02** Register **Rescuer 1** with `id.png`. *Same result; the shelter fields are hidden.*
 - [ ] **REG-03** Register **Shelter 1** with a shelter name, `id.png` and `cert.pdf`. *Same result.*
 - [ ] **REG-04** Register another Shelter with an image as its certificate. *Accepted.*
@@ -161,12 +165,12 @@ Mark a box only when the result matches exactly.
 - [ ] **OTP-02** Enter a wrong 6-digit code. *"The code is invalid or has expired."*
 - [ ] **OTP-03** Enter the correct code. *"Your email is verified." and login works.*
 - [ ] **OTP-04** Submit the same code again. *Refused; a code works once.*
-- [ ] **OTP-05** With a new unverified account, choose **Resend code** within a minute of registering. *The usual message appears, but no new code is printed.*
-- [ ] **OTP-06** Wait a minute and resend. *A new code is printed; the old one is refused.*
+- [ ] **OTP-05** With a new unverified account, choose **Resend code** within a minute of registering. *The usual message appears, but no new code is sent.*
+- [ ] **OTP-06** Wait a minute and resend. *A new code is sent; the old one is refused.*
 - [ ] **OTP-07** Enter 5 wrong codes, then the correct one. *The correct code is refused too. A new code works.*
 - [ ] **OTP-08** Wait more than 10 minutes before entering a code. *Refused as expired.*
-- [ ] **OTP-09** Request codes until 5 were issued within an hour, counting the one from registration. *No sixth code is printed.*
-- [ ] **OTP-10** Resend for an email that is not registered. *Same message; no code is printed.*
+- [ ] **OTP-09** Request codes until 5 were issued within an hour, counting the one from registration. *No sixth code is sent.*
+- [ ] **OTP-10** Resend for an email that is not registered. *Same message; no code is sent.*
 - [ ] **LOG-01** Log in with a wrong password, then with an unknown email. *Both: "Invalid email or password."*
 - [ ] **LOG-02** Enter a wrong password 5 times, then the correct one. *"Too many failed attempts. Try again later." Login works after 5 minutes.*
 - [ ] **LOG-03** Log out, then open `/Profile`. *The login page opens; after login you return to the profile.*
@@ -324,12 +328,12 @@ There is no single log page. Each account and listing has its own **Moderation h
 - [ ] **AUD-01** Account (Users > View): *UserSuspended, UserReinstated, ValidIdApproved, ValidIdRejected, ShelterApproved and ShelterRejected entries match what you did.*
 - [ ] **AUD-02** Listing (Listings > Inspect): *ListingEdited, ListingRemoved and ListingRestored entries match what you did.*
 - [ ] **AUD-03** Refused actions, such as suspending without a reason. *Not logged as actions.*
-- [ ] **AUD-04** Open an ID as Admin and look at the terminal. *A line says which administrator opened which document.*
+- [ ] **AUD-04** Open an ID as Admin and look at the terminal (local setup only). *A line says which administrator opened which document.*
 
 ### 6. Password reset
 
-- [ ] **PWD-01** Sign in as **Adopter 1** in a second browser and leave it open. In the first, choose **Forgot password?** and enter the email. *A reset code is printed in the terminal.*
-- [ ] **PWD-02** Repeat for an unknown email and an unverified account. *Same message; no code is printed.*
+- [ ] **PWD-01** Sign in as **Adopter 1** in a second browser and leave it open. In the first, choose **Forgot password?** and enter the email. *A reset code is sent.*
+- [ ] **PWD-02** Repeat for an unknown email and an unverified account. *Same message; no code is sent.*
 - [ ] **PWD-03** Enter a wrong code. *"The code is invalid or has expired."*
 - [ ] **PWD-04** Open `/Password/Reset` in a fresh private window. *Sent back to Forgot password.*
 - [ ] **PWD-05** Enter the correct code, then try a weak password and mismatched ones. *Both refused.*
@@ -339,7 +343,7 @@ There is no single log page. Each account and listing has its own **Moderation h
 - [ ] **PWD-09** Use the same reset code again. *Refused.*
 - [ ] **PWD-10** Lock an account with 5 wrong passwords, then reset its password. *Login works immediately.*
 - [ ] **PWD-11** Resend cooldown, 5 wrong attempts, 10-minute expiry and 5 codes per hour. *Same limits as OTP-05 to OTP-09.*
-- [ ] **PWD-12** Request a reset for a suspended account. *Same message; no code is printed.*
+- [ ] **PWD-12** Request a reset for a suspended account. *Same message; no code is sent.*
 
 ### Reporting a problem
 
