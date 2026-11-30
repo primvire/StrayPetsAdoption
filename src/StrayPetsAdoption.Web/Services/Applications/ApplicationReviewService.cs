@@ -28,6 +28,12 @@ public class ApplicationReviewService(ApplicationDbContext db) : IApplicationRev
             return ApplicationChangeResult.PetUnavailable;
         }
 
+        // Adopted is final, so a pet must not go to an account that cannot act. Rejecting stays possible.
+        if (await db.Users.AnyAsync(u => u.Id == application.AdopterId && u.IsSuspended))
+        {
+            return ApplicationChangeResult.AdopterSuspended;
+        }
+
         if (!application.TryApprove())
         {
             return ApplicationChangeResult.NotPending;

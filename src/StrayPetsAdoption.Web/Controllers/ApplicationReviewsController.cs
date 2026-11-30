@@ -37,6 +37,8 @@ public class ApplicationReviewsController(IApplicationReviewService reviews) : C
         {
             ApplicationChangeResult.Success => successMessage,
             ApplicationChangeResult.PetUnavailable => "Applications for a removed listing cannot be approved.",
+            ApplicationChangeResult.AdopterSuspended =>
+                "This applicant's account is suspended, so the application cannot be approved. You can still reject it.",
             _ => "This application is no longer pending.",
         };
         return RedirectToAction(nameof(Index), new { petId });

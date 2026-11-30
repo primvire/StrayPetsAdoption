@@ -24,7 +24,8 @@
     <partial name="_PetForm" />
     <div class="mb-3">
         <label asp-for="ModerationNote" class="form-label"></label>
-        <textarea asp-for="ModerationNote" class="form-control"></textarea>
+        <textarea asp-for="ModerationNote" class="form-control" aria-describedby="ModerationNoteHelp"></textarea>
+        <div id="ModerationNoteHelp" class="form-text">Removing the listing replaces this note with the removal reason; restoring it clears the note.</div>
         <span asp-validation-for="ModerationNote" class="text-danger"></span>
     </div>
     <div class="form-check mb-3">
