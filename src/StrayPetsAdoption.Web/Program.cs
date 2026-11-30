@@ -39,6 +39,10 @@ builder.Services
     .AddClaimsPrincipalFactory<ApplicationUserClaimsPrincipalFactory>()
     .AddDefaultTokenProviders();
 
+// Identity tokens are only used between verifying a reset code and choosing the new password.
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+    options.TokenLifespan = VerificationCodePolicy.Lifetime);
+
 // Re-check the account on every request: suspensions, role changes and badges take effect immediately.
 builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
 
@@ -58,7 +62,9 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddEmail(builder.Configuration);
 builder.Services.AddSingleton<IVerificationCodeGenerator, SixDigitCodeGenerator>();
 builder.Services.AddScoped<IVerificationCodeService, VerificationCodeService>();
+builder.Services.AddScoped<IVerificationCodeMailer, VerificationCodeMailer>();
 builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 
 builder.Services.AddSingleton<IPhotoSanitizer, SkiaPhotoSanitizer>();
 builder.Services.AddSingleton<IPhotoStorage, LocalPhotoStorage>();
