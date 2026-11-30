@@ -12,7 +12,10 @@ public class LocalVerificationDocumentStorage(
     public const long MaxBytes = 10 * 1024 * 1024;
     public const string PdfExtension = ".pdf";
 
-    private string Folder => Path.Combine(environment.ContentRootPath, "App_Data", "VerificationDocs");
+    private string Folder => FolderIn(environment);
+
+    public static string FolderIn(IWebHostEnvironment environment) =>
+        Path.Combine(environment.ContentRootPath, "App_Data", "VerificationDocs");
 
     public async Task<DocumentSaveResult> SaveAsync(IFormFile file, VerificationDocumentType type)
     {
