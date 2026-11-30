@@ -1,0 +1,23 @@
+@model StrayPetsAdoption.Web.ViewModels.Account.VerifyEmailViewModel
+@{
+    ViewData["Title"] = "Verify email";
+}
+<h1>Verify email</h1>
+<form asp-action="VerifyEmail" method="post" class="col-md-5">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" autocomplete="email" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Code" class="form-label"></label>
+        <input asp-for="Code" class="form-control" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
+        <span asp-validation-for="Code" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Verify</button>
+    <button type="submit" asp-action="ResendCode" formnovalidate class="btn btn-link">Resend code</button>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

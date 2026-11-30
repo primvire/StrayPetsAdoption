@@ -317,6 +317,9 @@ namespace StrayPetsAdoption.Web.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
                     b.Property<string>("CodeHash")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -343,6 +346,10 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("UserId", "Purpose", "IsUsed");
+
+                    b.HasIndex(new[] { "UserId", "Purpose" }, "UX_EmailVerificationCodes_User_Purpose_Unused")
+                        .IsUnique()
+                        .HasFilter("[IsUsed] = 0");
 
                     b.ToTable("EmailVerificationCodes", null, t =>
                         {
