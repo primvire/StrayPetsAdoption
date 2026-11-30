@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Data.Interceptors;
 using StrayPetsAdoption.Web.Data.Seeding;
@@ -8,6 +9,8 @@ using StrayPetsAdoption.Web.Identity;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Services.Accounts;
 using StrayPetsAdoption.Web.Services.Email;
+using StrayPetsAdoption.Web.Services.Pets;
+using StrayPetsAdoption.Web.Services.Photos;
 using StrayPetsAdoption.Web.Services.Verification;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -50,6 +53,10 @@ builder.Services.AddSingleton<IVerificationCodeGenerator, SixDigitCodeGenerator>
 builder.Services.AddScoped<IVerificationCodeService, VerificationCodeService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 
+builder.Services.AddSingleton<IPhotoStorage, LocalPhotoStorage>();
+builder.Services.AddScoped<IPetCatalogService, PetCatalogService>();
+builder.Services.AddScoped<IPetManagementService, PetManagementService>();
+
 builder.Services.AddDataSeeding(builder.Configuration);
 builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
@@ -66,6 +73,17 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Uploads appear at runtime, so MapStaticAssets (build-time files only) cannot serve them.
+var uploadsPath = Path.Combine(app.Environment.WebRootPath, LocalPhotoStorage.UploadsFolder);
+Directory.CreateDirectory(uploadsPath);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsPath),
+    RequestPath = $"/{LocalPhotoStorage.UploadsFolder}",
+    OnPrepareResponse = context => context.Context.Response.Headers.XContentTypeOptions = "nosniff",
+});
+
 app.UseRouting();
 
 app.UseAuthentication();

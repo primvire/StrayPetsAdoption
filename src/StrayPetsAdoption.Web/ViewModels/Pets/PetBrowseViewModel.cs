@@ -1,0 +1,6 @@
+using StrayPetsAdoption.Web.Models.Entities;
+using StrayPetsAdoption.Web.Services.Pets;
+
+namespace StrayPetsAdoption.Web.ViewModels.Pets;
+
+public record PetBrowseViewModel(PetSearchCriteria Criteria, PagedResult<Pet> Results);
