@@ -25,9 +25,14 @@
             </dl>
             @if (application.Status == ApplicationStatus.Pending)
             {
+                var isSuspended = application.Adopter?.IsSuspended == true;
+                if (isSuspended)
+                {
+                    <p class="text-muted mb-2">This applicant's account is suspended. You can reject the application, but not approve it.</p>
+                }
                 <form method="post">
                     <input type="hidden" name="petId" value="@Model.Id" />
-                    @if (!Model.IsRemovedByAdmin)
+                    @if (!Model.IsRemovedByAdmin && !isSuspended)
                     {
                         <button type="submit" asp-action="Approve" asp-route-id="@application.Id" class="btn btn-success">Approve</button>
                     }

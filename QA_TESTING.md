@@ -293,6 +293,16 @@ Create at least 13 pets with varied details.
 - [ ] **MOD-08** Open the Admin's own account in Users. *No Suspend form.*
 - [ ] **MOD-09** Open `/Admin/Users`, `/Admin/Listings` and `/Admin/Verifications` as a member. *Access denied.*
 
+#### Applications from suspended adopters
+
+Use a new Available pet, with pending applications from Adopter 1 and Adopter 2. Keep the owner signed in.
+
+- [ ] **MOD-17** Suspend **Adopter 2**, then open the owner's Applications page. *Adopter 2's application shows that the account is suspended, with Reject but no Approve button and no badge. Adopter 1's still has both buttons.*
+- [ ] **MOD-18** Reinstate Adopter 2, open the owner's page, then suspend Adopter 2 again and choose **Approve** on the page that is still open. *Refused: "This applicant's account is suspended, so the application cannot be approved. You can still reject it." The pet stays Pending and nothing is rejected.*
+- [ ] **MOD-19** Reinstate Adopter 2 and refresh the owner's page. *The Approve button is back.*
+- [ ] **MOD-20** Suspend Adopter 2 and reject the application. *Rejected; the pet stays Pending because of Adopter 1.*
+- [ ] **MOD-21** Reinstate Adopter 2, who applies again. Suspend Adopter 2, then approve **Adopter 1**. *Adopter 1 is approved, Adopter 2 is rejected automatically, and the pet is Adopted. Reinstate Adopter 2.*
+
 #### Listings
 
 - [ ] **MOD-10** **Admin > Listings**: search, and use *Removed only*. *Correct results.*
@@ -302,6 +312,10 @@ Create at least 13 pets with varied details.
 - [ ] **MOD-14** **Remove listing** with a reason. *Hidden from the gallery and 404 for the public. The owner sees "Removed by admin" and the reason.*
 - [ ] **MOD-15** Remove a listing that has a pending application. *The owner can reject the application but not approve it.*
 - [ ] **MOD-16** **Restore listing** with a reason. *Public again with the same status.*
+- [ ] **MOD-22** Inspect a public listing. *The note field is labeled "Moderation note (the owner sees it only while the listing is removed)", with help text below it.*
+- [ ] **MOD-23** Save a moderation note on a public listing. *The owner does not see it in My pets.*
+- [ ] **MOD-24** Remove that listing with a different reason. *The removal reason replaces the note, and the owner sees it.*
+- [ ] **MOD-25** Edit the note while the listing is removed, then restore the listing. *The owner sees the edited note while it is removed; after restoring, the note is empty.*
 
 #### Audit log
 
