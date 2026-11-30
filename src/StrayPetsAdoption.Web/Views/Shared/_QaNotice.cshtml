@@ -1,0 +1,6 @@
+@inject IWebHostEnvironment Environment
+@* Shown only in Staging, the environment of the "qa" launch profile. *@
+@if (Environment.IsStaging())
+{
+    <div class="alert alert-warning" role="alert"><strong>QA testing: use sample images, not real IDs.</strong></div>
+}
