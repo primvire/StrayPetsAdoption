@@ -5,7 +5,6 @@ using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Documents;
-using StrayPetsAdoption.Web.Services.Email;
 using StrayPetsAdoption.Web.Services.Verification;
 
 namespace StrayPetsAdoption.Web.Services.Accounts;
@@ -15,9 +14,8 @@ public class AccountService(
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
     IVerificationCodeService verificationCodes,
-    IEmailSender emailSender,
-    IVerificationDocumentStorage documents,
-    ILogger<AccountService> logger) : IAccountService
+    IVerificationCodeMailer mailer,
+    IVerificationDocumentStorage documents) : IAccountService
 {
     private const string DuplicateEmailMessage = "An account with this email already exists.";
 
@@ -63,7 +61,7 @@ public class AccountService(
             }
         }
 
-        return new RegistrationResult([], await SendVerificationCodeAsync(user));
+        return new RegistrationResult([], await mailer.SendAsync(user, VerificationPurpose.EmailVerification));
     }
 
     public async Task<bool> VerifyEmailAsync(string email, string code)
@@ -84,7 +82,7 @@ public class AccountService(
         var user = await userManager.FindByEmailAsync(email.Trim());
         if (user is { EmailConfirmed: false })
         {
-            await SendVerificationCodeAsync(user);
+            await mailer.SendAsync(user, VerificationPurpose.EmailVerification);
         }
     }
 
@@ -185,28 +183,4 @@ public class AccountService(
             : e.Description)
         .Distinct()
         .ToList();
-
-    /// <returns>False when the code could not be issued or delivered; the user can request another.</returns>
-    private async Task<bool> SendVerificationCodeAsync(ApplicationUser user)
-    {
-        var code = await verificationCodes.IssueAsync(user, VerificationPurpose.EmailVerification);
-        if (code is null)
-        {
-            return false;
-        }
-
-        var body = $"Your verification code is {code}. It expires in {VerificationCodePolicy.Lifetime.TotalMinutes:0} minutes. "
-            + "If you did not create an account, ignore this email.";
-
-        try
-        {
-            await emailSender.SendAsync(new EmailMessage(user.Email!, "Verify your email address", body));
-            return true;
-        }
-        catch (EmailDeliveryException ex)
-        {
-            logger.LogError(ex, "Verification email could not be delivered to user {UserId}.", user.Id);
-            return false;
-        }
-    }
 }

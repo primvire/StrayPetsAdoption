@@ -1,0 +1,18 @@
+@model StrayPetsAdoption.Web.ViewModels.Password.ForgotPasswordViewModel
+@{
+    ViewData["Title"] = "Forgot password";
+}
+<h1>Forgot password</h1>
+<p>Enter your email and we will send a 6-digit code.</p>
+<form asp-action="Forgot" method="post" class="col-md-5">
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" autocomplete="username" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Send code</button>
+    <a asp-action="VerifyCode" class="ms-3">I have a code</a>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -21,6 +21,7 @@
         <label asp-for="RememberMe" class="form-check-label"></label>
     </div>
     <button type="submit" class="btn btn-primary">Log in</button>
+    <a asp-controller="Password" asp-action="Forgot" class="ms-3">Forgot password?</a>
     <a asp-action="VerifyEmail" class="ms-3">Verify email</a>
 </form>
 @section Scripts {
