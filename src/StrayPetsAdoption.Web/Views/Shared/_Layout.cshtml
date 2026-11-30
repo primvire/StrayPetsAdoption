@@ -26,10 +26,22 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Pets" asp-action="Index">Browse pets</a>
                         </li>
-                        @if (User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.RescuerShelter))
+                        @if (User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Rescuer) || User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Shelter))
                         {
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-area="" asp-controller="MyPets" asp-action="Index">My pets</a>
+                            </li>
+                        }
+                        @if (User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Admin))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="Admin" asp-controller="Verifications" asp-action="Index">Verifications</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="Admin" asp-controller="Listings" asp-action="Index">Listings</a>
                             </li>
                         }
                         @if (User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Adopter))

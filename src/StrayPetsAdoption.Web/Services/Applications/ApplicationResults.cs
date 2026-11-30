@@ -4,6 +4,7 @@ public enum ApplyResult
 {
     Success,
     PetNotFound,
+    AdopterNotVerified,
     OwnPet,
     PetAdopted,
     AlreadyPending,

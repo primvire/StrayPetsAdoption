@@ -1,16 +1,28 @@
-<ul class="navbar-nav">
+@using StrayPetsAdoption.Web.Identity
+@using StrayPetsAdoption.Web.Models.Common
+<ul class="navbar-nav align-items-sm-center">
     @if (User.Identity?.IsAuthenticated == true)
     {
-        <li class="nav-item"><span class="nav-link text-dark">@User.Identity.Name</span></li>
         <li class="nav-item">
-            <form asp-controller="Account" asp-action="Logout" method="post">
+            @if (User.IsInRole(AppRoles.Admin))
+            {
+                <span class="nav-link text-dark">@User.Identity.Name</span>
+            }
+            else
+            {
+                <a class="nav-link text-dark" asp-area="" asp-controller="Profile" asp-action="Index">@User.Identity.Name</a>
+            }
+        </li>
+        <li class="nav-item"><partial name="_VerifiedBadge" model="@(User.FindFirst(AppClaimTypes.VerifiedBadge)?.Value ?? string.Empty)" /></li>
+        <li class="nav-item">
+            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
                 <button type="submit" class="nav-link btn btn-link text-dark">Log out</button>
             </form>
         </li>
     }
     else
     {
-        <li class="nav-item"><a class="nav-link text-dark" asp-controller="Account" asp-action="Register">Register</a></li>
-        <li class="nav-item"><a class="nav-link text-dark" asp-controller="Account" asp-action="Login">Log in</a></li>
+        <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Register">Register</a></li>
+        <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Login">Log in</a></li>
     }
 </ul>

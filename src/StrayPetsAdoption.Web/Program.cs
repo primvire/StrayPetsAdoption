@@ -9,7 +9,9 @@ using StrayPetsAdoption.Web.Identity;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Services.Accounts;
 using StrayPetsAdoption.Web.Services.Applications;
+using StrayPetsAdoption.Web.Services.Documents;
 using StrayPetsAdoption.Web.Services.Email;
+using StrayPetsAdoption.Web.Services.Moderation;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.Services.Photos;
 using StrayPetsAdoption.Web.Services.Verification;
@@ -34,7 +36,11 @@ builder.Services
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager<ApplicationSignInManager>()
+    .AddClaimsPrincipalFactory<ApplicationUserClaimsPrincipalFactory>()
     .AddDefaultTokenProviders();
+
+// Re-check the account on every request: suspensions, role changes and badges take effect immediately.
+builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -60,6 +66,13 @@ builder.Services.AddScoped<IPetCatalogService, PetCatalogService>();
 builder.Services.AddScoped<IPetManagementService, PetManagementService>();
 builder.Services.AddScoped<IAdopterApplicationService, AdopterApplicationService>();
 builder.Services.AddScoped<IApplicationReviewService, ApplicationReviewService>();
+
+builder.Services.AddSingleton<IVerificationDocumentStorage, LocalVerificationDocumentStorage>();
+builder.Services.AddScoped<IVerificationSubmissionService, VerificationSubmissionService>();
+builder.Services.AddScoped<IVerificationReviewService, VerificationReviewService>();
+builder.Services.AddScoped<IUserModerationService, UserModerationService>();
+builder.Services.AddScoped<IListingModerationService, ListingModerationService>();
+builder.Services.AddScoped<IModerationHistory, ModerationHistory>();
 
 builder.Services.AddDataSeeding(builder.Configuration);
 builder.Services.AddControllersWithViews(options =>
@@ -94,6 +107,11 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Verifications}/{action=Index}/{id?}")
+    .WithStaticAssets();
 
 app.MapControllerRoute(
     name: "default",

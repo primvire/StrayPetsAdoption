@@ -1,0 +1,23 @@
+@model IReadOnlyList<ModerationLog>
+<h2 class="h4 mt-4">Moderation history</h2>
+@if (Model.Count == 0)
+{
+    <p>No actions recorded.</p>
+}
+else
+{
+    <table class="table table-sm">
+        <thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Reason</th></tr></thead>
+        <tbody>
+        @foreach (var log in Model)
+        {
+            <tr>
+                <td>@log.CreatedAt.LocalDateTime.ToString("MMM d, yyyy h:mm tt")</td>
+                <td>@log.Admin?.Email</td>
+                <td>@log.Action</td>
+                <td>@log.Reason</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

@@ -6,7 +6,7 @@ using StrayPetsAdoption.Web.Services.Applications;
 namespace StrayPetsAdoption.Web.Controllers;
 
 /// <summary>Reviewing applications for the signed-in rescuer's own pets.</summary>
-[Authorize(Roles = AppRoles.RescuerShelter)]
+[Authorize(Roles = AppRoles.PetManagers)]
 public class ApplicationReviewsController(IApplicationReviewService reviews) : Controller
 {
     private string RescuerId => User.GetUserId()!;

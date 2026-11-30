@@ -1,0 +1,26 @@
+@model UserDetailsViewModel
+@{
+    var user = Model.User;
+    ViewData["Title"] = "User";
+    var action = user.IsSuspended ? "Reinstate" : "Suspend";
+}
+<h1>@user.FullName <partial name="_VerifiedBadge" model="@(user.VerifiedBadge ?? string.Empty)" /></h1>
+<dl class="row">
+    <dt class="col-sm-3">Email</dt><dd class="col-sm-9">@user.Email (@(user.EmailConfirmed ? "confirmed" : "not confirmed"))</dd>
+    <dt class="col-sm-3">Account type</dt><dd class="col-sm-9">@(user.Role?.ToString() ?? "Admin")</dd>
+    <dt class="col-sm-3">Account</dt><dd class="col-sm-9">@(user.IsSuspended ? "Suspended" : "Active")</dd>
+    @if (user.IsSuspended)
+    {
+        <dt class="col-sm-3">Suspension reason</dt><dd class="col-sm-9">@user.SuspensionReason</dd>
+    }
+</dl>
+@if (user.Role is not null)
+{
+    <p><a asp-controller="Verifications" asp-action="Review" asp-route-id="@user.Id">Verification documents</a></p>
+    <form asp-action="@action" asp-route-id="@user.Id" method="post" class="col-md-6">
+        <label for="Reason" class="form-label">Reason</label>
+        <input id="Reason" name="Reason" required maxlength="500" class="form-control mb-2" />
+        <button type="submit" class="btn @(user.IsSuspended ? "btn-success" : "btn-danger")">@action account</button>
+    </form>
+}
+<partial name="_History" model="Model.History" />

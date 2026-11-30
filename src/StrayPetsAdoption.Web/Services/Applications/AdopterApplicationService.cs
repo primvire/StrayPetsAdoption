@@ -73,6 +73,12 @@ public class AdopterApplicationService(ApplicationDbContext db) : IAdopterApplic
             return ApplyResult.PetNotFound;
         }
 
+        var adopter = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == adopterId);
+        if (adopter is not { IsVerified: true, IsSuspended: false })
+        {
+            return ApplyResult.AdopterNotVerified;
+        }
+
         if (pet.RescuerId == adopterId)
         {
             return ApplyResult.OwnPet;

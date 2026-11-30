@@ -1,10 +1,15 @@
-@model StrayPetsAdoption.Web.ViewModels.Pets.PetFormViewModel
+@model StrayPetsAdoption.Web.ViewModels.Pets.OwnerPetFormViewModel
 @{
     ViewData["Title"] = "Edit listing";
 }
 <h1>Edit listing</h1>
 <form asp-action="Edit" method="post" enctype="multipart/form-data" class="col-md-7">
     <partial name="_PetForm" />
+    <div class="mb-3">
+        <label asp-for="Photo" class="form-label"></label>
+        <input asp-for="Photo" class="form-control" accept="image/jpeg,image/png,image/webp" />
+        <span asp-validation-for="Photo" class="text-danger"></span>
+    </div>
     <p class="text-muted">Leave the photo empty to keep the current one.</p>
     <button type="submit" class="btn btn-primary">Save</button>
     <a asp-action="Index" class="btn btn-link">Cancel</a>

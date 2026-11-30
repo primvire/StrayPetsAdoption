@@ -8,12 +8,15 @@ namespace StrayPetsAdoption.Web.Controllers;
 
 public class AccountController(IAccountService accounts) : Controller
 {
+    // Room for an ID and a certificate of 10 MB each.
+    private const int MaxRegistrationBytes = 25 * 1024 * 1024;
+
     private const string VerificationEmailKey = "VerificationEmail";
 
     [HttpGet]
     public IActionResult Register() => IsSignedIn ? RedirectHome() : View(new RegisterViewModel());
 
-    [HttpPost]
+    [HttpPost, RequestSizeLimit(MaxRegistrationBytes)]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
         if (!ModelState.IsValid)
@@ -21,8 +24,7 @@ public class AccountController(IAccountService accounts) : Controller
             return View(model);
         }
 
-        var result = await accounts.RegisterAsync(
-            new RegistrationRequest(model.FullName, model.Email, model.Password, model.Role!.Value));
+        var result = await accounts.RegisterAsync(model.ToRequest());
         if (!result.Succeeded)
         {
             foreach (var error in result.Errors)

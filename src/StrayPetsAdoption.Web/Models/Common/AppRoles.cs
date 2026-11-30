@@ -6,8 +6,15 @@ namespace StrayPetsAdoption.Web.Models.Common;
 public static class AppRoles
 {
     public const string Adopter = nameof(UserRole.Adopter);
-    public const string RescuerShelter = nameof(UserRole.RescuerShelter);
+    public const string Rescuer = nameof(UserRole.Rescuer);
+    public const string Shelter = nameof(UserRole.Shelter);
     public const string Admin = "Admin";
 
-    public static IReadOnlyList<string> All { get; } = [Adopter, RescuerShelter, Admin];
+    /// <summary>Roles that list and manage pets.</summary>
+    public const string PetManagers = Rescuer + "," + Shelter;
+
+    /// <summary>Roles whose identity must be verified.</summary>
+    public const string Members = Adopter + "," + PetManagers;
+
+    public static IReadOnlyList<string> All { get; } = [Adopter, Rescuer, Shelter, Admin];
 }

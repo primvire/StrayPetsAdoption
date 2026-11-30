@@ -247,6 +247,21 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<string>("IdRejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("IdReviewedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("IdReviewedByAdminId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("IdVerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<bool>("IsSuspended")
                         .HasColumnType("bit");
 
@@ -280,6 +295,29 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ShelterCertificateFileName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ShelterName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("ShelterRejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("ShelterReviewedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ShelterReviewedByAdminId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ShelterVerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<string>("SuspensionReason")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -291,7 +329,15 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<string>("ValidIdFileName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("IdReviewedByAdminId");
+
+                    b.HasIndex("IdVerificationStatus");
 
                     b.HasIndex("IsSuspended");
 
@@ -303,9 +349,17 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         .HasDatabaseName("UserNameIndex")
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
+                    b.HasIndex("ShelterReviewedByAdminId");
+
+                    b.HasIndex("ShelterVerificationStatus");
+
                     b.ToTable("AspNetUsers", null, t =>
                         {
-                            t.HasCheckConstraint("CK_AspNetUsers_Role", "[Role] IN (N'Adopter', N'RescuerShelter')");
+                            t.HasCheckConstraint("CK_AspNetUsers_IdVerificationStatus", "[IdVerificationStatus] IN (N'Pending', N'Approved', N'Rejected')");
+
+                            t.HasCheckConstraint("CK_AspNetUsers_Role", "[Role] IN (N'Adopter', N'Rescuer', N'Shelter')");
+
+                            t.HasCheckConstraint("CK_AspNetUsers_ShelterVerificationStatus", "[ShelterVerificationStatus] IN (N'None', N'Pending', N'Approved', N'Rejected')");
                         });
                 });
 
@@ -354,6 +408,51 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.ToTable("EmailVerificationCodes", null, t =>
                         {
                             t.HasCheckConstraint("CK_EmailVerificationCodes_Purpose", "[Purpose] IN (N'EmailVerification', N'PasswordReset')");
+                        });
+                });
+
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.ModerationLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("AdminId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("PetId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("TargetUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdminId");
+
+                    b.HasIndex("PetId");
+
+                    b.HasIndex("TargetUserId");
+
+                    b.ToTable("ModerationLogs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ModerationLogs_Action", "[Action] IN (N'UserSuspended', N'UserReinstated', N'ListingEdited', N'ListingRemoved', N'ListingRestored', N'ValidIdApproved', N'ValidIdRejected', N'ShelterApproved', N'ShelterRejected')");
                         });
                 });
 
@@ -530,6 +629,19 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.Navigation("Pet");
                 });
 
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", b =>
+                {
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("IdReviewedByAdminId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ShelterReviewedByAdminId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.EmailVerificationCode", b =>
                 {
                     b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", "User")
@@ -539,6 +651,27 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.ModerationLog", b =>
+                {
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", "Admin")
+                        .WithMany()
+                        .HasForeignKey("AdminId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.Pet", null)
+                        .WithMany()
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("TargetUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Admin");
                 });
 
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.Pet", b =>

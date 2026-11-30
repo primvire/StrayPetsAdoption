@@ -1,0 +1,44 @@
+@model ListingEditViewModel
+@{
+    var pet = Model.Pet;
+    ViewData["Title"] = "Inspect listing";
+    var action = pet.IsRemovedByAdmin ? "Restore" : "Remove";
+}
+<h1>@pet.Name</h1>
+<p>
+    Owner: @pet.Rescuer?.FullName (@pet.Rescuer?.Email) <partial name="_VerifiedBadge" model="@(pet.Rescuer?.VerifiedBadge ?? string.Empty)" /><br />
+    Status: @pet.Status. Visibility: @(pet.IsRemovedByAdmin ? "Removed by admin" : pet.IsArchived ? "Archived by owner" : "Public").
+</p>
+@if (pet.PhotoUrl is not null)
+{
+    <img src="@pet.PhotoUrl" class="img-fluid rounded mb-3" style="max-height: 260px" alt="Photo of @pet.Name" />
+}
+<h2 class="h4">@action listing</h2>
+<form asp-action="@action" asp-route-id="@pet.Id" method="post" class="col-md-7 mb-4">
+    <label for="ModerationReason" class="form-label">Reason@(pet.IsRemovedByAdmin ? "" : " (also shown to the owner)")</label>
+    <input id="ModerationReason" name="Reason" required maxlength="500" class="form-control mb-2" />
+    <button type="submit" class="btn @(pet.IsRemovedByAdmin ? "btn-success" : "btn-danger")">@action listing</button>
+</form>
+<h2 class="h4">Edit listing</h2>
+<form asp-action="Edit" asp-route-id="@pet.Id" method="post" class="col-md-7">
+    <partial name="_PetForm" />
+    <div class="mb-3">
+        <label asp-for="ModerationNote" class="form-label"></label>
+        <textarea asp-for="ModerationNote" class="form-control"></textarea>
+        <span asp-validation-for="ModerationNote" class="text-danger"></span>
+    </div>
+    <div class="form-check mb-3">
+        <input asp-for="RemovePhoto" class="form-check-input" />
+        <label asp-for="RemovePhoto" class="form-check-label"></label>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Reason" class="form-label"></label>
+        <input asp-for="Reason" class="form-control" />
+        <span asp-validation-for="Reason" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Save changes</button>
+</form>
+<partial name="_History" model="Model.History" />
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

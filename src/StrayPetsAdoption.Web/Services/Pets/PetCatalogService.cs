@@ -12,18 +12,11 @@ public class PetCatalogService(ApplicationDbContext db) : IPetCatalogService
     {
         var query = ApplyFilters(db.Pets.AsNoTracking().PubliclyVisible(), criteria);
 
-        var total = await query.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
-        var page = Math.Clamp(criteria.PageNumber, 1, totalPages);
-
-        var items = await query
+        return await query
+            .Include(p => p.Rescuer)
             .OrderByDescending(p => p.CreatedAt)
             .ThenByDescending(p => p.Id)
-            .Skip((page - 1) * PageSize)
-            .Take(PageSize)
-            .ToListAsync();
-
-        return new PagedResult<Pet>(items, total, page, totalPages);
+            .ToPagedResultAsync(criteria.PageNumber, PageSize);
     }
 
     public Task<Pet?> FindAsync(int petId, string? viewerId)

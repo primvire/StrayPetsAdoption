@@ -42,6 +42,32 @@ public class Pet : AuditableEntity
 
     public void Archive() => IsArchived = true;
 
+    public void SetModerationNote(string? note) => ModerationNote = note;
+
+    public bool TryRemove(string reason)
+    {
+        if (IsRemovedByAdmin)
+        {
+            return false;
+        }
+
+        IsRemovedByAdmin = true;
+        ModerationNote = reason;
+        return true;
+    }
+
+    public bool TryRestore()
+    {
+        if (!IsRemovedByAdmin)
+        {
+            return false;
+        }
+
+        IsRemovedByAdmin = false;
+        ModerationNote = null;
+        return true;
+    }
+
     public void MarkAdopted() => Status = PetStatus.Adopted;
 
     /// <summary>Pending while any application is pending, otherwise Available. Adopted is final.</summary>
