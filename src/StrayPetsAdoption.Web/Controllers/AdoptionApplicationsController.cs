@@ -1,23 +1,90 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StrayPetsAdoption.Web.Models.Common;
+using StrayPetsAdoption.Web.Services.Applications;
 using StrayPetsAdoption.Web.Services.Pets;
+using StrayPetsAdoption.Web.ViewModels.Applications;
 
 namespace StrayPetsAdoption.Web.Controllers;
 
+/// <summary>Applying for pets and "My Applications" for the signed-in adopter.</summary>
 [Authorize(Roles = AppRoles.Adopter)]
-public class AdoptionApplicationsController(IPetCatalogService catalog) : Controller
+public class AdoptionApplicationsController(
+    IAdopterApplicationService applications,
+    IPetCatalogService catalog) : Controller
 {
-    /// <summary>Entry point of "Apply to Adopt". The application form itself arrives in Step 4.</summary>
+    private string AdopterId => User.GetUserId()!;
+
+    [HttpGet]
+    public async Task<IActionResult> Index() => View(await applications.ListAsync(AdopterId));
+
     [HttpGet]
     public async Task<IActionResult> Create(int petId)
     {
-        if (await catalog.FindAsync(petId, viewerId: null) is null)
+        var result = await applications.CheckAsync(petId, AdopterId);
+        return result == ApplyResult.Success
+            ? await FormAsync(new ApplicationFormViewModel { PetId = petId })
+            : Refuse(result, petId);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create(ApplicationFormViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return await FormAsync(model);
+        }
+
+        var result = await applications.ApplyAsync(model.PetId, AdopterId, model.ToDetails());
+        if (result != ApplyResult.Success)
+        {
+            return Refuse(result, model.PetId);
+        }
+
+        TempData[TempDataKeys.StatusMessage] = "Your application was submitted.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Withdraw(int id)
+    {
+        var result = await applications.WithdrawAsync(id, AdopterId);
+        if (result == ApplicationChangeResult.NotFound)
         {
             return NotFound();
         }
 
-        TempData[TempDataKeys.StatusMessage] = "Online adoption applications are coming soon.";
+        TempData[TempDataKeys.StatusMessage] = result == ApplicationChangeResult.Success
+            ? "Your application was withdrawn."
+            : "Only pending applications can be withdrawn.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    private async Task<IActionResult> FormAsync(ApplicationFormViewModel model)
+    {
+        var pet = await catalog.FindAsync(model.PetId, viewerId: null);
+        if (pet is null)
+        {
+            return NotFound();
+        }
+
+        model.PetName = pet.Name;
+        return View(nameof(Create), model);
+    }
+
+    private IActionResult Refuse(ApplyResult result, int petId)
+    {
+        if (result == ApplyResult.PetNotFound)
+        {
+            return NotFound();
+        }
+
+        TempData[TempDataKeys.StatusMessage] = result switch
+        {
+            ApplyResult.OwnPet => "You cannot apply to adopt your own pet.",
+            ApplyResult.PetAdopted => "This pet has already been adopted.",
+            _ => "You already have a pending application for this pet.",
+        };
         return RedirectToAction(nameof(PetsController.Details), "Pets", new { id = petId });
     }
 }

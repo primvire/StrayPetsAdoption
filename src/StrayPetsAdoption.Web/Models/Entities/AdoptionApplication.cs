@@ -22,4 +22,22 @@ public class AdoptionApplication : AuditableEntity
     public required string ContactNumber { get; set; }
 
     public ApplicationStatus Status { get; private set; } = ApplicationStatus.Pending;
+
+    public bool TryApprove() => TryLeavePending(ApplicationStatus.Approved);
+
+    public bool TryReject() => TryLeavePending(ApplicationStatus.Rejected);
+
+    public bool TryWithdraw() => TryLeavePending(ApplicationStatus.Withdrawn);
+
+    /// <summary>Only pending applications can change; every other status is final.</summary>
+    private bool TryLeavePending(ApplicationStatus next)
+    {
+        if (Status != ApplicationStatus.Pending)
+        {
+            return false;
+        }
+
+        Status = next;
+        return true;
+    }
 }

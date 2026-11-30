@@ -41,4 +41,15 @@ public class Pet : AuditableEntity
     public ICollection<AdoptionApplication> Applications { get; } = new List<AdoptionApplication>();
 
     public void Archive() => IsArchived = true;
+
+    public void MarkAdopted() => Status = PetStatus.Adopted;
+
+    /// <summary>Pending while any application is pending, otherwise Available. Adopted is final.</summary>
+    public void SyncStatusWithApplications(bool hasPendingApplications)
+    {
+        if (Status != PetStatus.Adopted)
+        {
+            Status = hasPendingApplications ? PetStatus.Pending : PetStatus.Available;
+        }
+    }
 }
