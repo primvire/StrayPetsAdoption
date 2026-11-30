@@ -1,0 +1,332 @@
+# QA testing guide
+
+- [Part 1: Local setup (Windows)](#part-1-local-setup-windows)
+- [Part 2: Test case checklist](#part-2-test-case-checklist)
+
+> **Use sample images only.** Never upload a real government ID, a real certificate or anyone's personal details. Draw a picture with the word SAMPLE on it instead.
+
+## Part 1: Local setup (Windows)
+
+### 1. Install the prerequisites
+
+| Tool | Notes |
+|---|---|
+| [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) | Version 10.0.401 or a later 10.0 release |
+| [SQL Server Express or LocalDB](https://learn.microsoft.com/sql/database-engine/configure-windows/sql-server-express-localdb) | LocalDB is the default |
+| [Git for Windows](https://git-scm.com/download/win) | |
+
+Open a **new** PowerShell window and check them:
+
+```powershell
+dotnet --list-sdks     # must list 10.0.401 or a later 10.0 release
+git --version
+sqllocaldb info        # must list MSSQLLocalDB (skip if you use SQL Server Express)
+```
+
+### 2. Clone the repository
+
+```powershell
+git clone https://github.com/primvire/StrayPetsAdoption.git
+cd StrayPetsAdoption
+```
+
+Run every later command from this folder.
+
+### 3. Configure user secrets (once)
+
+User secrets stay in your Windows profile and are never committed. Replace the sample email and password first. The password needs at least 8 characters, with an uppercase letter, a lowercase letter, a digit and a symbol. Keep the single quotes.
+
+```powershell
+$web = "src/StrayPetsAdoption.Web"
+
+# Administrator account, created the first time the app starts
+dotnet user-secrets set "AdminSeed:Email" 'admin@example.com' --project $web
+dotnet user-secrets set "AdminSeed:Password" 'Replace-Me-123!' --project $web
+
+# Folder for uploaded files; it must be outside the cloned folder
+dotnet user-secrets set "Storage:Root" "$env:LOCALAPPDATA\StrayPetsAdoption-QA" --project $web
+
+# Random 32-byte key, in Base64, that encrypts uploaded IDs and certificates
+$bytes = New-Object byte[] 32
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+dotnet user-secrets set "Storage:EncryptionKey" ([Convert]::ToBase64String($bytes)) --project $web
+```
+
+- **Set the encryption key only once.** The app refuses to start if the key no longer matches the files in `Storage:Root`.
+- **The administrator's email must not be used to register a test account.** Changing `AdminSeed:Password` later does not change an existing account's password.
+- Do not share your secrets or paste the output of `dotnet user-secrets list` into a bug report.
+
+**SQL Server Express only:** point the app to your instance.
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=.\SQLEXPRESS;Database=StrayPetsAdoptionDb;Trusted_Connection=True;TrustServerCertificate=True;' --project $web
+```
+
+**SMTP is optional.** Leave it unset. Every 6-digit verification and reset code is then printed in the terminal that runs the app:
+
+```text
+===== EMAIL NOT SENT (dev fallback) =====
+To: adopter1@example.com
+Subject: Verify your email address
+Your verification code is 123456. It expires in 10 minutes. ...
+=========================================
+```
+
+### 4. Start the app
+
+```powershell
+dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
+```
+
+or
+
+```powershell
+dotnet run --project src/StrayPetsAdoption.Web --launch-profile qa
+```
+
+| Profile | Use it for |
+|---|---|
+| `http` | Everyday testing, with detailed error pages |
+| `qa` | Production-style error pages and the sample-image warning banner |
+
+Open **http://localhost:5172** in Edge, Chrome or Firefox. The database is created and updated automatically. Press **Ctrl+C** in the terminal to stop the app.
+
+### 5. Get updates
+
+Stop the app first, then:
+
+```powershell
+git pull origin main
+dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
+```
+
+Your secrets, accounts and uploads are kept.
+
+### Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `Storage:EncryptionKey is missing or invalid` | Run step 3 |
+| The key does not match the stored documents | Restore the original key. If you lost it, set `Storage:Root` to a new empty folder; documents uploaded earlier cannot be opened |
+| `Storage:Root must be outside the app folder` | Choose a folder outside the clone |
+| The database cannot be reached | `sqllocaldb start MSSQLLocalDB`, or check the SQL Server Express service and connection string |
+| LocalDB does not start on a newer SSD | See Microsoft's [disk sector size fix](https://learn.microsoft.com/troubleshoot/sql/database-engine/database-file-operations/troubleshoot-os-4kb-disk-sector-size) |
+| Port 5172 is in use | Stop the other copy of the app |
+| No code in the terminal | Wait a minute, then resend. If SMTP is configured, the code is emailed instead |
+| Administrator cannot log in | Check `AdminSeed` for typing errors; a weak password stops the app with an error at startup |
+
+## Part 2: Test case checklist
+
+### Before you start
+
+- Use a separate browser profile or private window for each account, so several accounts stay signed in at once. Private windows of one browser share a session.
+- Use `@example.com` addresses. Codes appear in the terminal, so no mailbox is needed.
+- The checklist is cumulative. Run the sections in order.
+
+**Accounts**
+
+| Name used below | Account type |
+|---|---|
+| Admin | The `AdminSeed` account |
+| Adopter 1, Adopter 2 | Adopter |
+| Rescuer 1, Rescuer 2 | Rescuer |
+| Shelter 1 | Shelter |
+
+**Sample files**
+
+| File | How to make it |
+|---|---|
+| `id.png`, `pet.jpg` | Draw SAMPLE in Paint and save |
+| `cert.pdf` | In Notepad, type SAMPLE and print to *Microsoft Print to PDF* |
+| `fake.jpg` | In Notepad, type any text and save as `fake.jpg` with type *All files* |
+| `big6.jpg`, `big11.jpg` | `fsutil file createnew big6.jpg 6291456` and `fsutil file createnew big11.jpg 11534336` |
+
+Mark a box only when the result matches exactly.
+
+### 1. Registration and email OTP
+
+- [ ] **REG-01** Register **Adopter 1** with `id.png`. *The Verify email page opens and a 6-digit code appears in the terminal.*
+- [ ] **REG-02** Register **Rescuer 1** with `id.png`. *Same result; the shelter fields are hidden.*
+- [ ] **REG-03** Register **Shelter 1** with a shelter name, `id.png` and `cert.pdf`. *Same result.*
+- [ ] **REG-04** Register another Shelter with an image as its certificate. *Accepted.*
+- [ ] **REG-05** Register a Shelter without a name or certificate. *Refused: "Enter the shelter name." and "Upload the shelter certificate."*
+- [ ] **REG-06** Register without an ID. *Refused: "Upload a valid government ID."*
+- [ ] **REG-07** Use `fake.jpg` as the ID, then `cert.pdf` as the ID (choose *All files* in the file picker). *Both refused: "The ID must be a valid JPEG, PNG or WebP image."*
+- [ ] **REG-08** Use `fake.jpg` as a shelter certificate. *Refused: "The certificate must be a PDF or a valid JPEG, PNG or WebP image."*
+- [ ] **REG-09** Use `big11.jpg` as the ID. *Refused: "The document must not be empty or larger than 10 MB."*
+- [ ] **REG-10** Register with an email already in use. *Refused: "An account with this email already exists."*
+- [ ] **REG-11** Try mismatched passwords, a password of 7 characters, and `password`. *Each is refused with an explanation.*
+- [ ] **REG-12** The account type list. *Offers Adopter, Rescuer and Shelter only; never Admin.*
+- [ ] **OTP-01** Before verifying, log in as **Adopter 1** with the correct password. *Not signed in; the Verify email page opens with a message.*
+- [ ] **OTP-02** Enter a wrong 6-digit code. *"The code is invalid or has expired."*
+- [ ] **OTP-03** Enter the correct code. *"Your email is verified." and login works.*
+- [ ] **OTP-04** Submit the same code again. *Refused; a code works once.*
+- [ ] **OTP-05** With a new unverified account, choose **Resend code** within a minute of registering. *The usual message appears, but no new code is printed.*
+- [ ] **OTP-06** Wait a minute and resend. *A new code is printed; the old one is refused.*
+- [ ] **OTP-07** Enter 5 wrong codes, then the correct one. *The correct code is refused too. A new code works.*
+- [ ] **OTP-08** Wait more than 10 minutes before entering a code. *Refused as expired.*
+- [ ] **OTP-09** Request codes until 5 were issued within an hour, counting the one from registration. *No sixth code is printed.*
+- [ ] **OTP-10** Resend for an email that is not registered. *Same message; no code is printed.*
+- [ ] **LOG-01** Log in with a wrong password, then with an unknown email. *Both: "Invalid email or password."*
+- [ ] **LOG-02** Enter a wrong password 5 times, then the correct one. *"Too many failed attempts. Try again later." Login works after 5 minutes.*
+- [ ] **LOG-03** Log out, then open `/Profile`. *The login page opens; after login you return to the profile.*
+
+Verify the email of every account in the table, and register **Adopter 2** and **Rescuer 2**, before continuing.
+
+### 2. Identity and shelter verification
+
+#### Pending restrictions
+
+- [ ] **VER-01** **Adopter 1**: open My profile. *Valid ID is "Pending review" and there is no upload form.*
+- [ ] **VER-02** **Rescuer 1** and **Shelter 1**: choose **List a pet**. *Sent to the profile: "Your account must be verified before you can create or edit listings."*
+- [ ] **VER-03** Unapproved members. *No Verified badge in the navbar.*
+- [ ] **VER-04** **Adopter 1** (repeat after a pet exists, before approving Adopter 1): choose **Apply to Adopt**. *Sent to the profile: "Your ID must be approved before you can apply to adopt."*
+
+#### Admin review
+
+- [ ] **VER-05** **Admin**: open **Verifications**. *Verified-email accounts with waiting documents are listed, oldest first. Accounts with unverified emails are not.*
+- [ ] **VER-06** Open **Review** for an adopter. *The ID image is previewed, and opens in a new tab.*
+- [ ] **VER-07** Open **Review** for **Shelter 1**. *ID preview and an **Open PDF** link, each with its own decision.*
+- [ ] **VER-08** **Download** an ID and a certificate. *Both files open correctly.*
+- [ ] **VER-09** Copy a document's address. Open it signed out, then as **Adopter 1**. *Signed out: login page. Adopter: access denied.*
+- [ ] **VER-10** Open the `VerificationDocs` folder in `Storage:Root` and try to open a file. *Names end in `.enc` and the content is unreadable.*
+- [ ] **VER-11** Reject **Adopter 2**'s ID without a reason, then with one. *Without: refused. With: "Document rejected."*
+- [ ] **VER-12** Approve **Rescuer 1**, **Rescuer 2** and **Shelter 1**'s ID only. *"Document approved." Shelter 1 still cannot list pets and has no badge.*
+- [ ] **VER-13** Approve **Shelter 1**'s certificate. *Shelter 1 can list pets.*
+- [ ] **VER-14** Open the same review in two tabs, approve in one, then reject in the other. *The second is refused with a message.*
+
+#### Re-upload
+
+- [ ] **VER-15** **Adopter 2**: open My profile. *Rejected, with the reason and an upload form.*
+- [ ] **VER-16** Upload a new ID. *"Your ID was submitted for review." The status is pending and the account is back in the queue.*
+- [ ] **VER-17** **Admin**: approve it. *Adopter 2 is verified without logging in again.*
+- [ ] **VER-18** Reject the certificate of the shelter from REG-04; that shelter submits a new one. *The reason is shown, and the new one can be approved.*
+
+#### Rescuer to Shelter upgrade
+
+- [ ] **VER-19** Register one more rescuer, verify its email and, without approving it, open My profile. *No upgrade form is shown.*
+- [ ] **VER-20** **Rescuer 2** (approved): submit a shelter name and certificate. *Status Pending; the account stays a Verified Rescuer and can still list pets.*
+- [ ] **VER-21** **Admin**: reject it. *Still a Verified Rescuer; the reason is shown.*
+- [ ] **VER-22** Submit again and approve. *The account type becomes Shelter, the badge becomes **Verified Shelter**, the shelter name is shown, and existing listings are kept.*
+
+#### Verified badges
+
+Check each place once the matching account is verified. Finish these after sections 3 and 4.
+
+- [ ] **BDG-01** Navbar of Adopter, Rescuer and Shelter: **Verified Adopter**, **Verified Rescuer**, **Verified Shelter**.
+- [ ] **BDG-02** Pet cards in Browse pets.
+- [ ] **BDG-03** Pet details, beside *Listed by*. A verified shelter appears under its shelter name.
+- [ ] **BDG-04** The applicant's name on the owner's Applications page.
+- [ ] **BDG-05** A rejected, pending or suspended account. *No badge anywhere.*
+
+### 3. Pet listings and public gallery
+
+#### Create, edit, delete
+
+- [ ] **PET-01** **Rescuer 1**: list a pet with `pet.jpg`. *"Pet listed." The pet is Available, and visible when signed out.*
+- [ ] **PET-02** Submit an empty form, then one without a photo. *Refused; required fields are named, and "Choose a photo."*
+- [ ] **PET-03** Use `fake.jpg`, then `cert.pdf`, as the photo. *Both refused: "The photo must be a valid JPEG, PNG or WebP image of up to 40 megapixels."*
+- [ ] **PET-04** Use `big6.jpg`. *Refused: "The photo must be 5 MB or smaller."*
+- [ ] **PET-05** Enter an age of -1, then 361. *Both refused.*
+- [ ] **PET-06** Enter `<script>alert(1)</script>` as the story. *Shown as plain text; nothing runs.*
+- [ ] **PET-07** Edit a pet without choosing a photo. *Text changes and the photo stays.*
+- [ ] **PET-08** Edit a pet with a new photo. *The photo changes.*
+- [ ] **PET-09** Upload a phone photo that contains GPS data, then download it from the site and check *Properties > Details*. *No GPS or camera data. Use a photo you do not mind uploading.*
+- [ ] **PET-10** Delete a pet that never had applications or moderation. *"Listing deleted." It disappears.*
+- [ ] **PET-11** Delete a pet with a pending application (during section 4). *Refused: "This pet has pending applications. Resolve them before deleting the listing."*
+- [ ] **PET-12** Delete a pet whose applications are all resolved. *"Listing archived to preserve its history." It is hidden from the public and marked Archived in My pets.*
+
+#### Ownership
+
+Note the number of one of Rescuer 1's pets in its address, for example `/Pets/Details/5`.
+
+- [ ] **OWN-01** **Rescuer 2**: open `/MyPets/Edit/5`, `/MyPets/Delete/5` and `/ApplicationReviews?petId=5`. *404 each time.*
+- [ ] **OWN-02** **Adopter 1**: open `/MyPets`. *Access denied.*
+- [ ] **OWN-03** Signed out: open `/MyPets`. *Login page.*
+- [ ] **OWN-04** A pet number that does not exist. *404.*
+
+#### Search, filters and pagination
+
+Create at least 13 pets with varied details.
+
+- [ ] **BRW-01** Search by part of a name, a breed and a description. *Only matching pets.*
+- [ ] **BRW-02** Filter by species, size, sex and status, one at a time. *Only matching pets.*
+- [ ] **BRW-03** Filter by part of a location. *Only matching pets.*
+- [ ] **BRW-04** Filter by minimum age, maximum age, and both. *The limits are included.*
+- [ ] **BRW-05** Set a minimum age above the maximum. *"Minimum age cannot be greater than maximum age."*
+- [ ] **BRW-06** Combine search with several filters. *Pets match all of them, and the count is right.*
+- [ ] **BRW-07** Search for text that matches nothing. *"0 pets found".*
+- [ ] **BRW-08** **Clear**. *Every pet is listed again.*
+- [ ] **BRW-09** Pagination. *12 pets per page, newest first; Previous and Next work.*
+- [ ] **BRW-10** Filter to more than 12 results and choose **Next**. *The filters are kept.*
+- [ ] **BRW-11** Open `/Pets?PageNumber=999`. *The last page opens without an error.*
+
+### 4. Adoption applications and pet status
+
+- [ ] **APP-01** Signed out: choose **Apply to Adopt**. *Login page.*
+- [ ] **APP-02** **Rescuer 1** or **Shelter 1**: open another owner's pet. *No Apply button.*
+- [ ] **APP-03** Complete VER-04, then have **Admin** approve **Adopter 1**.
+- [ ] **APP-04** **Adopter 1**: submit an empty form, and one with the contact number `abc`. *Refused with messages.*
+- [ ] **APP-05** Submit a valid application. *"Your application was submitted." The pet changes from Available to **Pending**.*
+- [ ] **APP-06** Apply again for the same pet. *"You already have a pending application for this pet."*
+- [ ] **APP-07** **Adopter 2**: apply for the same pet. *Accepted; two applications are pending.*
+- [ ] **APP-08** **Adopter 1**: choose **Cancel application**. *Withdrawn; the pet stays **Pending** because of Adopter 2.*
+- [ ] **APP-09** Owner: reject **Adopter 2**. *Rejected; the pet returns to **Available**.*
+- [ ] **APP-10** **Adopter 1**: apply again, then cancel. *Pending, then **Available**.*
+- [ ] **APP-11** Both adopters apply again. Owner: approve **Adopter 1**. *Approved; the pet is **Adopted**; Adopter 2 is **Rejected** automatically.*
+- [ ] **APP-12** The adopted pet. *No Apply button; opening the old application form says it was adopted.*
+- [ ] **APP-13** Owner's Applications page. *No decision buttons remain, and reasons, living situation, other pets and contact number are shown.*
+- [ ] **APP-14** **Adopter 1** and **Adopter 2**: My applications. *Each sees only their own, with the right status.*
+- [ ] **APP-15** Open the owner's page for one pending application in two tabs; reject in one, approve in the other. *The second says it is no longer pending.*
+
+### 5. Admin moderation and audit trail
+
+#### Accounts
+
+- [ ] **MOD-01** **Admin > Users**: search by name and email, and use *Suspended only*. *Correct results.*
+- [ ] **MOD-02** Suspend without a reason. *Refused.*
+- [ ] **MOD-03** With **Rescuer 1** signed in elsewhere, suspend Rescuer 1 with a reason. *Rescuer 1's next click ends the session.*
+- [ ] **MOD-04** Log in as the suspended account. *"This account is suspended. Contact an administrator."*
+- [ ] **MOD-05** Signed out: look for Rescuer 1's pets, and open one by address. *Missing from the gallery; 404.*
+- [ ] **MOD-06** **Admin > Listings**. *The pets show "Hidden (owner suspended)".*
+- [ ] **MOD-07** Reinstate Rescuer 1. *Login works, listings return with the same status, and so does the badge.*
+- [ ] **MOD-08** Open the Admin's own account in Users. *No Suspend form.*
+- [ ] **MOD-09** Open `/Admin/Users`, `/Admin/Listings` and `/Admin/Verifications` as a member. *Access denied.*
+
+#### Listings
+
+- [ ] **MOD-10** **Admin > Listings**: search, and use *Removed only*. *Correct results.*
+- [ ] **MOD-11** **Inspect** a listing, change its text, enter a reason and save. *"Listing updated." The public page changes.*
+- [ ] **MOD-12** Save without a reason. *Refused: "Enter a reason."*
+- [ ] **MOD-13** Tick **Delete the photo** and save with a reason. *The photo is gone from the listing.*
+- [ ] **MOD-14** **Remove listing** with a reason. *Hidden from the gallery and 404 for the public. The owner sees "Removed by admin" and the reason.*
+- [ ] **MOD-15** Remove a listing that has a pending application. *The owner can reject the application but not approve it.*
+- [ ] **MOD-16** **Restore listing** with a reason. *Public again with the same status.*
+
+#### Audit log
+
+There is no single log page. Each account and listing has its own **Moderation history**, showing the time, administrator, action and reason.
+
+- [ ] **AUD-01** Account (Users > View): *UserSuspended, UserReinstated, ValidIdApproved, ValidIdRejected, ShelterApproved and ShelterRejected entries match what you did.*
+- [ ] **AUD-02** Listing (Listings > Inspect): *ListingEdited, ListingRemoved and ListingRestored entries match what you did.*
+- [ ] **AUD-03** Refused actions, such as suspending without a reason. *Not logged as actions.*
+- [ ] **AUD-04** Open an ID as Admin and look at the terminal. *A line says which administrator opened which document.*
+
+### 6. Password reset
+
+- [ ] **PWD-01** Sign in as **Adopter 1** in a second browser and leave it open. In the first, choose **Forgot password?** and enter the email. *A reset code is printed in the terminal.*
+- [ ] **PWD-02** Repeat for an unknown email and an unverified account. *Same message; no code is printed.*
+- [ ] **PWD-03** Enter a wrong code. *"The code is invalid or has expired."*
+- [ ] **PWD-04** Open `/Password/Reset` in a fresh private window. *Sent back to Forgot password.*
+- [ ] **PWD-05** Enter the correct code, then try a weak password and mismatched ones. *Both refused.*
+- [ ] **PWD-06** Choose a valid new password. *"Your password was changed. You can now log in."*
+- [ ] **PWD-07** Click anything in the second browser. *The old session has ended.*
+- [ ] **PWD-08** Log in with the old password, then the new one. *Old: "Invalid email or password." New: works.*
+- [ ] **PWD-09** Use the same reset code again. *Refused.*
+- [ ] **PWD-10** Lock an account with 5 wrong passwords, then reset its password. *Login works immediately.*
+- [ ] **PWD-11** Resend cooldown, 5 wrong attempts, 10-minute expiry and 5 codes per hour. *Same limits as OTP-05 to OTP-09.*
+- [ ] **PWD-12** Request a reset for a suspended account. *Same message; no code is printed.*
+
+### Reporting a problem
+
+Open an issue with the test ID, profile (`http` or `qa`), browser, output of `git rev-parse --short HEAD`, steps, expected result, actual result and a screenshot. Remove codes, passwords, keys and personal details first.
