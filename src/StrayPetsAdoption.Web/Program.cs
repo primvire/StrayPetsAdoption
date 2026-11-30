@@ -6,6 +6,7 @@ using Microsoft.Extensions.FileProviders;
 using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Data.Interceptors;
 using StrayPetsAdoption.Web.Data.Seeding;
+using StrayPetsAdoption.Web.Hosting;
 using StrayPetsAdoption.Web.Identity;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Services.Accounts;
@@ -29,6 +30,8 @@ if (builder.Environment.IsStaging())
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
+
+builder.AddPersistentDataProtection();
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<AuditTimestampInterceptor>();
@@ -100,6 +103,8 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 
 var app = builder.Build();
 
+app.EnsureStorageFolders();
+await app.MigrateDatabaseAsync();
 await app.SeedDataAsync();
 
 // Configure the HTTP request pipeline. Forwarded headers come first so everything after sees the real scheme.
@@ -115,7 +120,6 @@ app.UseHttpsRedirection();
 
 // Uploads appear at runtime, so MapStaticAssets (build-time files only) cannot serve them.
 var uploadsPath = Path.Combine(app.Environment.WebRootPath, LocalPhotoStorage.UploadsFolder);
-Directory.CreateDirectory(uploadsPath);
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(uploadsPath),
