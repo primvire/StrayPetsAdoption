@@ -1,6 +1,41 @@
-﻿@{
-    ViewData["Title"] = "Privacy Policy";
+@{
+    ViewData["Title"] = "Privacy";
 }
-<h1>@ViewData["Title"]</h1>
+<div class="col-lg-9">
+    <h1>Privacy</h1>
+    <p class="alert alert-warning">
+        This site is in QA testing. <strong>Do not upload real IDs or certificates.</strong> Use sample images.
+    </p>
 
-<p>Use this page to detail your site's privacy policy.</p>
+    <h2 class="h4">What we store</h2>
+    <ul>
+        <li><strong>Account:</strong> your name, email, account type and a hash of your password.</li>
+        <li><strong>Verification:</strong> the ID image you upload and, for shelters, the shelter name and certificate, with the review result.</li>
+        <li><strong>Listings:</strong> pet details and photos. Location data and other metadata are removed from uploaded photos.</li>
+        <li><strong>Applications:</strong> your reason, living situation, other pets and contact number.</li>
+        <li><strong>Moderation records:</strong> administrator actions on accounts and listings, with the reason and time.</li>
+    </ul>
+
+    <h2 class="h4">Who can see it</h2>
+    <ul>
+        <li><strong>Everyone:</strong> listings, photos, the name of the person or shelter that posted them, and their Verified badge.</li>
+        <li><strong>The rescuer or shelter you apply to:</strong> your name, badge and application, including your contact number.</li>
+        <li><strong>Administrators:</strong> accounts, listings, moderation records, IDs and certificates. Opening a document is logged.</li>
+        <li><strong>The site operator:</strong> can access the database and stored files.</li>
+    </ul>
+
+    <h2 class="h4">How it is kept</h2>
+    <p>
+        IDs and certificates are stored outside the public part of the site, but they are not encrypted.
+        There is no automatic deletion: data stays until the operator removes it. A rejected document is deleted when you upload a replacement.
+    </p>
+
+    <h2 class="h4">Email and cookies</h2>
+    <p>
+        We email codes to confirm your address and reset your password, using an external email provider.
+        Cookies are used only to keep you signed in, protect forms and carry short messages between pages. There is no advertising or analytics.
+    </p>
+
+    <h2 class="h4">Questions or deletion requests</h2>
+    <p>Contact the person who invited you to test the site.</p>
+</div>
