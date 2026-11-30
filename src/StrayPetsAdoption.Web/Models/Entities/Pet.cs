@@ -1,0 +1,39 @@
+using StrayPetsAdoption.Web.Models.Common;
+using StrayPetsAdoption.Web.Models.Enums;
+
+namespace StrayPetsAdoption.Web.Models.Entities;
+
+public class Pet : AuditableEntity
+{
+    public required string Name { get; set; }
+
+    public required PetSpecies Species { get; set; }
+
+    public string? Breed { get; set; }
+
+    public required int AgeMonths { get; set; }
+
+    public required PetSex Sex { get; set; }
+
+    public required PetSize Size { get; set; }
+
+    public required string HealthStatus { get; set; }
+
+    public required string Description { get; set; }
+
+    public required string Location { get; set; }
+
+    public string? PhotoUrl { get; set; }
+
+    public PetStatus Status { get; private set; } = PetStatus.Available;
+
+    public required string RescuerId { get; set; }
+
+    public ApplicationUser? Rescuer { get; private set; }
+
+    public bool IsRemovedByAdmin { get; private set; }
+
+    public string? ModerationNote { get; private set; }
+
+    public ICollection<AdoptionApplication> Applications { get; } = new List<AdoptionApplication>();
+}
