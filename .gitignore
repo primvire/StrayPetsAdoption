@@ -484,6 +484,6 @@ $RECYCLE.BIN/
 # Stray Pets Adoption Platform
 appsettings.*.local.json
 .env
-**/wwwroot/uploads/pets/*
-!**/wwwroot/uploads/pets/.gitkeep
+**/wwwroot/uploads/
 **/App_Data/
+secrets.json
