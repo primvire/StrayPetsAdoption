@@ -2,21 +2,20 @@ namespace StrayPetsAdoption.Web.Services.Email;
 
 public static class EmailServiceCollectionExtensions
 {
-    /// <summary>Logs emails in Development or when SMTP is not configured; otherwise sends through SMTP.</summary>
-    public static IServiceCollection AddEmail(
-        this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+    /// <summary>Sends through SMTP in every environment when it is configured; otherwise logs emails.</summary>
+    public static IServiceCollection AddEmail(this IServiceCollection services, IConfiguration configuration)
     {
         var section = configuration.GetSection(SmtpOptions.SectionName);
         services.Configure<SmtpOptions>(section);
 
         var smtp = section.Get<SmtpOptions>() ?? new SmtpOptions();
-        if (environment.IsDevelopment() || !smtp.IsConfigured)
+        if (smtp.IsConfigured)
         {
-            services.AddTransient<IEmailSender, LoggingEmailSender>();
+            services.AddTransient<IEmailSender, SmtpEmailSender>();
         }
         else
         {
-            services.AddTransient<IEmailSender, SmtpEmailSender>();
+            services.AddTransient<IEmailSender, LoggingEmailSender>();
         }
 
         return services;

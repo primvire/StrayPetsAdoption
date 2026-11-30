@@ -45,7 +45,7 @@ builder.Services.ConfigureApplicationCookie(options =>
         : CookieSecurePolicy.Always;
 });
 
-builder.Services.AddEmail(builder.Configuration, builder.Environment);
+builder.Services.AddEmail(builder.Configuration);
 builder.Services.AddSingleton<IVerificationCodeGenerator, SixDigitCodeGenerator>();
 builder.Services.AddScoped<IVerificationCodeService, VerificationCodeService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
