@@ -7,5 +7,6 @@ namespace StrayPetsAdoption.Web.Models.Enums;
 public enum UserRole
 {
     Adopter = 1,
-    RescuerShelter = 2,
+    Rescuer = 2,
+    Shelter = 3,
 }

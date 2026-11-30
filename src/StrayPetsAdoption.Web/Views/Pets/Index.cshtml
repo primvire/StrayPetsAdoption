@@ -21,7 +21,8 @@
                     <span class="badge @PetDisplay.BadgeClass(pet.Status)">@pet.Status</span>
                     <p class="card-text mb-0">@pet.Species@(pet.Breed is null ? "" : $", {pet.Breed}")</p>
                     <p class="card-text mb-0">@PetDisplay.Age(pet.AgeMonths), @pet.Sex, @pet.Size</p>
-                    <p class="card-text text-muted">@pet.Location</p>
+                    <p class="card-text text-muted mb-1">@pet.Location</p>
+                    <partial name="_VerifiedBadge" model="@(pet.Rescuer?.VerifiedBadge ?? string.Empty)" />
                 </div>
             </div>
         </div>

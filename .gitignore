@@ -486,3 +486,4 @@ appsettings.*.local.json
 .env
 **/wwwroot/uploads/pets/*
 !**/wwwroot/uploads/pets/.gitkeep
+**/App_Data/

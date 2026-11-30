@@ -18,8 +18,17 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos)
     public Task<Pet?> FindEditableAsync(int petId, string rescuerId) => db.Pets
         .SingleOrDefaultAsync(p => p.Id == petId && p.RescuerId == rescuerId && !p.IsArchived);
 
+    public async Task<bool> CanPublishAsync(string rescuerId) =>
+        await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == rescuerId)
+            is { IsVerified: true, IsSuspended: false };
+
     public async Task<PetSaveResult> CreateAsync(string rescuerId, PetDetails details, IFormFile photo)
     {
+        if (!await CanPublishAsync(rescuerId))
+        {
+            return PetSaveResult.Unverified;
+        }
+
         var upload = await photos.SaveAsync(photo);
         if (upload.Error is not null)
         {
@@ -54,6 +63,11 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos)
             return PetSaveResult.NotFound;
         }
 
+        if (!await CanPublishAsync(rescuerId))
+        {
+            return PetSaveResult.Unverified;
+        }
+
         string? newUrl = null;
         if (photo is not null)
         {
@@ -67,15 +81,7 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos)
         }
 
         var previousUrl = pet.PhotoUrl;
-        pet.Name = details.Name;
-        pet.Species = details.Species;
-        pet.Breed = details.Breed;
-        pet.AgeMonths = details.AgeMonths;
-        pet.Sex = details.Sex;
-        pet.Size = details.Size;
-        pet.HealthStatus = details.HealthStatus;
-        pet.Description = details.Description;
-        pet.Location = details.Location;
+        details.ApplyTo(pet);
         pet.PhotoUrl = newUrl ?? previousUrl;
         await SaveOrDiscardPhotoAsync(newUrl);
 
@@ -105,7 +111,9 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos)
         }
 
         // Application history and moderation records must survive, so those listings are archived instead.
-        if (pet.IsRemovedByAdmin || await applications.AnyAsync())
+        if (pet.IsRemovedByAdmin
+            || await applications.AnyAsync()
+            || await db.ModerationLogs.AnyAsync(l => l.PetId == petId))
         {
             pet.Archive();
             await db.SaveChangesAsync();

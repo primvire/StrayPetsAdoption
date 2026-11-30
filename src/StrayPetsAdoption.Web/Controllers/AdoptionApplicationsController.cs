@@ -79,6 +79,12 @@ public class AdoptionApplicationsController(
             return NotFound();
         }
 
+        if (result == ApplyResult.AdopterNotVerified)
+        {
+            TempData[TempDataKeys.StatusMessage] = "Your ID must be approved before you can apply to adopt.";
+            return RedirectToAction(nameof(ProfileController.Index), "Profile");
+        }
+
         TempData[TempDataKeys.StatusMessage] = result switch
         {
             ApplyResult.OwnPet => "You cannot apply to adopt your own pet.",

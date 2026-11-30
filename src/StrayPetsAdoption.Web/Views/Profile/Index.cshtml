@@ -1,0 +1,85 @@
+@using StrayPetsAdoption.Web.Models.Enums
+@model StrayPetsAdoption.Web.ViewModels.Profile.ProfileViewModel
+@{
+    ViewData["Title"] = "My profile";
+    var user = Model.User;
+}
+<h1>@user.DisplayName <partial name="_VerifiedBadge" model="@(user.VerifiedBadge ?? string.Empty)" /></h1>
+<dl class="row">
+    <dt class="col-sm-3">Name</dt><dd class="col-sm-9">@user.FullName</dd>
+    <dt class="col-sm-3">Email</dt><dd class="col-sm-9">@user.Email</dd>
+    <dt class="col-sm-3">Account type</dt><dd class="col-sm-9">@user.Role</dd>
+</dl>
+
+<h2 class="h4">Valid ID</h2>
+@if (user.IdVerificationStatus == IdVerificationStatus.Approved)
+{
+    <p>Status: <strong>Approved</strong></p>
+}
+else if (user.HasPendingValidId)
+{
+    <p>Status: <strong>Pending review</strong>. An administrator will check your ID.</p>
+}
+else if (user.IdVerificationStatus == IdVerificationStatus.Rejected)
+{
+    <p>Status: <strong>Rejected</strong>. Reason: @user.IdRejectionReason</p>
+}
+else
+{
+    <p>Status: <strong>Not submitted</strong></p>
+}
+@if (!user.IsVerified)
+{
+    <p class="text-muted">
+        @(user.Role == UserRole.Adopter
+            ? "You can apply to adopt once your ID is approved."
+            : user.Role == UserRole.Shelter
+                ? "You can list pets once your ID and shelter certificate are approved."
+                : "You can list pets once your ID is approved.")
+    </p>
+}
+@if (user.CanSubmitValidId)
+{
+    <form asp-action="SubmitValidId" method="post" enctype="multipart/form-data" class="col-md-6 mb-4">
+        <label for="ValidId" class="form-label">Upload a valid government ID</label>
+        <input type="file" id="ValidId" name="ValidId" required class="form-control" accept="image/jpeg,image/png,image/webp" />
+        <div class="form-text">JPEG, PNG or WebP, up to 10 MB. Only administrators can see it.</div>
+        <button type="submit" class="btn btn-primary mt-2">Submit ID</button>
+    </form>
+}
+
+@if (user.Role != UserRole.Adopter)
+{
+    <h2 class="h4">Shelter verification</h2>
+    <p>
+        Status: <strong>@user.ShelterVerificationStatus</strong>
+        @if (user.ShelterName is not null)
+        {
+            <span>(@user.ShelterName)</span>
+        }
+        @if (user.ShelterVerificationStatus == ShelterVerificationStatus.Rejected)
+        {
+            <span>Reason: @user.ShelterRejectionReason</span>
+        }
+    </p>
+    @if (user.CanSubmitShelterCertificate)
+    {
+        <form asp-action="SubmitShelter" method="post" enctype="multipart/form-data" class="col-md-6">
+            <p>@(user.Role == UserRole.Rescuer ? "Run a registered shelter? Apply to upgrade your account." : "Submit a new certificate.")</p>
+            <div class="mb-2">
+                <label for="ShelterName" class="form-label">Shelter name</label>
+                <input id="ShelterName" name="ShelterName" value="@Model.Shelter.ShelterName" required maxlength="150" class="form-control" />
+            </div>
+            <div class="mb-2">
+                <label for="ShelterCertificate" class="form-label">Shelter certificate</label>
+                <input type="file" id="ShelterCertificate" name="ShelterCertificate" required class="form-control" accept="application/pdf,image/jpeg,image/png,image/webp" />
+                <div class="form-text">SEC/DTI Registration, Mayor's/Business Permit or BAI Animal Facility Registration. PDF, JPEG, PNG or WebP, up to 10 MB.</div>
+            </div>
+            <button type="submit" class="btn btn-primary">Submit shelter documents</button>
+        </form>
+    }
+    else if (user.Role == UserRole.Rescuer && !user.IsVerified)
+    {
+        <p class="text-muted">You can apply for a shelter upgrade once your ID is approved.</p>
+    }
+}

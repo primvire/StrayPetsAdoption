@@ -34,21 +34,18 @@ public class PetFormViewModel
     [Required, StringLength(200)]
     public string Location { get; set; } = string.Empty;
 
-    [Display(Name = "Photo (JPEG, PNG or WebP, up to 5 MB)")]
-    public IFormFile? Photo { get; set; }
-
-    public static PetFormViewModel From(Pet pet) => new()
+    public void CopyFrom(Pet pet)
     {
-        Name = pet.Name,
-        Species = pet.Species,
-        Breed = pet.Breed,
-        AgeMonths = pet.AgeMonths,
-        Sex = pet.Sex,
-        Size = pet.Size,
-        HealthStatus = pet.HealthStatus,
-        Description = pet.Description,
-        Location = pet.Location,
-    };
+        Name = pet.Name;
+        Species = pet.Species;
+        Breed = pet.Breed;
+        AgeMonths = pet.AgeMonths;
+        Sex = pet.Sex;
+        Size = pet.Size;
+        HealthStatus = pet.HealthStatus;
+        Description = pet.Description;
+        Location = pet.Location;
+    }
 
     /// <summary>Call only when model validation has passed.</summary>
     public PetDetails ToDetails() => new(

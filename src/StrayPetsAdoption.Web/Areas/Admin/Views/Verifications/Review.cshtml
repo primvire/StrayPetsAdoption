@@ -1,0 +1,26 @@
+@model UserDetailsViewModel
+@{
+    var user = Model.User;
+    ViewData["Title"] = "Review documents";
+}
+<h1>@user.FullName <partial name="_VerifiedBadge" model="@(user.VerifiedBadge ?? string.Empty)" /></h1>
+<p>@user.Email, @user.Role. <a asp-controller="Users" asp-action="Details" asp-route-id="@user.Id">Account</a></p>
+
+<h2 class="h4">Valid ID: @user.IdVerificationStatus</h2>
+@if (user.IdRejectionReason is not null)
+{
+    <p>Rejection reason: @user.IdRejectionReason</p>
+}
+<partial name="_Document" model="@((user.Id, VerificationDocumentType.ValidId, user.ValidIdFileName, user.HasPendingValidId))" />
+
+@if (user.ShelterVerificationStatus != ShelterVerificationStatus.None)
+{
+    <h2 class="h4 mt-4">Shelter certificate: @user.ShelterVerificationStatus</h2>
+    <p>Shelter name: @user.ShelterName</p>
+    @if (user.ShelterRejectionReason is not null)
+    {
+        <p>Rejection reason: @user.ShelterRejectionReason</p>
+    }
+    <partial name="_Document" model="@((user.Id, VerificationDocumentType.ShelterCertificate, user.ShelterCertificateFileName, user.HasPendingShelterCertificate))" />
+}
+<partial name="_History" model="Model.History" />

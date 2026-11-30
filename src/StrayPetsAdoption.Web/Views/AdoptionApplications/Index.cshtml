@@ -19,7 +19,7 @@ else
             var pet = application.Pet!;
             <tr>
                 <td>
-                    @if (pet.IsRemovedByAdmin || pet.IsArchived)
+                    @if (pet.IsRemovedByAdmin || pet.IsArchived || pet.Rescuer!.IsSuspended)
                     {
                         @pet.Name
                     }

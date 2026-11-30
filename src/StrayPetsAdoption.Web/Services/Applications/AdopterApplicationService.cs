@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.Pets;
 
 namespace StrayPetsAdoption.Web.Services.Applications;
 
@@ -61,16 +62,22 @@ public class AdopterApplicationService(ApplicationDbContext db) : IAdopterApplic
 
     public async Task<IReadOnlyList<AdoptionApplication>> ListAsync(string adopterId) => await db.AdoptionApplications
         .AsNoTracking()
-        .Include(a => a.Pet)
+        .Include(a => a.Pet!.Rescuer)
         .Where(a => a.AdopterId == adopterId)
         .OrderByDescending(a => a.CreatedAt)
         .ToListAsync();
 
     private async Task<ApplyResult> EvaluateAsync(Pet? pet, string adopterId)
     {
-        if (pet is null || pet.IsRemovedByAdmin || pet.IsArchived)
+        if (pet is null || !await db.Pets.PubliclyVisible().AnyAsync(p => p.Id == pet.Id))
         {
             return ApplyResult.PetNotFound;
+        }
+
+        var adopter = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == adopterId);
+        if (adopter is not { IsVerified: true, IsSuspended: false })
+        {
+            return ApplyResult.AdopterNotVerified;
         }
 
         if (pet.RescuerId == adopterId)
