@@ -1,20 +1,17 @@
+using StrayPetsAdoption.Web.Services.Storage;
+
 namespace StrayPetsAdoption.Web.Services.Photos;
 
-/// <summary>Stores pet photos under wwwroot/uploads/pets using server-generated names.</summary>
+/// <summary>Stores pet photos in the public part of the storage folder using server-generated names.</summary>
 public class LocalPhotoStorage(
-    IWebHostEnvironment environment,
+    StoragePaths paths,
     IPhotoSanitizer sanitizer,
     ILogger<LocalPhotoStorage> logger) : IPhotoStorage
 {
     public const long MaxBytes = 5 * 1024 * 1024;
-    public const string UploadsFolder = "uploads";
+    public const string RequestPath = "/uploads";
 
-    private const string UrlPrefix = $"/{UploadsFolder}/pets/";
-
-    private string Folder => FolderIn(environment);
-
-    public static string FolderIn(IWebHostEnvironment environment) =>
-        Path.Combine(environment.WebRootPath, UploadsFolder, "pets");
+    private const string UrlPrefix = $"{RequestPath}/pets/";
 
     public async Task<PhotoSaveResult> SaveAsync(IFormFile file)
     {
@@ -37,9 +34,8 @@ public class LocalPhotoStorage(
             return PhotoSaveResult.Invalid("The photo must be a valid JPEG, PNG or WebP image of up to 40 megapixels.");
         }
 
-        Directory.CreateDirectory(Folder);
         var fileName = $"{Guid.NewGuid():N}{photo.Extension}";
-        await File.WriteAllBytesAsync(Path.Combine(Folder, fileName), photo.Content);
+        await File.WriteAllBytesAsync(Path.Combine(paths.PetPhotos, fileName), photo.Content);
 
         return PhotoSaveResult.Saved(UrlPrefix + fileName);
     }
@@ -52,7 +48,7 @@ public class LocalPhotoStorage(
         }
 
         // GetFileName strips any directory part, so nothing outside the folder can be deleted.
-        var path = Path.Combine(Folder, Path.GetFileName(url));
+        var path = Path.Combine(paths.PetPhotos, Path.GetFileName(url));
         try
         {
             File.Delete(path);

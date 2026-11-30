@@ -63,7 +63,7 @@ Withdrawing or rejecting the last pending application returns the pet to Availab
 
 - **Email and reset codes** are cryptographically random, stored as salted hashes, single use, limited to 5 attempts and valid for 10 minutes.
 - **Uploads are identified by content, not file name.** Images are rebuilt from their pixels, which removes EXIF and GPS data.
-- **IDs and certificates** are kept outside the web root and can be opened only by administrators. Each view is logged.
+- **IDs and certificates** are encrypted with AES-256-GCM, stored outside the app folder and can be opened only by administrators. Each view is logged.
 - **Suspension takes effect immediately**, because every signed-in request checks the account again.
 - **Ownership checks** stop members from changing another member's listings or viewing the applications for them.
 - **Account privacy:** password reset and code requests respond the same way whether or not an account exists.
@@ -92,4 +92,4 @@ src/StrayPetsAdoption.Web
 
 ## Project status
 
-In QA testing. It is not yet intended for real personal documents: uploaded IDs are access-controlled but not encrypted on disk.
+In QA testing. It is not yet intended for real personal documents: there is no retention policy or automatic deletion.
