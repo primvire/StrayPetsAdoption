@@ -8,7 +8,7 @@ namespace StrayPetsAdoption.Web.Areas.Admin.ViewModels;
 
 public class ListingEditViewModel : PetFormViewModel
 {
-    [StringLength(1000), Display(Name = "Moderation note (shown to the owner)")]
+    [StringLength(1000), Display(Name = "Moderation note (the owner sees it only while the listing is removed)")]
     public string? ModerationNote { get; set; }
 
     [Display(Name = "Delete the photo")]

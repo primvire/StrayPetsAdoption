@@ -16,4 +16,5 @@ public enum ApplicationChangeResult
     NotFound,
     NotPending,
     PetUnavailable,
+    AdopterSuspended,
 }
