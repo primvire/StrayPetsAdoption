@@ -11,7 +11,10 @@ public class LocalPhotoStorage(
 
     private const string UrlPrefix = $"/{UploadsFolder}/pets/";
 
-    private string Folder => Path.Combine(environment.WebRootPath, UploadsFolder, "pets");
+    private string Folder => FolderIn(environment);
+
+    public static string FolderIn(IWebHostEnvironment environment) =>
+        Path.Combine(environment.WebRootPath, UploadsFolder, "pets");
 
     public async Task<PhotoSaveResult> SaveAsync(IFormFile file)
     {

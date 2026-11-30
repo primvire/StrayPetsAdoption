@@ -10,6 +10,9 @@ public class SmtpEmailSender(IOptions<SmtpOptions> options) : IEmailSender
 {
     private const int ImplicitTlsPort = 465;
 
+    // Hosts that block SMTP would otherwise hang the visitor for MailKit's default of two minutes.
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
+
     public async Task SendAsync(EmailMessage message)
     {
         var settings = options.Value;
@@ -27,7 +30,7 @@ public class SmtpEmailSender(IOptions<SmtpOptions> options) : IEmailSender
                 ? SecureSocketOptions.SslOnConnect
                 : SecureSocketOptions.StartTls;
 
-            using var client = new SmtpClient();
+            using var client = new SmtpClient { Timeout = (int)Timeout.TotalMilliseconds };
             await client.ConnectAsync(settings.Host!, settings.Port, security);
 
             if (!string.IsNullOrEmpty(settings.Username))
