@@ -1,8 +1,60 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@using StrayPetsAdoption.Web.Models.Common
+@{
+    ViewData["Title"] = "Home";
+    var isSignedIn = User.Identity?.IsAuthenticated == true;
 }
+<section class="py-5 text-center">
+    <h1 class="display-5 fw-bold">Give a stray pet a home</h1>
+    <p class="lead mx-auto col-lg-8">
+        Browse pets listed by rescuers and shelters in the Philippines, and apply to adopt the one that fits your family.
+    </p>
+    <div class="d-flex flex-wrap justify-content-center gap-2">
+        <a asp-controller="Pets" asp-action="Index" class="btn btn-primary btn-lg">Browse pets</a>
+        @if (!isSignedIn)
+        {
+            <a asp-controller="Account" asp-action="Register" class="btn btn-outline-primary btn-lg">Create an account</a>
+        }
+        else if (User.IsInRole(AppRoles.Adopter))
+        {
+            <a asp-controller="AdoptionApplications" asp-action="Index" class="btn btn-outline-primary btn-lg">My applications</a>
+        }
+        else if (User.IsInRole(AppRoles.Rescuer) || User.IsInRole(AppRoles.Shelter))
+        {
+            <a asp-controller="MyPets" asp-action="Index" class="btn btn-outline-primary btn-lg">My pets</a>
+        }
+        else if (User.IsInRole(AppRoles.Admin))
+        {
+            <a asp-area="Admin" asp-controller="Verifications" asp-action="Index" class="btn btn-outline-primary btn-lg">Verification queue</a>
+        }
+    </div>
+</section>
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="pb-5">
+    <h2 class="h3 text-center mb-4">How it works</h2>
+    <div class="row row-cols-1 row-cols-md-3 g-3">
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h3 class="h5">1. Get verified</h3>
+                    <p class="mb-0">Register, confirm your email and submit a valid ID. An administrator checks it before you can list or adopt.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h3 class="h5">2. Find a pet</h3>
+                    <p class="mb-0">Filter by species, age, size, sex and location. Look for the Verified badge on rescuers and shelters.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h3 class="h5">3. Apply to adopt</h3>
+                    <p class="mb-0">Tell the rescuer or shelter about your home, then follow your application until they decide.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
