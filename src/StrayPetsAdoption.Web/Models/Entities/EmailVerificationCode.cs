@@ -17,4 +17,7 @@ public class EmailVerificationCode : BaseEntity
     public required DateTimeOffset ExpiresAt { get; set; }
 
     public bool IsUsed { get; private set; }
+
+    /// <summary>Verification attempts made against this code, right or wrong.</summary>
+    public int AttemptCount { get; private set; }
 }

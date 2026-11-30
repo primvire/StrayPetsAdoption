@@ -1,0 +1,46 @@
+using MailKit;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using Microsoft.Extensions.Options;
+using MimeKit;
+
+namespace StrayPetsAdoption.Web.Services.Email;
+
+public class SmtpEmailSender(IOptions<SmtpOptions> options) : IEmailSender
+{
+    private const int ImplicitTlsPort = 465;
+
+    public async Task SendAsync(EmailMessage message)
+    {
+        var settings = options.Value;
+
+        try
+        {
+            using var mail = new MimeMessage();
+            mail.From.Add(new MailboxAddress(settings.FromName, settings.FromAddress!));
+            mail.To.Add(MailboxAddress.Parse(message.To));
+            mail.Subject = message.Subject;
+            mail.Body = new TextPart("plain") { Text = message.Body };
+
+            // TLS is mandatory: these messages carry codes.
+            var security = settings.Port == ImplicitTlsPort
+                ? SecureSocketOptions.SslOnConnect
+                : SecureSocketOptions.StartTls;
+
+            using var client = new SmtpClient();
+            await client.ConnectAsync(settings.Host!, settings.Port, security);
+
+            if (!string.IsNullOrEmpty(settings.Username))
+            {
+                await client.AuthenticateAsync(settings.Username, settings.Password ?? string.Empty);
+            }
+
+            await client.SendAsync(new SendRequest(mail));
+            await client.DisconnectAsync(quit: true);
+        }
+        catch (Exception ex)
+        {
+            throw new EmailDeliveryException("The email could not be sent through SMTP.", ex);
+        }
+    }
+}
