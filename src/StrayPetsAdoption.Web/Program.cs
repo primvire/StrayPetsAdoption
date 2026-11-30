@@ -53,6 +53,7 @@ builder.Services.AddSingleton<IVerificationCodeGenerator, SixDigitCodeGenerator>
 builder.Services.AddScoped<IVerificationCodeService, VerificationCodeService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 
+builder.Services.AddSingleton<IPhotoSanitizer, SkiaPhotoSanitizer>();
 builder.Services.AddSingleton<IPhotoStorage, LocalPhotoStorage>();
 builder.Services.AddScoped<IPetCatalogService, PetCatalogService>();
 builder.Services.AddScoped<IPetManagementService, PetManagementService>();

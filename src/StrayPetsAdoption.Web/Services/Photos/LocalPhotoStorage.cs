@@ -1,13 +1,15 @@
 namespace StrayPetsAdoption.Web.Services.Photos;
 
 /// <summary>Stores pet photos under wwwroot/uploads/pets using server-generated names.</summary>
-public class LocalPhotoStorage(IWebHostEnvironment environment, ILogger<LocalPhotoStorage> logger) : IPhotoStorage
+public class LocalPhotoStorage(
+    IWebHostEnvironment environment,
+    IPhotoSanitizer sanitizer,
+    ILogger<LocalPhotoStorage> logger) : IPhotoStorage
 {
     public const long MaxBytes = 5 * 1024 * 1024;
     public const string UploadsFolder = "uploads";
 
     private const string UrlPrefix = $"/{UploadsFolder}/pets/";
-    private const int SignatureLength = 12;
 
     private string Folder => Path.Combine(environment.WebRootPath, UploadsFolder, "pets");
 
@@ -26,19 +28,15 @@ public class LocalPhotoStorage(IWebHostEnvironment environment, ILogger<LocalPho
         await using var upload = file.OpenReadStream();
 
         // The content decides the type; the client-supplied name and content type are never trusted.
-        var signature = new byte[SignatureLength];
-        var read = await upload.ReadAtLeastAsync(signature, SignatureLength, throwOnEndOfStream: false);
-        var extension = DetectExtension(signature.AsSpan(0, read));
-        if (extension is null)
+        var photo = await sanitizer.SanitizeAsync(upload);
+        if (photo is null)
         {
-            return PhotoSaveResult.Invalid("The photo must be a JPEG, PNG or WebP image.");
+            return PhotoSaveResult.Invalid("The photo must be a valid JPEG, PNG or WebP image of up to 40 megapixels.");
         }
 
-        upload.Position = 0;
         Directory.CreateDirectory(Folder);
-        var fileName = $"{Guid.NewGuid():N}{extension}";
-        await using var target = new FileStream(Path.Combine(Folder, fileName), FileMode.CreateNew, FileAccess.Write);
-        await upload.CopyToAsync(target);
+        var fileName = $"{Guid.NewGuid():N}{photo.Extension}";
+        await File.WriteAllBytesAsync(Path.Combine(Folder, fileName), photo.Content);
 
         return PhotoSaveResult.Saved(UrlPrefix + fileName);
     }
@@ -60,22 +58,5 @@ public class LocalPhotoStorage(IWebHostEnvironment environment, ILogger<LocalPho
         {
             logger.LogWarning(ex, "Could not delete photo {Url}.", url);
         }
-    }
-
-    private static string? DetectExtension(ReadOnlySpan<byte> header)
-    {
-        if (header.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]))
-        {
-            return ".jpg";
-        }
-
-        if (header.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]))
-        {
-            return ".png";
-        }
-
-        return header.Length >= SignatureLength && header.StartsWith("RIFF"u8) && header[8..12].SequenceEqual("WEBP"u8)
-            ? ".webp"
-            : null;
     }
 }
