@@ -17,7 +17,7 @@
             <td>@pet.Name</td>
             <td>@pet.Rescuer?.Email</td>
             <td>@pet.Status</td>
-            <td>@(pet.IsRemovedByAdmin ? "Removed" : pet.IsArchived ? "Archived" : "Public")</td>
+            <td>@(pet.IsRemovedByAdmin ? "Removed" : pet.IsArchived ? "Archived" : pet.Rescuer!.IsSuspended ? "Hidden (owner suspended)" : "Public")</td>
             <td><a asp-action="Edit" asp-route-id="@pet.Id">Inspect</a></td>
         </tr>
     }

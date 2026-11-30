@@ -7,7 +7,7 @@
 <h1>@pet.Name</h1>
 <p>
     Owner: @pet.Rescuer?.FullName (@pet.Rescuer?.Email) <partial name="_VerifiedBadge" model="@(pet.Rescuer?.VerifiedBadge ?? string.Empty)" /><br />
-    Status: @pet.Status. Visibility: @(pet.IsRemovedByAdmin ? "Removed by admin" : pet.IsArchived ? "Archived by owner" : "Public").
+    Status: @pet.Status. Visibility: @(pet.IsRemovedByAdmin ? "Removed by admin" : pet.IsArchived ? "Archived by owner" : pet.Rescuer!.IsSuspended ? "Hidden (owner suspended)" : "Public").
 </p>
 @if (pet.PhotoUrl is not null)
 {
