@@ -93,3 +93,5 @@ src/StrayPetsAdoption.Web
 ## Project status
 
 In QA testing. It is not yet intended for real personal documents: there is no retention policy or automatic deletion.
+
+Testers: see the [QA testing guide](QA_TESTING.md).
