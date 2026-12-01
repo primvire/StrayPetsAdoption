@@ -70,7 +70,7 @@ git clone https://github.com/primvire/StrayPetsAdoption.git
 cd StrayPetsAdoption
 ```
 
-Run every later command from this folder.
+Run every later command from this folder. Clone only once, and not inside another copy of the project.
 
 ### 3. Configure user secrets (once)
 
@@ -215,6 +215,8 @@ dotnet run --project src/StrayPetsAdoption.Web --launch-profile qa
 
 Open **http://localhost:5172** in Edge, Chrome or Firefox. Do not use Safari with the `qa` profile, because it may refuse the secure login cookie on `http://`. The database is created and updated automatically. Press **Ctrl+C** in the terminal to stop the app.
 
+If the app stops with an encryption key error, see [Fix a changed encryption key](#fix-a-changed-encryption-key). For any other error, see [Troubleshooting](#troubleshooting).
+
 ### 5. Get updates
 
 Stop the app first, then, on Windows or Mac:
@@ -231,7 +233,7 @@ Your secrets, accounts and uploads are kept.
 | Problem | Fix |
 |---|---|
 | `Storage:EncryptionKey is missing or invalid` | Run step 3 |
-| `Storage:EncryptionKey does not match the key used for the documents` | See [Fix a changed encryption key](#fix-a-changed-encryption-key) |
+| `Storage:EncryptionKey does not match the key used for the documents`, or `AuthenticationTagMismatchException` at startup | See [Fix a changed encryption key](#fix-a-changed-encryption-key). Do not create another key |
 | `Storage:Root must be outside the app folder` | Choose a folder outside the clone |
 | The database cannot be reached (Windows) | **LocalDB:** run `sqllocaldb start MSSQLLocalDB`. If the Express command in step 3 was run by mistake, also run `dotnet user-secrets remove "ConnectionStrings:DefaultConnection" --project src/StrayPetsAdoption.Web`. **Express:** check its service and connection string |
 | The database cannot be reached (Mac) | Open Docker Desktop, run `docker start spap-sql`, wait a minute and start the app again |
@@ -248,35 +250,56 @@ Your secrets, accounts and uploads are kept.
 
 #### Fix a changed encryption key
 
-The app stops at startup with this message when the key was replaced after files had been uploaded, usually because the key commands in step 3 were run again:
+The app stops every time you start it, with this message near the top of a long error:
 
 ```text
 Storage:EncryptionKey does not match the key used for the documents in Storage:Root. Restore the original key.
 ```
 
-**If you have the original key,** put it back and start the app. Nothing is lost:
+The saved key was replaced after documents had been encrypted with an earlier one, usually by running an older copy of step 3 again. **Pulling, cloning again, rebuilding or creating another key does not fix it.** Choose A or B, and run the commands from the folder you cloned.
+
+**A. You have the original key.** Put it back; nothing is lost. Then start the app.
 
 ```text
 dotnet user-secrets set "Storage:EncryptionKey" 'your-original-key' --project src/StrayPetsAdoption.Web
 ```
 
-**If you lost it,** set the old documents aside and continue with the current key. Accounts, listings and pet photos are kept. IDs and certificates uploaded earlier cannot be opened unless you find the original key, so do not delete the renamed folder if you might.
+**B. You do not have it.** Set the old documents aside and continue with the current key. Accounts, listings and pet photos are kept. IDs and certificates uploaded earlier cannot be opened without the original key.
 
-Stop the app, then rename the folder. These commands use the `Storage:Root` from step 3.
+1. Stop the app with **Ctrl+C**.
+2. Rename the documents folder. Paste the whole block; it finds the folder from your saved `Storage:Root`.
 
-Windows:
+   Windows (PowerShell):
 
-```powershell
-Rename-Item "$env:LOCALAPPDATA\StrayPetsAdoption-QA\VerificationDocs" "VerificationDocs-old-$(Get-Date -Format yyyyMMdd-HHmmss)"
-```
+   ```powershell
+   $line = dotnet user-secrets list --project src/StrayPetsAdoption.Web | Select-String '^Storage:Root = (.+)$'
+   if ($line) {
+       $docs = Join-Path $line.Matches[0].Groups[1].Value.Trim() 'VerificationDocs'
+       Rename-Item $docs "VerificationDocs-old-$(Get-Date -Format yyyyMMdd-HHmmss)" -PassThru
+   } else { 'Storage:Root is not set. Run step 3 first.' }
+   ```
 
-Mac:
+   Mac (Terminal):
 
-```bash
-mv "$HOME/StrayPetsAdoption-QA/VerificationDocs" "$HOME/StrayPetsAdoption-QA/VerificationDocs-old-$(date +%Y%m%d-%H%M%S)"
-```
+   ```bash
+   root="$(dotnet user-secrets list --project src/StrayPetsAdoption.Web | sed -n 's/^Storage:Root = //p')"
+   if [ -n "$root" ]; then
+     mv "$root/VerificationDocs" "$root/VerificationDocs-old-$(date +%Y%m%d-%H%M%S)" && ls "$root"
+   else
+     echo 'Storage:Root is not set. Run step 3 first.'
+   fi
+   ```
 
-Start the app again; it creates a new folder. Test document viewing with newly registered accounts, because the older accounts' documents no longer open.
+   The output must show a folder named `VerificationDocs-old-` and the date. If it says the folder does not exist or is in use, check that the app is stopped and that you are in the cloned folder.
+3. Start the app. It creates a new `VerificationDocs` folder:
+
+   ```text
+   dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
+   ```
+
+4. **Save the current key in a password manager.** It is on the `Storage:EncryptionKey` line of `dotnet user-secrets list --project src/StrayPetsAdoption.Web`. Do not share that output.
+
+Test document viewing with newly registered accounts, because the older accounts' documents no longer open. Keep the renamed folder in case you find the original key.
 
 ## Part 2: Test case checklist
 
