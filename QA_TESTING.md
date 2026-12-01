@@ -233,7 +233,7 @@ Your secrets, accounts and uploads are kept.
 | Problem | Fix |
 |---|---|
 | `Storage:EncryptionKey is missing or invalid` | Run step 3 |
-| `Storage:EncryptionKey does not match the key used for the documents`, or `AuthenticationTagMismatchException` at startup | See [Fix a changed encryption key](#fix-a-changed-encryption-key). Do not create another key |
+| `Storage:EncryptionKey does not match the key used for the documents`, or `AuthenticationTagMismatchException` at startup | See [Fix a changed encryption key](#fix-a-changed-encryption-key). Do not create another key, unless you [start fresh](#start-fresh-delete-the-qa-storage-data) |
 | `Storage:Root must be outside the app folder` | Choose a folder outside the clone |
 | The database cannot be reached (Windows) | **LocalDB:** run `sqllocaldb start MSSQLLocalDB`. If the Express command in step 3 was run by mistake, also run `dotnet user-secrets remove "ConnectionStrings:DefaultConnection" --project src/StrayPetsAdoption.Web`. **Express:** check its service and connection string |
 | The database cannot be reached (Mac) | Open Docker Desktop, run `docker start spap-sql`, wait a minute and start the app again |
@@ -256,7 +256,7 @@ The app stops every time you start it, with this message near the top of a long 
 Storage:EncryptionKey does not match the key used for the documents in Storage:Root. Restore the original key.
 ```
 
-The saved key was replaced after documents had been encrypted with an earlier one, usually by running an older copy of step 3 again. **Pulling, cloning again, rebuilding or creating another key does not fix it.** Choose A or B, and run the commands from the folder you cloned.
+The saved key was replaced after documents had been encrypted with an earlier one, usually by running an older copy of step 3 again. **Pulling, cloning again, rebuilding or only creating another key does not fix it.** Choose A or B, and run the commands from the folder you cloned. If you do not need your earlier uploads, you can [start fresh](#start-fresh-delete-the-qa-storage-data) instead.
 
 **A. You have the original key.** Put it back; nothing is lost. Then start the app.
 
@@ -300,6 +300,82 @@ dotnet user-secrets set "Storage:EncryptionKey" 'your-original-key' --project sr
 4. **Save the current key in a password manager.** It is on the `Storage:EncryptionKey` line of `dotnet user-secrets list --project src/StrayPetsAdoption.Web`. Do not share that output.
 
 Test document viewing with newly registered accounts, because the older accounts' documents no longer open. Keep the renamed folder in case you find the original key.
+
+#### Start fresh: delete the QA storage data
+
+Use this when you do not need your earlier uploads. It also clears an encryption key error.
+
+> **This cannot be undone.** It permanently deletes every uploaded ID, certificate and pet photo in the QA folders, and all saved secrets, including the encryption key, administrator and Gmail app password. To keep your listings and photos, use [Fix a changed encryption key](#fix-a-changed-encryption-key) instead.
+
+Stop the app with **Ctrl+C**, then run these from the folder you cloned.
+
+**1. Delete the QA storage folders.** This includes variants such as `StrayPetsAdoption-QA-v2` and `StrayPetsAdoption-QA-clean`.
+
+Windows:
+
+```powershell
+Remove-Item "$env:LOCALAPPDATA\StrayPetsAdoption-QA*" -Recurse -Force -ErrorAction SilentlyContinue
+```
+
+Mac:
+
+```bash
+rm -rf "$HOME"/StrayPetsAdoption-QA*
+```
+
+*Check:* `Get-ChildItem "$env:LOCALAPPDATA\StrayPetsAdoption-QA*"` (Windows) or `ls -d "$HOME"/StrayPetsAdoption-QA*` (Mac) finds nothing.
+
+**2. Clear the user secrets, then set a clean storage folder and a new key.**
+
+Windows:
+
+```powershell
+$web = "src/StrayPetsAdoption.Web"
+dotnet user-secrets clear --project $web
+
+$bytes = New-Object byte[] 32
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$key = [Convert]::ToBase64String($bytes)
+
+dotnet user-secrets set "Storage:Root" "$env:LOCALAPPDATA\StrayPetsAdoption-QA" --project $web
+dotnet user-secrets set "Storage:EncryptionKey" $key --project $web
+```
+
+Mac:
+
+```bash
+web=src/StrayPetsAdoption.Web
+dotnet user-secrets clear --project $web
+dotnet user-secrets set "Storage:Root" "$HOME/StrayPetsAdoption-QA" --project $web
+dotnet user-secrets set "Storage:EncryptionKey" "$(openssl rand -base64 32)" --project $web
+```
+
+*Check:* `dotnet user-secrets list --project $web` shows `Storage:Root` and `Storage:EncryptionKey`. Save the key in a password manager and do not share that output.
+
+**3. Add the other secrets you need.** Use the commands in step 3 of the setup:
+
+| Secret | Needed |
+|---|---|
+| `AdminSeed:Email`, `AdminSeed:Password` | If you reset the database, or have no administrator account yet |
+| `ConnectionStrings:DefaultConnection` | SQL Server Express and Mac only. LocalDB needs none |
+| `Smtp:*` | Only to send codes through Gmail; otherwise they are printed in the terminal |
+
+**4. Reset the database (optional).** Without this, the old accounts and listings stay, but their documents and photos no longer open. This permanently deletes every account, listing and application in the database your secrets point to:
+
+```text
+dotnet tool restore
+dotnet ef database drop --project src/StrayPetsAdoption.Web
+```
+
+Check the database name it shows, then answer `y`. The app creates the database again when it starts.
+
+**5. Start the app:**
+
+```text
+dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
+```
+
+*Check:* it starts without `AuthenticationTagMismatchException` and creates a new `StrayPetsAdoption-QA` folder.
 
 ## Part 2: Test case checklist
 
