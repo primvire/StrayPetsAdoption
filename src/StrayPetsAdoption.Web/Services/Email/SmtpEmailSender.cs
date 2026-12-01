@@ -26,18 +26,13 @@ public class SmtpEmailSender(IOptions<SmtpOptions> options) : IEmailSender
             mail.Body = new TextPart("plain") { Text = message.Body };
 
             // TLS is mandatory: these messages carry codes.
-            var security = settings.Port == ImplicitTlsPort
-                ? SecureSocketOptions.SslOnConnect
-                : SecureSocketOptions.StartTls;
+            var implicitTls = settings.Security == SmtpSecurity.ImplicitTls
+                || (settings.Security == SmtpSecurity.Auto && settings.Port == ImplicitTlsPort);
+            var security = implicitTls ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
 
             using var client = new SmtpClient { Timeout = (int)Timeout.TotalMilliseconds };
             await client.ConnectAsync(settings.Host!, settings.Port, security);
-
-            if (!string.IsNullOrEmpty(settings.Username))
-            {
-                await client.AuthenticateAsync(settings.Username, settings.Password ?? string.Empty);
-            }
-
+            await client.AuthenticateAsync(settings.Username!, settings.Password!);
             await client.SendAsync(new SendRequest(mail));
             await client.DisconnectAsync(quit: true);
         }

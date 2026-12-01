@@ -1,22 +1,11 @@
 # QA testing guide
 
-- [Which setup do I need?](#which-setup-do-i-need)
 - [Part 1: Local setup (Windows and Mac)](#part-1-local-setup-windows-and-mac)
 - [Part 2: Test case checklist](#part-2-test-case-checklist)
 
 > **Use sample images only.** Never upload a real government ID, a real certificate or anyone's personal details. Draw a picture with the word SAMPLE on it instead.
 
-## Which setup do I need?
-
-| | Shared test site | Your own computer |
-|---|---|---|
-| Use it when | The team gave you a site address | You were asked to test locally |
-| What to do | Skip Part 1 and go to Part 2 | Follow Part 1 first |
-| Database | One, shared by every tester | Your own, empty at first |
-| Admin account | Ask the team for a QA admin login | You create it in Part 1, step 3 |
-| Verification codes | Sent to your real email address, if the site has SMTP configured | Printed in the terminal, unless you configure SMTP |
-
-An admin login works only on the database where it was created. Testers on the shared site see each other's data, so coordinate before suspending accounts or removing listings.
+Each tester runs the app on their own computer, with their own SQL Server database, administrator and uploads. Verification and reset codes are printed in the terminal unless you configure SMTP.
 
 ## Part 1: Local setup (Windows and Mac)
 
@@ -130,7 +119,9 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=127.0.0.1,
 - **The administrator's email must not be used to register a test account.** Changing `AdminSeed:Password` later does not change an existing account's password.
 - Do not share your secrets or paste the output of `dotnet user-secrets list` into a bug report.
 
-**SMTP is optional.** While it is not set, every 6-digit verification and reset code is printed in the terminal that runs the app, even for a real email address:
+#### How codes are delivered
+
+By default, every 6-digit verification and reset code is **printed in the terminal** that runs the app, even for a real email address, and nothing is emailed:
 
 ```text
 ===== EMAIL NOT SENT (dev fallback) =====
@@ -138,6 +129,67 @@ To: adopter1@example.com
 Subject: Verify your email address
 Your verification code is 123456. It expires in 10 minutes. ...
 =========================================
+```
+
+If you have already set up Gmail, as described next, you can still switch back to the terminal.
+
+#### Send codes through Gmail (optional)
+
+The server settings are already in `appsettings.json` (`smtp.gmail.com`, port 587, always encrypted). You add only the sending account. The app uses SMTP only when the host, username, password and sender address are all set; otherwise it prints the codes.
+
+**1. Create an app password.** Use a Gmail account made for testing. The app cannot use its normal password.
+
+- Turn on [2-Step Verification](https://myaccount.google.com/signinoptions/two-step-verification) for that account.
+- Open [App passwords](https://myaccount.google.com/apppasswords), create one named `Stray Pets QA` and copy its 16 characters **without the spaces**. Google shows it only once.
+- If the page is not available, the account is probably a work or school account, uses Advanced Protection, or has only security keys for 2-Step Verification. Use another account.
+
+**2. Save the account on your computer.** Replace all three sample values and keep the single quotes. The sender address must be the same Gmail address. The commands are the same on Windows and Mac:
+
+```text
+dotnet user-secrets set "Smtp:Username" 'your-test-account@example.com' --project src/StrayPetsAdoption.Web
+dotnet user-secrets set "Smtp:Password" 'your-16-character-app-password' --project src/StrayPetsAdoption.Web
+dotnet user-secrets set "Smtp:FromAddress" 'your-test-account@example.com' --project src/StrayPetsAdoption.Web
+```
+
+Or use environment variables, which last until you close that terminal and win over user secrets.
+
+Windows (PowerShell):
+
+```powershell
+$env:Smtp__Username = 'your-test-account@example.com'
+$env:Smtp__Password = 'your-16-character-app-password'
+$env:Smtp__FromAddress = 'your-test-account@example.com'
+```
+
+Mac:
+
+```bash
+export Smtp__Username='your-test-account@example.com'
+export Smtp__Password='your-16-character-app-password'
+export Smtp__FromAddress='your-test-account@example.com'
+```
+
+**3. Restart the app and register with an address whose inbox you can open.** The code arrives by email and is not printed. Check the spam folder too.
+
+- **Never put the account or app password in `appsettings.json` or any other file in the clone.**
+- Changing the Google account's password cancels its app passwords; create a new one.
+- Gmail limits a personal account to about 500 emails a day.
+- Delete the app password on the Google page when testing ends.
+
+#### Print codes in the terminal instead
+
+For one run, blank the host. Your saved account is kept:
+
+```text
+dotnet run --project src/StrayPetsAdoption.Web --launch-profile http -- --Smtp:Host=
+```
+
+This works with the `qa` profile too. To stop using Gmail for good, remove the saved account and close any terminal where you set the environment variables:
+
+```text
+dotnet user-secrets remove "Smtp:Username" --project src/StrayPetsAdoption.Web
+dotnet user-secrets remove "Smtp:Password" --project src/StrayPetsAdoption.Web
+dotnet user-secrets remove "Smtp:FromAddress" --project src/StrayPetsAdoption.Web
 ```
 
 ### 4. Start the app
@@ -184,8 +236,12 @@ Your secrets, accounts and uploads are kept.
 | Login failed for user 'sa' (Mac) | The password in the connection string must match the one used in `docker run` |
 | The SQL Server container stops or never becomes ready (Mac) | Run `docker logs spap-sql`. A weak password stops it. On Apple silicon, also check the Rosetta setting in step 1, update Docker Desktop and keep the 2022 image |
 | LocalDB does not start on a newer SSD | See Microsoft's [disk sector size fix](https://learn.microsoft.com/troubleshoot/sql/database-engine/database-file-operations/troubleshoot-os-4kb-disk-sector-size) |
+| `Keyword not supported: 'host'` | Your saved connection string is for PostgreSQL. On Windows with LocalDB, run `dotnet user-secrets remove "ConnectionStrings:DefaultConnection" --project src/StrayPetsAdoption.Web`; otherwise set it again as in step 3 |
 | Port 5172 is in use | Stop the other copy of the app |
-| No code received | Wait a minute, then resend. If SMTP is configured, check your inbox and spam folder; otherwise check the terminal |
+| No code received | Wait a minute, then resend. If Gmail is set up, check your inbox and spam folder, then the terminal for an error; otherwise check the terminal |
+| Codes are still printed after setting up Gmail | One of the three `Smtp` values is missing, `--Smtp:Host=` is in the command, or an older `Smtp:Host` secret is empty. Restart the app after every change |
+| `535`, "Username and Password not accepted" or "unexpectedly disconnected" in the terminal | Use an app password without spaces, not the normal password, and check the username. If the Google password changed, create a new app password |
+| The email could not be sent through SMTP | Read the cause below it in the terminal. If your network blocks port 587, run `dotnet user-secrets set "Smtp:Port" 465 --project src/StrayPetsAdoption.Web`, or print codes instead |
 | Administrator cannot log in | Check `AdminSeed` for typing errors; a weak password stops the app with an error at startup |
 
 ## Part 2: Test case checklist
@@ -194,8 +250,8 @@ Your secrets, accounts and uploads are kept.
 
 - Use a separate browser profile or private window for each account, so several accounts stay signed in at once. Private windows of one browser share a session.
 - Choose email addresses by how the app sends its codes:
-  - **SMTP configured (including a shared test site):** use real addresses whose inbox you can open. Codes arrive by email; check the spam folder too. Do not use made-up addresses, because their emails bounce.
-  - **SMTP not configured (the local setup in Part 1):** use any address, real or made up, such as `adopter1@example.com`. Codes appear in the terminal and nothing is emailed.
+  - **SMTP configured:** use real addresses whose inbox you can open. Codes arrive by email; check the spam folder too. Do not use made-up addresses, because their emails bounce.
+  - **SMTP not configured (the setup in Part 1):** use any address, real or made up, such as `adopter1@example.com`. Codes appear in the terminal and nothing is emailed.
 - Each account needs its own address. With Gmail, one inbox is enough: `yourname+adopter1@gmail.com` and `yourname+rescuer1@gmail.com` count as different accounts here, but both deliver to `yourname@gmail.com`.
 - In the test cases, a code is *sent* when it arrives by email or appears in the terminal.
 - The checklist is cumulative. Run the sections in order.
@@ -204,7 +260,7 @@ Your secrets, accounts and uploads are kept.
 
 | Name used below | Account type |
 |---|---|
-| Admin | Your `AdminSeed` account, or the QA admin login on a shared site |
+| Admin | Your `AdminSeed` account |
 | Adopter 1, Adopter 2 | Adopter |
 | Rescuer 1, Rescuer 2 | Rescuer |
 | Shelter 1 | Shelter |
@@ -338,6 +394,8 @@ Create at least 13 pets with varied details.
 - [ ] **BRW-09** Pagination. *12 pets per page, newest first; Previous and Next work.*
 - [ ] **BRW-10** Filter to more than 12 results and choose **Next**. *The filters are kept.*
 - [ ] **BRW-11** Open `/Pets?PageNumber=999`. *The last page opens without an error.*
+- [ ] **BRW-12** Search and filter by location in lowercase and uppercase. *The same pets both times.*
+- [ ] **BRW-13** Search for `%` and for `_`. *Only pets whose text contains that character.*
 
 ### 4. Adoption applications and pet status
 
