@@ -10,17 +10,28 @@ public class RejectNullCharactersFilter : IAsyncActionFilter
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var request = context.HttpContext.Request;
-        var invalid = request.Query.Any(HasNull)
-            || (request.HasFormContentType && (await request.ReadFormAsync()).Any(HasNull))
-            || context.RouteData.Values.Values.Any(value => value is string text && text.Contains('\0'));
-
-        if (invalid)
+        if (request.Query.Any(HasNull)
+            || context.RouteData.Values.Values.Any(value => value is string text && text.Contains('\0'))
+            || (request.HasFormContentType && await FormHasNullAsync(request)))
         {
             context.Result = new BadRequestResult();
             return;
         }
 
         await next();
+    }
+
+    private static async Task<bool> FormHasNullAsync(HttpRequest request)
+    {
+        try
+        {
+            return (await request.ReadFormAsync()).Any(HasNull);
+        }
+        catch (InvalidDataException)
+        {
+            // URL-encoded forms with a null character are rejected while being read.
+            return true;
+        }
     }
 
     private static bool HasNull(KeyValuePair<string, StringValues> field) =>
