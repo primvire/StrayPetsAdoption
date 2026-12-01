@@ -88,13 +88,15 @@ dotnet user-secrets set "AdminSeed:Password" 'Replace-Me-123!' --project $web
 # Folder for uploaded files; it must be outside the cloned folder
 dotnet user-secrets set "Storage:Root" "$env:LOCALAPPDATA\StrayPetsAdoption-QA" --project $web
 
-# Random 32-byte key, in Base64, that encrypts uploaded IDs and certificates
-$bytes = New-Object byte[] 32
-[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-dotnet user-secrets set "Storage:EncryptionKey" ([Convert]::ToBase64String($bytes)) --project $web
+# Random 32-byte key, in Base64, that encrypts uploaded IDs and certificates; an existing key is kept
+if (-not (dotnet user-secrets list --project $web | Select-String '^Storage:EncryptionKey = .')) {
+    $bytes = New-Object byte[] 32
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    dotnet user-secrets set "Storage:EncryptionKey" ([Convert]::ToBase64String($bytes)) --project $web
+}
 ```
 
-**SQL Server Express only:** point the app to your instance.
+**SQL Server Express only:** point the app to your instance. Skip this if you use LocalDB.
 
 ```powershell
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=.\SQLEXPRESS;Database=StrayPetsAdoptionDb;Trusted_Connection=True;TrustServerCertificate=True;' --project $web
@@ -109,13 +111,13 @@ web=src/StrayPetsAdoption.Web
 dotnet user-secrets set "AdminSeed:Email" 'admin@example.com' --project $web
 dotnet user-secrets set "AdminSeed:Password" 'Replace-Me-123!' --project $web
 dotnet user-secrets set "Storage:Root" "$HOME/StrayPetsAdoption-QA" --project $web
-dotnet user-secrets set "Storage:EncryptionKey" "$(openssl rand -base64 32)" --project $web
+dotnet user-secrets list --project $web | grep -q '^Storage:EncryptionKey = .' || dotnet user-secrets set "Storage:EncryptionKey" "$(openssl rand -base64 32)" --project $web
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=127.0.0.1,1433;Database=StrayPetsAdoptionDb;User Id=sa;Password=Replace-Me-456!;TrustServerCertificate=True;' --project $web
 ```
 
 #### Windows and Mac
 
-- **Set the encryption key only once.** The app refuses to start if the key no longer matches the files in `Storage:Root`.
+- **Keep the same encryption key.** The app refuses to start if the key no longer matches the files in `Storage:Root`. Every clone on your computer shares the same secrets, so do not create a new key for a new clone. Keep a copy of the key in a password manager.
 - **The administrator's email must not be used to register a test account.** Changing `AdminSeed:Password` later does not change an existing account's password.
 - Do not share your secrets or paste the output of `dotnet user-secrets list` into a bug report.
 
@@ -229,9 +231,9 @@ Your secrets, accounts and uploads are kept.
 | Problem | Fix |
 |---|---|
 | `Storage:EncryptionKey is missing or invalid` | Run step 3 |
-| The key does not match the stored documents | Restore the original key. If you lost it, set `Storage:Root` to a new empty folder; documents uploaded earlier cannot be opened |
+| `Storage:EncryptionKey does not match the key used for the documents` | See [Fix a changed encryption key](#fix-a-changed-encryption-key) |
 | `Storage:Root must be outside the app folder` | Choose a folder outside the clone |
-| The database cannot be reached (Windows) | `sqllocaldb start MSSQLLocalDB`, or check the SQL Server Express service and connection string |
+| The database cannot be reached (Windows) | **LocalDB:** run `sqllocaldb start MSSQLLocalDB`. If the Express command in step 3 was run by mistake, also run `dotnet user-secrets remove "ConnectionStrings:DefaultConnection" --project src/StrayPetsAdoption.Web`. **Express:** check its service and connection string |
 | The database cannot be reached (Mac) | Open Docker Desktop, run `docker start spap-sql`, wait a minute and start the app again |
 | Login failed for user 'sa' (Mac) | The password in the connection string must match the one used in `docker run` |
 | The SQL Server container stops or never becomes ready (Mac) | Run `docker logs spap-sql`. A weak password stops it. On Apple silicon, also check the Rosetta setting in step 1, update Docker Desktop and keep the 2022 image |
@@ -243,6 +245,38 @@ Your secrets, accounts and uploads are kept.
 | `535`, "Username and Password not accepted" or "unexpectedly disconnected" in the terminal | Use an app password without spaces, not the normal password, and check the username. If the Google password changed, create a new app password |
 | The email could not be sent through SMTP | Read the cause below it in the terminal. If your network blocks port 587, run `dotnet user-secrets set "Smtp:Port" 465 --project src/StrayPetsAdoption.Web`, or print codes instead |
 | Administrator cannot log in | Check `AdminSeed` for typing errors; a weak password stops the app with an error at startup |
+
+#### Fix a changed encryption key
+
+The app stops at startup with this message when the key was replaced after files had been uploaded, usually because the key commands in step 3 were run again:
+
+```text
+Storage:EncryptionKey does not match the key used for the documents in Storage:Root. Restore the original key.
+```
+
+**If you have the original key,** put it back and start the app. Nothing is lost:
+
+```text
+dotnet user-secrets set "Storage:EncryptionKey" 'your-original-key' --project src/StrayPetsAdoption.Web
+```
+
+**If you lost it,** set the old documents aside and continue with the current key. Accounts, listings and pet photos are kept. IDs and certificates uploaded earlier cannot be opened unless you find the original key, so do not delete the renamed folder if you might.
+
+Stop the app, then rename the folder. These commands use the `Storage:Root` from step 3.
+
+Windows:
+
+```powershell
+Rename-Item "$env:LOCALAPPDATA\StrayPetsAdoption-QA\VerificationDocs" "VerificationDocs-old-$(Get-Date -Format yyyyMMdd-HHmmss)"
+```
+
+Mac:
+
+```bash
+mv "$HOME/StrayPetsAdoption-QA/VerificationDocs" "$HOME/StrayPetsAdoption-QA/VerificationDocs-old-$(date +%Y%m%d-%H%M%S)"
+```
+
+Start the app again; it creates a new folder. Test document viewing with newly registered accounts, because the older accounts' documents no longer open.
 
 ## Part 2: Test case checklist
 
