@@ -1,22 +1,11 @@
 # QA testing guide
 
-- [Which setup do I need?](#which-setup-do-i-need)
 - [Part 1: Local setup (Windows and Mac)](#part-1-local-setup-windows-and-mac)
 - [Part 2: Test case checklist](#part-2-test-case-checklist)
 
 > **Use sample images only.** Never upload a real government ID, a real certificate or anyone's personal details. Draw a picture with the word SAMPLE on it instead.
 
-## Which setup do I need?
-
-| | Shared test site | Your own computer |
-|---|---|---|
-| Use it when | The team gave you a site address | You were asked to test locally |
-| What to do | Skip Part 1 and go to Part 2 | Follow Part 1 first |
-| Database | One, shared by every tester | Your own, empty at first |
-| Admin account | Ask the team for a QA admin login | You create it in Part 1, step 3 |
-| Verification codes | Sent to your real email address, if the site has SMTP configured | Printed in the terminal, unless you configure SMTP |
-
-An admin login works only on the database where it was created. Testers on the shared site see each other's data, so coordinate before suspending accounts or removing listings.
+Each tester runs the app on their own computer, with their own SQL Server database, administrator and uploads. Verification and reset codes are printed in the terminal unless you configure SMTP.
 
 ## Part 1: Local setup (Windows and Mac)
 
@@ -29,7 +18,7 @@ Follow the part of each step for your computer. Use PowerShell on Windows and Te
 | Tool | Notes |
 |---|---|
 | [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) | Version 10.0.401 or a later 10.0 release |
-| [PostgreSQL](https://www.postgresql.org/download/windows/) | Version 17 or later. Keep port 5432 and remember the password you choose for `postgres` |
+| [SQL Server Express or LocalDB](https://learn.microsoft.com/sql/database-engine/configure-windows/sql-server-express-localdb) | LocalDB is the default |
 | [Git for Windows](https://git-scm.com/download/win) | |
 
 Open a **new** PowerShell window and check them:
@@ -37,7 +26,7 @@ Open a **new** PowerShell window and check them:
 ```powershell
 dotnet --list-sdks     # must list 10.0.401 or a later 10.0 release
 git --version
-Get-Service postgresql*  # must be Running
+sqllocaldb info        # must list MSSQLLocalDB (skip if you use SQL Server Express)
 ```
 
 #### Mac
@@ -45,8 +34,10 @@ Get-Service postgresql*  # must be Running
 | Tool | Notes |
 |---|---|
 | [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) | Version 10.0.401 or a later 10.0 release. Choose Arm64 for Apple silicon or x64 for Intel |
-| [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) | Runs PostgreSQL |
+| [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) | Runs SQL Server, which has no Mac version |
 | Git | `xcode-select --install` |
+
+**Apple silicon only:** in Docker Desktop, open Settings > General, choose *Apple Virtualization framework*, turn on *Use Rosetta for x86_64/amd64 emulation on Apple Silicon* and restart Docker. SQL Server has no Apple silicon version, so it runs through emulation.
 
 Open a **new** Terminal window and check them. The first command must list 10.0.401 or a later 10.0 release:
 
@@ -56,19 +47,19 @@ git --version
 docker version
 ```
 
-Start PostgreSQL once. Replace the sample password with your own, without a semicolon or quote, and keep the single quotes:
+Start SQL Server once. Replace the sample password with your own, using the same rules as in step 3 but without a semicolon or quote, and keep the single quotes:
 
 ```bash
-docker run --name spap-postgres -e 'POSTGRES_PASSWORD=Replace-Me-456!' -p 127.0.0.1:5432:5432 -v spap-postgres:/var/lib/postgresql/data -d postgres:17
+docker run --platform linux/amd64 --name spap-sql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=Replace-Me-456!' -p 127.0.0.1:1433:1433 -v spap-sql:/var/opt/mssql -d mcr.microsoft.com/mssql/server:2022-latest
 ```
 
-Wait until this says the server is accepting connections:
+`ACCEPT_EULA=Y` accepts Microsoft's SQL Server license terms. Wait about a minute, then repeat this until it prints a line:
 
 ```bash
-docker exec spap-postgres pg_isready -U postgres
+docker logs spap-sql 2>&1 | grep "SQL Server is now ready for client connections"
 ```
 
-After restarting the Mac, open Docker Desktop and run `docker start spap-postgres`. Do not repeat `docker run`.
+After restarting the Mac, open Docker Desktop and run `docker start spap-sql`. Do not repeat `docker run`.
 
 ### 2. Clone the repository
 
@@ -101,14 +92,17 @@ dotnet user-secrets set "Storage:Root" "$env:LOCALAPPDATA\StrayPetsAdoption-QA" 
 $bytes = New-Object byte[] 32
 [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
 dotnet user-secrets set "Storage:EncryptionKey" ([Convert]::ToBase64String($bytes)) --project $web
+```
 
-# Your PostgreSQL server; use the password you chose for postgres
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Host=localhost;Port=5432;Database=StrayPetsAdoptionDb;Username=postgres;Password=Replace-Me-456!' --project $web
+**SQL Server Express only:** point the app to your instance.
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=.\SQLEXPRESS;Database=StrayPetsAdoptionDb;Trusted_Connection=True;TrustServerCertificate=True;' --project $web
 ```
 
 #### Mac
 
-These set the administrator, a folder for uploaded files outside the cloned folder, a random 32-byte encryption key, and the connection to the PostgreSQL container. In the last line, use the password from step 1.
+These set the administrator, a folder for uploaded files outside the cloned folder, a random 32-byte encryption key, and the connection to the SQL Server container. In the last line, use the password from step 1.
 
 ```bash
 web=src/StrayPetsAdoption.Web
@@ -116,7 +110,7 @@ dotnet user-secrets set "AdminSeed:Email" 'admin@example.com' --project $web
 dotnet user-secrets set "AdminSeed:Password" 'Replace-Me-123!' --project $web
 dotnet user-secrets set "Storage:Root" "$HOME/StrayPetsAdoption-QA" --project $web
 dotnet user-secrets set "Storage:EncryptionKey" "$(openssl rand -base64 32)" --project $web
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Host=127.0.0.1;Port=5432;Database=StrayPetsAdoptionDb;Username=postgres;Password=Replace-Me-456!' --project $web
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=127.0.0.1,1433;Database=StrayPetsAdoptionDb;User Id=sa;Password=Replace-Me-456!;TrustServerCertificate=True;' --project $web
 ```
 
 #### Windows and Mac
@@ -125,7 +119,7 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Host=127.0.0.1;Po
 - **The administrator's email must not be used to register a test account.** Changing `AdminSeed:Password` later does not change an existing account's password.
 - Do not share your secrets or paste the output of `dotnet user-secrets list` into a bug report.
 
-**SMTP is optional.** While it is not set, every 6-digit verification and reset code is printed in the terminal that runs the app, even for a real email address:
+**SMTP is optional.** While `Smtp:Host` is not set, every 6-digit verification and reset code is printed in the terminal that runs the app, even for a real email address:
 
 ```text
 ===== EMAIL NOT SENT (dev fallback) =====
@@ -134,6 +128,8 @@ Subject: Verify your email address
 Your verification code is 123456. It expires in 10 minutes. ...
 =========================================
 ```
+
+If SMTP is already set up on your computer, add `-- --Smtp:Host=` to the end of the start command in step 4 to print codes for that run instead of emailing them.
 
 ### 4. Start the app
 
@@ -174,12 +170,12 @@ Your secrets, accounts and uploads are kept.
 | `Storage:EncryptionKey is missing or invalid` | Run step 3 |
 | The key does not match the stored documents | Restore the original key. If you lost it, set `Storage:Root` to a new empty folder; documents uploaded earlier cannot be opened |
 | `Storage:Root must be outside the app folder` | Choose a folder outside the clone |
-| `The database is not configured` | Run step 3 |
-| The database cannot be reached (Windows) | Start the `postgresql` service in the Services app |
-| The database cannot be reached (Mac) | Open Docker Desktop, run `docker start spap-postgres`, wait a minute and start the app again |
-| Password authentication failed for user "postgres" | The password in the connection string must match the one you chose for PostgreSQL |
-| Port 5432 is in use | Stop the other PostgreSQL server, or use another port there and in the connection string |
-| Updating from a version that used SQL Server | Install PostgreSQL and set the connection string in step 3. Accounts and pets start empty; keep your encryption key |
+| The database cannot be reached (Windows) | `sqllocaldb start MSSQLLocalDB`, or check the SQL Server Express service and connection string |
+| The database cannot be reached (Mac) | Open Docker Desktop, run `docker start spap-sql`, wait a minute and start the app again |
+| Login failed for user 'sa' (Mac) | The password in the connection string must match the one used in `docker run` |
+| The SQL Server container stops or never becomes ready (Mac) | Run `docker logs spap-sql`. A weak password stops it. On Apple silicon, also check the Rosetta setting in step 1, update Docker Desktop and keep the 2022 image |
+| LocalDB does not start on a newer SSD | See Microsoft's [disk sector size fix](https://learn.microsoft.com/troubleshoot/sql/database-engine/database-file-operations/troubleshoot-os-4kb-disk-sector-size) |
+| `Keyword not supported: 'host'` | Your saved connection string is for PostgreSQL. On Windows with LocalDB, run `dotnet user-secrets remove "ConnectionStrings:DefaultConnection" --project src/StrayPetsAdoption.Web`; otherwise set it again as in step 3 |
 | Port 5172 is in use | Stop the other copy of the app |
 | No code received | Wait a minute, then resend. If SMTP is configured, check your inbox and spam folder; otherwise check the terminal |
 | Administrator cannot log in | Check `AdminSeed` for typing errors; a weak password stops the app with an error at startup |
@@ -190,8 +186,8 @@ Your secrets, accounts and uploads are kept.
 
 - Use a separate browser profile or private window for each account, so several accounts stay signed in at once. Private windows of one browser share a session.
 - Choose email addresses by how the app sends its codes:
-  - **SMTP configured (including a shared test site):** use real addresses whose inbox you can open. Codes arrive by email; check the spam folder too. Do not use made-up addresses, because their emails bounce.
-  - **SMTP not configured (the local setup in Part 1):** use any address, real or made up, such as `adopter1@example.com`. Codes appear in the terminal and nothing is emailed.
+  - **SMTP configured:** use real addresses whose inbox you can open. Codes arrive by email; check the spam folder too. Do not use made-up addresses, because their emails bounce.
+  - **SMTP not configured (the setup in Part 1):** use any address, real or made up, such as `adopter1@example.com`. Codes appear in the terminal and nothing is emailed.
 - Each account needs its own address. With Gmail, one inbox is enough: `yourname+adopter1@gmail.com` and `yourname+rescuer1@gmail.com` count as different accounts here, but both deliver to `yourname@gmail.com`.
 - In the test cases, a code is *sent* when it arrives by email or appears in the terminal.
 - The checklist is cumulative. Run the sections in order.
@@ -200,7 +196,7 @@ Your secrets, accounts and uploads are kept.
 
 | Name used below | Account type |
 |---|---|
-| Admin | Your `AdminSeed` account, or the QA admin login on a shared site |
+| Admin | Your `AdminSeed` account |
 | Adopter 1, Adopter 2 | Adopter |
 | Rescuer 1, Rescuer 2 | Rescuer |
 | Shelter 1 | Shelter |

@@ -16,10 +16,10 @@ public class ListingModerationService(ApplicationDbContext db, IPhotoStorage pho
         var query = db.Pets.AsNoTracking().Include(p => p.Rescuer).AsQueryable();
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var text = TextSearch.Contains(search);
-            query = query.Where(p => EF.Functions.ILike(p.Name, text, TextSearch.Escape)
-                || EF.Functions.ILike(p.Description, text, TextSearch.Escape)
-                || EF.Functions.ILike(p.Rescuer!.Email!, text, TextSearch.Escape));
+            var text = search.Trim();
+            query = query.Where(p => p.Name.Contains(text)
+                || p.Description.Contains(text)
+                || p.Rescuer!.Email!.Contains(text));
         }
 
         if (removedOnly)

@@ -24,14 +24,14 @@ public class AdoptionApplicationConfiguration : IEntityTypeConfiguration<Adoptio
         // One active application per adopter per pet; re-applying after Rejected/Withdrawn stays possible.
         builder.HasIndex(a => new { a.PetId, a.AdopterId }, "UX_AdoptionApplications_Pet_Adopter_Pending")
             .IsUnique()
-            .HasFilter($"\"Status\" = '{nameof(ApplicationStatus.Pending)}'");
+            .HasFilter($"[Status] = N'{nameof(ApplicationStatus.Pending)}'");
 
         // A pet can be adopted only once, even if two approvals race.
         builder.HasIndex(a => a.PetId, "UX_AdoptionApplications_Pet_Approved")
             .IsUnique()
-            .HasFilter($"\"Status\" = '{nameof(ApplicationStatus.Approved)}'");
+            .HasFilter($"[Status] = N'{nameof(ApplicationStatus.Approved)}'");
 
-        // Restrict both sides: preserves history.
+        // Restrict both sides: preserves history and avoids SQL Server's multiple cascade paths.
         builder.HasOne(a => a.Pet)
             .WithMany(p => p.Applications)
             .HasForeignKey(a => a.PetId)

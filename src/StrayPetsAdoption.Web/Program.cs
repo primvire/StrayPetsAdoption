@@ -27,14 +27,15 @@ if (builder.Environment.IsStaging())
     builder.WebHost.UseStaticWebAssets();
 }
 
-var connectionString = DatabaseConnection.Resolve(builder.Configuration, builder.Environment);
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
 builder.AddFileStorage();
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<AuditTimestampInterceptor>();
 builder.Services.AddDbContext<ApplicationDbContext>((services, options) => options
-    .UseNpgsql(connectionString)
+    .UseSqlServer(connectionString)
     .AddInterceptors(services.GetRequiredService<AuditTimestampInterceptor>()));
 
 builder.Services
@@ -89,10 +90,7 @@ builder.Services.AddScoped<IModerationHistory, ModerationHistory>();
 
 builder.Services.AddDataSeeding(builder.Configuration);
 builder.Services.AddControllersWithViews(options =>
-{
-    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
-    options.Filters.Add<RejectNullCharactersFilter>();
-});
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 
 builder.Services.AddReverseProxySupport(builder.Configuration);
 

@@ -33,16 +33,16 @@ public class PetCatalogService(ApplicationDbContext db) : IPetCatalogService
     {
         if (!string.IsNullOrWhiteSpace(criteria.Search))
         {
-            var text = TextSearch.Contains(criteria.Search);
-            query = query.Where(p => EF.Functions.ILike(p.Name, text, TextSearch.Escape)
-                || (p.Breed != null && EF.Functions.ILike(p.Breed, text, TextSearch.Escape))
-                || EF.Functions.ILike(p.Description, text, TextSearch.Escape));
+            var text = criteria.Search.Trim();
+            query = query.Where(p => p.Name.Contains(text)
+                || (p.Breed != null && p.Breed.Contains(text))
+                || p.Description.Contains(text));
         }
 
         if (!string.IsNullOrWhiteSpace(criteria.Location))
         {
-            var location = TextSearch.Contains(criteria.Location);
-            query = query.Where(p => EF.Functions.ILike(p.Location, location, TextSearch.Escape));
+            var location = criteria.Location.Trim();
+            query = query.Where(p => p.Location.Contains(location));
         }
 
         if (criteria.Species is { } species)
