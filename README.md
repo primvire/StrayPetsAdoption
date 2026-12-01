@@ -55,9 +55,23 @@ Withdrawing or rejecting the last pending application returns the pet to Availab
 | Framework | ASP.NET Core MVC, .NET 10 (C#) |
 | Data | Entity Framework Core 10 (Code-First), Microsoft SQL Server |
 | Accounts | ASP.NET Core Identity, cookie authentication, role-based authorization |
-| Email | MailKit over SMTP with TLS |
+| Email | MailKit over SMTP with TLS; codes are printed in the terminal when SMTP is not configured |
 | Images | SkiaSharp |
 | Interface | Razor views, Bootstrap |
+
+## Run it locally
+
+You need the .NET 10 SDK and SQL Server: LocalDB or Express on Windows, or a Docker container on a Mac.
+
+1. Install the prerequisites and clone the repository.
+2. Store the administrator and encryption key with `dotnet user-secrets`, and the database connection if you do not use LocalDB. Never put real passwords or keys in `appsettings.json`.
+3. Start the app and open http://localhost:5172:
+
+   ```text
+   dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
+   ```
+
+The [QA testing guide](QA_TESTING.md) has the exact commands for each step, troubleshooting and the test checklist.
 
 ## Security highlights
 
@@ -92,6 +106,4 @@ src/StrayPetsAdoption.Web
 
 ## Project status
 
-In QA testing. It is not yet intended for real personal documents: there is no retention policy or automatic deletion.
-
-Testers: see the [QA testing guide](QA_TESTING.md).
+In local QA testing. It is not yet intended for real personal documents: there is no retention policy or automatic deletion.
