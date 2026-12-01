@@ -15,7 +15,7 @@ public class PetConfiguration : IEntityTypeConfiguration<Pet>
             table.HasEnumCheck<PetSex>("Pets", nameof(Pet.Sex));
             table.HasEnumCheck<PetSize>("Pets", nameof(Pet.Size));
             table.HasEnumCheck<PetStatus>("Pets", nameof(Pet.Status));
-            table.HasCheckConstraint("CK_Pets_AgeMonths", "[AgeMonths] >= 0");
+            table.HasCheckConstraint("CK_Pets_AgeMonths", "\"AgeMonths\" >= 0");
         });
 
         builder.Property(p => p.Name).HasMaxLength(100);

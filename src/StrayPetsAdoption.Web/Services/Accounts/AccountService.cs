@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Models.Entities;
@@ -170,7 +169,7 @@ public class AccountService(
             await transaction.CommitAsync();
             return [];
         }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             // Two simultaneous registrations of one email: the unique index decides.
             return [DuplicateEmailMessage];

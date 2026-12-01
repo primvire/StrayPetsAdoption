@@ -17,8 +17,7 @@ public class VerificationCodeService(
         await using var transaction = await db.Database.BeginTransactionAsync();
 
         // Serializes issuing per user so parallel requests cannot slip past the limits below.
-        await db.Database.ExecuteSqlAsync(
-            $"SELECT 1 FROM AspNetUsers WITH (UPDLOCK, HOLDLOCK) WHERE Id = {user.Id}");
+        await db.LockUserAsync(user.Id);
 
         var now = timeProvider.GetUtcNow();
         var existing = db.EmailVerificationCodes.Where(c => c.UserId == user.Id && c.Purpose == purpose);

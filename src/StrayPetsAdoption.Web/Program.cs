@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -28,15 +27,14 @@ if (builder.Environment.IsStaging())
     builder.WebHost.UseStaticWebAssets();
 }
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
+var connectionString = DatabaseConnection.Resolve(builder.Configuration, builder.Environment);
 
 builder.AddFileStorage();
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<AuditTimestampInterceptor>();
 builder.Services.AddDbContext<ApplicationDbContext>((services, options) => options
-    .UseSqlServer(connectionString)
+    .UseNpgsql(connectionString)
     .AddInterceptors(services.GetRequiredService<AuditTimestampInterceptor>()));
 
 builder.Services
@@ -91,12 +89,12 @@ builder.Services.AddScoped<IModerationHistory, ModerationHistory>();
 
 builder.Services.AddDataSeeding(builder.Configuration);
 builder.Services.AddControllersWithViews(options =>
-    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+{
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+    options.Filters.Add<RejectNullCharactersFilter>();
+});
 
-// Behind a tunnel or reverse proxy on this machine, recover the visitor's address and https scheme.
-// Only loopback proxies are trusted (the default), so remote clients cannot forge these headers.
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
+builder.Services.AddReverseProxySupport(builder.Configuration);
 
 var app = builder.Build();
 

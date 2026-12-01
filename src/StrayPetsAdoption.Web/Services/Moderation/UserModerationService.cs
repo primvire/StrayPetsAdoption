@@ -18,8 +18,9 @@ public class UserModerationService(
         var query = db.Users.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var text = search.Trim();
-            query = query.Where(u => u.FullName.Contains(text) || u.Email!.Contains(text));
+            var text = TextSearch.Contains(search);
+            query = query.Where(u => EF.Functions.ILike(u.FullName, text, TextSearch.Escape)
+                || EF.Functions.ILike(u.Email!, text, TextSearch.Escape));
         }
 
         if (suspendedOnly)

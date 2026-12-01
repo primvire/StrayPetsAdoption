@@ -20,7 +20,7 @@ public class EmailVerificationCodeConfiguration : IEntityTypeConfiguration<Email
         // At most one live code per user and purpose.
         builder.HasIndex(c => new { c.UserId, c.Purpose }, "UX_EmailVerificationCodes_User_Purpose_Unused")
             .IsUnique()
-            .HasFilter("[IsUsed] = 0");
+            .HasFilter("\"IsUsed\" = FALSE");
 
         // Codes are meaningless without their user.
         builder.HasOne(c => c.User)
