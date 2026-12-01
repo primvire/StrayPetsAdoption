@@ -119,7 +119,9 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=127.0.0.1,
 - **The administrator's email must not be used to register a test account.** Changing `AdminSeed:Password` later does not change an existing account's password.
 - Do not share your secrets or paste the output of `dotnet user-secrets list` into a bug report.
 
-**SMTP is optional.** While `Smtp:Host` is not set, every 6-digit verification and reset code is printed in the terminal that runs the app, even for a real email address:
+#### How codes are delivered
+
+By default, every 6-digit verification and reset code is **printed in the terminal** that runs the app, even for a real email address, and nothing is emailed:
 
 ```text
 ===== EMAIL NOT SENT (dev fallback) =====
@@ -129,7 +131,66 @@ Your verification code is 123456. It expires in 10 minutes. ...
 =========================================
 ```
 
-If SMTP is already set up on your computer, add `-- --Smtp:Host=` to the end of the start command in step 4 to print codes for that run instead of emailing them.
+If you have already set up Gmail, as described next, you can still switch back to the terminal.
+
+#### Send codes through Gmail (optional)
+
+The server settings are already in `appsettings.json` (`smtp.gmail.com`, port 587, always encrypted). You add only the sending account. The app uses SMTP only when the host, username, password and sender address are all set; otherwise it prints the codes.
+
+**1. Create an app password.** Use a Gmail account made for testing. The app cannot use its normal password.
+
+- Turn on [2-Step Verification](https://myaccount.google.com/signinoptions/two-step-verification) for that account.
+- Open [App passwords](https://myaccount.google.com/apppasswords), create one named `Stray Pets QA` and copy its 16 characters **without the spaces**. Google shows it only once.
+- If the page is not available, the account is probably a work or school account, uses Advanced Protection, or has only security keys for 2-Step Verification. Use another account.
+
+**2. Save the account on your computer.** Replace all three sample values and keep the single quotes. The sender address must be the same Gmail address. The commands are the same on Windows and Mac:
+
+```text
+dotnet user-secrets set "Smtp:Username" 'your-test-account@example.com' --project src/StrayPetsAdoption.Web
+dotnet user-secrets set "Smtp:Password" 'your-16-character-app-password' --project src/StrayPetsAdoption.Web
+dotnet user-secrets set "Smtp:FromAddress" 'your-test-account@example.com' --project src/StrayPetsAdoption.Web
+```
+
+Or use environment variables, which last until you close that terminal and win over user secrets.
+
+Windows (PowerShell):
+
+```powershell
+$env:Smtp__Username = 'your-test-account@example.com'
+$env:Smtp__Password = 'your-16-character-app-password'
+$env:Smtp__FromAddress = 'your-test-account@example.com'
+```
+
+Mac:
+
+```bash
+export Smtp__Username='your-test-account@example.com'
+export Smtp__Password='your-16-character-app-password'
+export Smtp__FromAddress='your-test-account@example.com'
+```
+
+**3. Restart the app and register with an address whose inbox you can open.** The code arrives by email and is not printed. Check the spam folder too.
+
+- **Never put the account or app password in `appsettings.json` or any other file in the clone.**
+- Changing the Google account's password cancels its app passwords; create a new one.
+- Gmail limits a personal account to about 500 emails a day.
+- Delete the app password on the Google page when testing ends.
+
+#### Print codes in the terminal instead
+
+For one run, blank the host. Your saved account is kept:
+
+```text
+dotnet run --project src/StrayPetsAdoption.Web --launch-profile http -- --Smtp:Host=
+```
+
+This works with the `qa` profile too. To stop using Gmail for good, remove the saved account and close any terminal where you set the environment variables:
+
+```text
+dotnet user-secrets remove "Smtp:Username" --project src/StrayPetsAdoption.Web
+dotnet user-secrets remove "Smtp:Password" --project src/StrayPetsAdoption.Web
+dotnet user-secrets remove "Smtp:FromAddress" --project src/StrayPetsAdoption.Web
+```
 
 ### 4. Start the app
 
@@ -177,7 +238,10 @@ Your secrets, accounts and uploads are kept.
 | LocalDB does not start on a newer SSD | See Microsoft's [disk sector size fix](https://learn.microsoft.com/troubleshoot/sql/database-engine/database-file-operations/troubleshoot-os-4kb-disk-sector-size) |
 | `Keyword not supported: 'host'` | Your saved connection string is for PostgreSQL. On Windows with LocalDB, run `dotnet user-secrets remove "ConnectionStrings:DefaultConnection" --project src/StrayPetsAdoption.Web`; otherwise set it again as in step 3 |
 | Port 5172 is in use | Stop the other copy of the app |
-| No code received | Wait a minute, then resend. If SMTP is configured, check your inbox and spam folder; otherwise check the terminal |
+| No code received | Wait a minute, then resend. If Gmail is set up, check your inbox and spam folder, then the terminal for an error; otherwise check the terminal |
+| Codes are still printed after setting up Gmail | One of the three `Smtp` values is missing, `--Smtp:Host=` is in the command, or an older `Smtp:Host` secret is empty. Restart the app after every change |
+| `535`, "Username and Password not accepted" or "unexpectedly disconnected" in the terminal | Use an app password without spaces, not the normal password, and check the username. If the Google password changed, create a new app password |
+| The email could not be sent through SMTP | Read the cause below it in the terminal. If your network blocks port 587, run `dotnet user-secrets set "Smtp:Port" 465 --project src/StrayPetsAdoption.Web`, or print codes instead |
 | Administrator cannot log in | Check `AdminSeed` for typing errors; a weak password stops the app with an error at startup |
 
 ## Part 2: Test case checklist

@@ -20,10 +20,13 @@ using StrayPetsAdoption.Web.Services.Verification;
 var builder = WebApplication.CreateBuilder(args);
 
 // Staging is the local QA environment ("qa" launch profile): production-style errors and cookies,
-// with the developer's user secrets and unpublished static assets. Environment variables still win.
+// with the developer's user secrets and unpublished static assets. Environment variables and the command line still win.
 if (builder.Environment.IsStaging())
 {
-    builder.Configuration.AddUserSecrets<Program>(optional: true).AddEnvironmentVariables();
+    builder.Configuration
+        .AddUserSecrets<Program>(optional: true)
+        .AddEnvironmentVariables()
+        .AddCommandLine(args);
     builder.WebHost.UseStaticWebAssets();
 }
 

@@ -2,7 +2,7 @@ namespace StrayPetsAdoption.Web.Services.Email;
 
 public static class EmailServiceCollectionExtensions
 {
-    /// <summary>Sends through SMTP in every environment when it is configured; otherwise logs emails.</summary>
+    /// <summary>Sends through SMTP in every environment when it is fully configured; otherwise logs emails.</summary>
     public static IServiceCollection AddEmail(this IServiceCollection services, IConfiguration configuration)
     {
         var section = configuration.GetSection(SmtpOptions.SectionName);
