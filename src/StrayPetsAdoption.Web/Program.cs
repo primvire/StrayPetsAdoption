@@ -69,7 +69,7 @@ builder.Services.ConfigureApplicationCookie(options =>
         : CookieSecurePolicy.Always;
 });
 
-builder.Services.AddEmail(builder.Configuration);
+builder.Services.AddEmail(builder.Configuration, builder.Environment);
 builder.Services.AddSingleton<IVerificationCodeGenerator, SixDigitCodeGenerator>();
 builder.Services.AddScoped<IVerificationCodeService, VerificationCodeService>();
 builder.Services.AddScoped<IVerificationCodeMailer, VerificationCodeMailer>();
@@ -98,6 +98,7 @@ builder.Services.AddReverseProxySupport(builder.Configuration);
 
 var app = builder.Build();
 
+app.LogEmailProvider();
 app.PrepareStorage();
 await app.MigrateDatabaseAsync();
 await app.SeedDataAsync();

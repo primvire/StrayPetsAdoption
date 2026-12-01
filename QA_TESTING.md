@@ -14,7 +14,7 @@
 | What to do | Skip Part 1 and go to Part 2 | Follow Part 1 first |
 | Database | One, shared by every tester | Your own, empty at first |
 | Admin account | Ask the team for a QA admin login | You create it in Part 1, step 3 |
-| Verification codes | Sent to your real email address, if the site has SMTP configured | Printed in the terminal, unless you configure SMTP |
+| Verification codes | Sent to your real email address, if the site has email configured | Printed in the terminal, unless you configure email |
 
 An admin login works only on the database where it was created. Testers on the shared site see each other's data, so coordinate before suspending accounts or removing listings.
 
@@ -125,7 +125,7 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Host=127.0.0.1;Po
 - **The administrator's email must not be used to register a test account.** Changing `AdminSeed:Password` later does not change an existing account's password.
 - Do not share your secrets or paste the output of `dotnet user-secrets list` into a bug report.
 
-**SMTP is optional.** While it is not set, every 6-digit verification and reset code is printed in the terminal that runs the app, even for a real email address:
+**Email is optional.** While neither Resend nor SMTP is set up, every 6-digit verification and reset code is printed in the terminal that runs the app, even for a real email address:
 
 ```text
 ===== EMAIL NOT SENT (dev fallback) =====
@@ -181,7 +181,7 @@ Your secrets, accounts and uploads are kept.
 | Port 5432 is in use | Stop the other PostgreSQL server, or use another port there and in the connection string |
 | Updating from a version that used SQL Server | Install PostgreSQL and set the connection string in step 3. Accounts and pets start empty; keep your encryption key |
 | Port 5172 is in use | Stop the other copy of the app |
-| No code received | Wait a minute, then resend. If SMTP is configured, check your inbox and spam folder; otherwise check the terminal |
+| No code received | Wait a minute, then resend. If email is configured, check your inbox and spam folder; otherwise check the terminal |
 | Administrator cannot log in | Check `AdminSeed` for typing errors; a weak password stops the app with an error at startup |
 
 ## Part 2: Test case checklist
@@ -190,8 +190,8 @@ Your secrets, accounts and uploads are kept.
 
 - Use a separate browser profile or private window for each account, so several accounts stay signed in at once. Private windows of one browser share a session.
 - Choose email addresses by how the app sends its codes:
-  - **SMTP configured (including a shared test site):** use real addresses whose inbox you can open. Codes arrive by email; check the spam folder too. Do not use made-up addresses, because their emails bounce.
-  - **SMTP not configured (the local setup in Part 1):** use any address, real or made up, such as `adopter1@example.com`. Codes appear in the terminal and nothing is emailed.
+  - **Email configured (including a shared test site):** use real addresses whose inbox you can open. Codes arrive by email; check the spam folder too. Do not use made-up addresses, because their emails bounce.
+  - **Email not configured (the local setup in Part 1):** use any address, real or made up, such as `adopter1@example.com`. Codes appear in the terminal and nothing is emailed.
 - Each account needs its own address. With Gmail, one inbox is enough: `yourname+adopter1@gmail.com` and `yourname+rescuer1@gmail.com` count as different accounts here, but both deliver to `yourname@gmail.com`.
 - In the test cases, a code is *sent* when it arrives by email or appears in the terminal.
 - The checklist is cumulative. Run the sections in order.

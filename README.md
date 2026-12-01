@@ -55,7 +55,7 @@ Withdrawing or rejecting the last pending application returns the pet to Availab
 | Framework | ASP.NET Core MVC, .NET 10 (C#) |
 | Data | Entity Framework Core 10 (Code-First), PostgreSQL |
 | Accounts | ASP.NET Core Identity, cookie authentication, role-based authorization |
-| Email | MailKit over SMTP with TLS |
+| Email | Resend over HTTPS, or MailKit over SMTP with TLS |
 | Images | SkiaSharp |
 | Interface | Razor views, Bootstrap |
 | Hosting | Docker container with a mounted disk |
