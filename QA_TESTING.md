@@ -1,13 +1,30 @@
 # QA testing guide
 
-- [Part 1: Local setup (Windows)](#part-1-local-setup-windows)
+- [Which setup do I need?](#which-setup-do-i-need)
+- [Part 1: Local setup (Windows and Mac)](#part-1-local-setup-windows-and-mac)
 - [Part 2: Test case checklist](#part-2-test-case-checklist)
 
 > **Use sample images only.** Never upload a real government ID, a real certificate or anyone's personal details. Draw a picture with the word SAMPLE on it instead.
 
-## Part 1: Local setup (Windows)
+## Which setup do I need?
+
+| | Shared test site | Your own computer |
+|---|---|---|
+| Use it when | The team gave you a site address | You were asked to test locally |
+| What to do | Skip Part 1 and go to Part 2 | Follow Part 1 first |
+| Database | One, shared by every tester | Your own, empty at first |
+| Admin account | Ask the team for a QA admin login | You create it in Part 1, step 3 |
+| Verification codes | Sent to your real email address, if the site has SMTP configured | Printed in the terminal, unless you configure SMTP |
+
+An admin login works only on the database where it was created. Testers on the shared site see each other's data, so coordinate before suspending accounts or removing listings.
+
+## Part 1: Local setup (Windows and Mac)
+
+Follow the part of each step for your computer. Use PowerShell on Windows and Terminal on a Mac.
 
 ### 1. Install the prerequisites
+
+#### Windows
 
 | Tool | Notes |
 |---|---|
@@ -23,9 +40,43 @@ git --version
 sqllocaldb info        # must list MSSQLLocalDB (skip if you use SQL Server Express)
 ```
 
+#### Mac
+
+| Tool | Notes |
+|---|---|
+| [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) | Version 10.0.401 or a later 10.0 release. Choose Arm64 for Apple silicon or x64 for Intel |
+| [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) | Runs SQL Server, which has no Mac version |
+| Git | `xcode-select --install` |
+
+**Apple silicon only:** in Docker Desktop, open Settings > General, choose *Apple Virtualization framework*, turn on *Use Rosetta for x86_64/amd64 emulation on Apple Silicon* and restart Docker. SQL Server has no Apple silicon version, so it runs through emulation.
+
+Open a **new** Terminal window and check them. The first command must list 10.0.401 or a later 10.0 release:
+
+```bash
+dotnet --list-sdks
+git --version
+docker version
+```
+
+Start SQL Server once. Replace the sample password with your own, using the same rules as in step 3 but without a semicolon or quote, and keep the single quotes:
+
+```bash
+docker run --platform linux/amd64 --name spap-sql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=Replace-Me-456!' -p 127.0.0.1:1433:1433 -v spap-sql:/var/opt/mssql -d mcr.microsoft.com/mssql/server:2022-latest
+```
+
+`ACCEPT_EULA=Y` accepts Microsoft's SQL Server license terms. Wait about a minute, then repeat this until it prints a line:
+
+```bash
+docker logs spap-sql 2>&1 | grep "SQL Server is now ready for client connections"
+```
+
+After restarting the Mac, open Docker Desktop and run `docker start spap-sql`. Do not repeat `docker run`.
+
 ### 2. Clone the repository
 
-```powershell
+Windows and Mac:
+
+```text
 git clone https://github.com/primvire/StrayPetsAdoption.git
 cd StrayPetsAdoption
 ```
@@ -34,7 +85,9 @@ Run every later command from this folder.
 
 ### 3. Configure user secrets (once)
 
-User secrets stay in your Windows profile and are never committed. Replace the sample email and password first. The password needs at least 8 characters, with an uppercase letter, a lowercase letter, a digit and a symbol. Keep the single quotes.
+User secrets stay in your user profile and are never committed. Replace the sample email and password first. The password needs at least 8 characters, with an uppercase letter, a lowercase letter, a digit and a symbol. Keep the single quotes.
+
+#### Windows
 
 ```powershell
 $web = "src/StrayPetsAdoption.Web"
@@ -52,15 +105,30 @@ $bytes = New-Object byte[] 32
 dotnet user-secrets set "Storage:EncryptionKey" ([Convert]::ToBase64String($bytes)) --project $web
 ```
 
-- **Set the encryption key only once.** The app refuses to start if the key no longer matches the files in `Storage:Root`.
-- **The administrator's email must not be used to register a test account.** Changing `AdminSeed:Password` later does not change an existing account's password.
-- Do not share your secrets or paste the output of `dotnet user-secrets list` into a bug report.
-
 **SQL Server Express only:** point the app to your instance.
 
 ```powershell
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=.\SQLEXPRESS;Database=StrayPetsAdoptionDb;Trusted_Connection=True;TrustServerCertificate=True;' --project $web
 ```
+
+#### Mac
+
+These set the administrator, a folder for uploaded files outside the cloned folder, a random 32-byte encryption key, and the connection to the SQL Server container. In the last line, use the password from step 1.
+
+```bash
+web=src/StrayPetsAdoption.Web
+dotnet user-secrets set "AdminSeed:Email" 'admin@example.com' --project $web
+dotnet user-secrets set "AdminSeed:Password" 'Replace-Me-123!' --project $web
+dotnet user-secrets set "Storage:Root" "$HOME/StrayPetsAdoption-QA" --project $web
+dotnet user-secrets set "Storage:EncryptionKey" "$(openssl rand -base64 32)" --project $web
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=127.0.0.1,1433;Database=StrayPetsAdoptionDb;User Id=sa;Password=Replace-Me-456!;TrustServerCertificate=True;' --project $web
+```
+
+#### Windows and Mac
+
+- **Set the encryption key only once.** The app refuses to start if the key no longer matches the files in `Storage:Root`.
+- **The administrator's email must not be used to register a test account.** Changing `AdminSeed:Password` later does not change an existing account's password.
+- Do not share your secrets or paste the output of `dotnet user-secrets list` into a bug report.
 
 **SMTP is optional.** While it is not set, every 6-digit verification and reset code is printed in the terminal that runs the app, even for a real email address:
 
@@ -74,13 +142,15 @@ Your verification code is 123456. It expires in 10 minutes. ...
 
 ### 4. Start the app
 
-```powershell
+Windows and Mac:
+
+```text
 dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
 ```
 
 or
 
-```powershell
+```text
 dotnet run --project src/StrayPetsAdoption.Web --launch-profile qa
 ```
 
@@ -89,13 +159,13 @@ dotnet run --project src/StrayPetsAdoption.Web --launch-profile qa
 | `http` | Everyday testing, with detailed error pages |
 | `qa` | Production-style error pages and the sample-image warning banner |
 
-Open **http://localhost:5172** in Edge, Chrome or Firefox. The database is created and updated automatically. Press **Ctrl+C** in the terminal to stop the app.
+Open **http://localhost:5172** in Edge, Chrome or Firefox. Do not use Safari with the `qa` profile, because it may refuse the secure login cookie on `http://`. The database is created and updated automatically. Press **Ctrl+C** in the terminal to stop the app.
 
 ### 5. Get updates
 
-Stop the app first, then:
+Stop the app first, then, on Windows or Mac:
 
-```powershell
+```text
 git pull origin main
 dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
 ```
@@ -109,7 +179,10 @@ Your secrets, accounts and uploads are kept.
 | `Storage:EncryptionKey is missing or invalid` | Run step 3 |
 | The key does not match the stored documents | Restore the original key. If you lost it, set `Storage:Root` to a new empty folder; documents uploaded earlier cannot be opened |
 | `Storage:Root must be outside the app folder` | Choose a folder outside the clone |
-| The database cannot be reached | `sqllocaldb start MSSQLLocalDB`, or check the SQL Server Express service and connection string |
+| The database cannot be reached (Windows) | `sqllocaldb start MSSQLLocalDB`, or check the SQL Server Express service and connection string |
+| The database cannot be reached (Mac) | Open Docker Desktop, run `docker start spap-sql`, wait a minute and start the app again |
+| Login failed for user 'sa' (Mac) | The password in the connection string must match the one used in `docker run` |
+| The SQL Server container stops or never becomes ready (Mac) | Run `docker logs spap-sql`. A weak password stops it. On Apple silicon, also check the Rosetta setting in step 1, update Docker Desktop and keep the 2022 image |
 | LocalDB does not start on a newer SSD | See Microsoft's [disk sector size fix](https://learn.microsoft.com/troubleshoot/sql/database-engine/database-file-operations/troubleshoot-os-4kb-disk-sector-size) |
 | Port 5172 is in use | Stop the other copy of the app |
 | No code received | Wait a minute, then resend. If SMTP is configured, check your inbox and spam folder; otherwise check the terminal |
@@ -131,19 +204,20 @@ Your secrets, accounts and uploads are kept.
 
 | Name used below | Account type |
 |---|---|
-| Admin | The `AdminSeed` account |
+| Admin | Your `AdminSeed` account, or the QA admin login on a shared site |
 | Adopter 1, Adopter 2 | Adopter |
 | Rescuer 1, Rescuer 2 | Rescuer |
 | Shelter 1 | Shelter |
 
 **Sample files**
 
-| File | How to make it |
-|---|---|
-| `id.png`, `pet.jpg` | Draw SAMPLE in Paint and save |
-| `cert.pdf` | In Notepad, type SAMPLE and print to *Microsoft Print to PDF* |
-| `fake.jpg` | In Notepad, type any text and save as `fake.jpg` with type *All files* |
-| `big6.jpg`, `big11.jpg` | `fsutil file createnew big6.jpg 6291456` and `fsutil file createnew big11.jpg 11534336` |
+| File | Windows | Mac |
+|---|---|---|
+| `id.png`, `pet.jpg` | Draw SAMPLE in Paint and save | Type SAMPLE in TextEdit and take a screenshot with Shift+Command+4; use Preview > File > Export to save the JPEG |
+| `cert.pdf` | In Notepad, type SAMPLE and print to *Microsoft Print to PDF* | In TextEdit, type SAMPLE and choose File > Export as PDF |
+| `fake.jpg` | In Notepad, type any text and save as `fake.jpg` with type *All files* | `echo sample > fake.jpg` |
+| `big6.jpg` | `fsutil file createnew big6.jpg 6291456` | `mkfile 6m big6.jpg` |
+| `big11.jpg` | `fsutil file createnew big11.jpg 11534336` | `mkfile 11m big11.jpg` |
 
 Mark a box only when the result matches exactly.
 
@@ -155,7 +229,7 @@ Mark a box only when the result matches exactly.
 - [ ] **REG-04** Register another Shelter with an image as its certificate. *Accepted.*
 - [ ] **REG-05** Register a Shelter without a name or certificate. *Refused: "Enter the shelter name." and "Upload the shelter certificate."*
 - [ ] **REG-06** Register without an ID. *Refused: "Upload a valid government ID."*
-- [ ] **REG-07** Use `fake.jpg` as the ID, then `cert.pdf` as the ID (choose *All files* in the file picker). *Both refused: "The ID must be a valid JPEG, PNG or WebP image."*
+- [ ] **REG-07** Use `fake.jpg` as the ID, then `cert.pdf` as the ID (choose *All files* in the file picker; on a Mac, choose *Show Options* first). *Both refused: "The ID must be a valid JPEG, PNG or WebP image."*
 - [ ] **REG-08** Use `fake.jpg` as a shelter certificate. *Refused: "The certificate must be a PDF or a valid JPEG, PNG or WebP image."*
 - [ ] **REG-09** Use `big11.jpg` as the ID. *Refused: "The document must not be empty or larger than 10 MB."*
 - [ ] **REG-10** Register with an email already in use. *Refused: "An account with this email already exists."*
@@ -235,7 +309,7 @@ Check each place once the matching account is verified. Finish these after secti
 - [ ] **PET-06** Enter `<script>alert(1)</script>` as the story. *Shown as plain text; nothing runs.*
 - [ ] **PET-07** Edit a pet without choosing a photo. *Text changes and the photo stays.*
 - [ ] **PET-08** Edit a pet with a new photo. *The photo changes.*
-- [ ] **PET-09** Upload a phone photo that contains GPS data, then download it from the site and check *Properties > Details*. *No GPS or camera data. Use a photo you do not mind uploading.*
+- [ ] **PET-09** Upload a phone photo that contains GPS data, then download it from the site and check *Properties > Details* (Windows) or Preview's *Tools > Show Inspector* (Mac). *No GPS or camera data. Use a photo you do not mind uploading.*
 - [ ] **PET-10** Delete a pet that never had applications or moderation. *"Listing deleted." It disappears.*
 - [ ] **PET-11** Delete a pet with a pending application (during section 4). *Refused: "This pet has pending applications. Resolve them before deleting the listing."*
 - [ ] **PET-12** Delete a pet whose applications are all resolved. *"Listing archived to preserve its history." It is hidden from the public and marked Archived in My pets.*
@@ -347,4 +421,4 @@ There is no single log page. Each account and listing has its own **Moderation h
 
 ### Reporting a problem
 
-Open an issue with the test ID, profile (`http` or `qa`), browser, output of `git rev-parse --short HEAD`, steps, expected result, actual result and a screenshot. Remove codes, passwords, keys and personal details first.
+Open an issue with the test ID, profile (`http` or `qa`), operating system, browser, output of `git rev-parse --short HEAD`, steps, expected result, actual result and a screenshot. Remove codes, passwords, keys and personal details first.
