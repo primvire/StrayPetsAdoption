@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1
+# For builds from the repository root. Keep in step with src/StrayPetsAdoption.Web/Dockerfile.
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY global.json ./
@@ -10,7 +11,7 @@ RUN dotnet publish src/StrayPetsAdoption.Web/StrayPetsAdoption.Web.csproj -c Rel
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app ./
-COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/
+COPY --chmod=755 src/StrayPetsAdoption.Web/docker-entrypoint.sh /usr/local/bin/
 
 # Mount a persistent disk at /data. TrustAllProxies: only the platform's proxy may reach the container.
 ENV ASPNETCORE_ENVIRONMENT=Production \

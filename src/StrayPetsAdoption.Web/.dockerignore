@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/*.user
+**/.env*
+**/wwwroot/uploads/
+**/App_Data/
+.git/
+.github/
+*.md
