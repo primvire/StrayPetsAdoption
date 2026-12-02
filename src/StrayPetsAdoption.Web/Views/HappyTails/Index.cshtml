@@ -1,0 +1,107 @@
+@using StrayPetsAdoption.Web.Services.HappyTails
+@model StrayPetsAdoption.Web.ViewModels.HappyTails.HappyTailGalleryViewModel
+@{
+    ViewData["Title"] = "Happy Tails";
+    var gallery = Model.Gallery;
+    var results = gallery.Results;
+    var stats = gallery.Stats;
+}
+<h1>Happy Tails</h1>
+<p class="lead">Stories from adopters about the pets they found here, in their new homes.</p>
+
+<div class="row row-cols-1 row-cols-md-3 g-3 mb-4 text-center" aria-label="Impact">
+    <div class="col"><div class="card h-100"><div class="card-body"><div class="display-6 fw-bold">@stats.CatsAdopted</div><div>Cats adopted</div></div></div></div>
+    <div class="col"><div class="card h-100"><div class="card-body"><div class="display-6 fw-bold">@stats.ActiveRescuers</div><div>Active rescuers and shelters</div></div></div></div>
+    <div class="col"><div class="card h-100"><div class="card-body"><div class="display-6 fw-bold">@stats.PublishedHappyTails</div><div>Published Happy Tails</div></div></div></div>
+</div>
+
+@if (gallery.Featured is { } featured)
+{
+    <section class="card border-warning mb-4" aria-labelledby="story-of-the-week">
+        <div class="row g-0">
+            <div class="col-md-5 d-flex">
+                @if (featured.BeforePhotoUrl is not null)
+                {
+                    <img src="@featured.BeforePhotoUrl" class="w-50 object-fit-cover" style="max-height: 280px" alt="@featured.PetName at the rescue" />
+                }
+                @if (featured.AfterPhotoUrl is not null)
+                {
+                    <img src="@featured.AfterPhotoUrl" class="w-50 object-fit-cover" style="max-height: 280px" alt="@featured.PetName in their forever home" />
+                }
+            </div>
+            <div class="col-md-7">
+                <div class="card-body">
+                    <p class="text-warning-emphasis fw-semibold mb-1" id="story-of-the-week">&#9733; Story of the Week</p>
+                    <h2 class="h4"><a asp-action="Details" asp-route-id="@featured.Id">@featured.Title</a></h2>
+                    <div class="mb-2">
+                        <span class="badge bg-success">&#10003; Verified Adoption</span>
+                        <span class="badge text-bg-light border">@PhilippineTime.TimeInForeverHome(featured.AdoptedDate, Model.Today) in forever home</span>
+                    </div>
+                    <p class="mb-2" style="display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line">@featured.StoryBody</p>
+                    <a asp-action="Details" asp-route-id="@featured.Id">Read @featured.PetName's story</a>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+<form method="get" class="row g-2 align-items-end mb-3" role="search">
+    <div class="col-md-5">
+        <label for="search" class="form-label">Search stories</label>
+        <input id="search" name="search" value="@Model.Search.Search" class="form-control" maxlength="100" placeholder="Title, story or pet's name" />
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <label for="province" class="form-label">Province</label>
+        <select id="province" name="province" class="form-select" onchange="this.form.city.value = ''; this.form.submit()">
+            <option value="">All provinces</option>
+            @foreach (var province in gallery.Provinces)
+            {
+                <option value="@province" selected="@(province == Model.Search.Province)">@province</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-6 col-md-2">
+        <label for="city" class="form-label">City or municipality</label>
+        <select id="city" name="city" class="form-select" disabled="@(gallery.Cities.Count == 0)">
+            <option value="">All</option>
+            @foreach (var city in gallery.Cities)
+            {
+                <option value="@city" selected="@(city == Model.Search.City)">@city</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Search</button>
+        @if (Model.Search.IsFiltered)
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+        }
+    </div>
+</form>
+
+<p>@results.TotalCount @(results.TotalCount == 1 ? "story" : "stories")</p>
+@if (results.Items.Count == 0)
+{
+    <p>@(Model.Search.IsFiltered ? "No stories match. Try another search or province." : "No Happy Tails yet. Adopters can share theirs from My applications once their adoption is approved.")</p>
+}
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+    @foreach (var story in results.Items)
+    {
+        <div class="col"><partial name="_HappyTailCard" model="(story, Model.Today)" /></div>
+    }
+</div>
+
+@if (results.TotalPages > 1)
+{
+    <nav class="mt-3 d-flex gap-3" aria-label="Pages">
+        @if (results.PageNumber > 1)
+        {
+            <a asp-action="Index" asp-all-route-data="Model.RouteFor(results.PageNumber - 1)">Previous</a>
+        }
+        <span>Page @results.PageNumber of @results.TotalPages</span>
+        @if (results.PageNumber < results.TotalPages)
+        {
+            <a asp-action="Index" asp-all-route-data="Model.RouteFor(results.PageNumber + 1)">Next</a>
+        }
+    </nav>
+}

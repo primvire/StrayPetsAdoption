@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StrayPetsAdoption.Web.Models.Common;
+using StrayPetsAdoption.Web.Services.Dashboards;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.ViewModels.Pets;
 
@@ -8,7 +9,7 @@ namespace StrayPetsAdoption.Web.Controllers;
 
 /// <summary>Listing management for the signed-in rescuer or shelter.</summary>
 [Authorize(Roles = AppRoles.PetManagers)]
-public class MyPetsController(IPetManagementService pets) : Controller
+public class MyPetsController(IPetManagementService pets, IDashboardService dashboards) : Controller
 {
     // Above the 5 MB photo limit, so a slightly large photo gets a form error instead of a dropped request.
     private const int MaxRequestBytes = 10 * 1024 * 1024;
@@ -16,7 +17,11 @@ public class MyPetsController(IPetManagementService pets) : Controller
     private string RescuerId => User.GetUserId()!;
 
     [HttpGet]
-    public async Task<IActionResult> Index() => View(await pets.ListAsync(RescuerId));
+    public async Task<IActionResult> Index()
+    {
+        ViewData[nameof(RescuerSummary)] = await dashboards.ForRescuerAsync(RescuerId);
+        return View(await pets.ListAsync(RescuerId));
+    }
 
     [HttpGet]
     public async Task<IActionResult> Create()

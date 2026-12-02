@@ -10,6 +10,7 @@
     </p>
     <div class="d-flex flex-wrap justify-content-center gap-2">
         <a asp-controller="Pets" asp-action="Index" class="btn btn-primary btn-lg">Browse pets</a>
+        <a asp-controller="Home" asp-action="HowToAdopt" class="btn btn-outline-secondary btn-lg">How to adopt</a>
         @if (!isSignedIn)
         {
             <a asp-controller="Account" asp-action="Register" class="btn btn-outline-primary btn-lg">Create an account</a>
@@ -24,7 +25,7 @@
         }
         else if (User.IsInRole(AppRoles.Admin))
         {
-            <a asp-area="Admin" asp-controller="Verifications" asp-action="Index" class="btn btn-outline-primary btn-lg">Verification queue</a>
+            <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-primary btn-lg">Admin dashboard</a>
         }
     </div>
 </section>

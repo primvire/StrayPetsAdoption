@@ -58,9 +58,12 @@ public class AdoptionEmailComposer(string baseUrl)
 
     /// <summary>To the adopter: their application was approved.</summary>
     /// <param name="followUpUrl">Where the adopter continues with the rescuer.</param>
-    public EmailMessage Approved(Pet pet, ApplicationUser rescuer, ApplicationUser adopter, string followUpUrl)
+    /// <param name="happyTailPath">Where the adopter can share a Happy Tail later; null leaves the reminder out.</param>
+    public EmailMessage Approved(Pet pet, ApplicationUser rescuer, ApplicationUser adopter, string followUpUrl, string? happyTailPath = null)
     {
         var url = $"{_baseUrl}{followUpUrl}";
+        var reminder = $"In about 30 days, once {pet.Name} has settled in, share a Happy Tail: a short story and an \"after\" photo to encourage other adopters.";
+        var shareUrl = happyTailPath is null ? null : $"{_baseUrl}{happyTailPath}";
         string[] steps =
         [
             $"{rescuer.DisplayName} will contact you to arrange the handover. Keep your phone nearby.",
@@ -82,6 +85,10 @@ public class AdoptionEmailComposer(string baseUrl)
         }
 
         text.AppendLine().AppendLine($"Open the chat: {url}");
+        if (shareUrl is not null)
+        {
+            text.AppendLine().AppendLine(reminder).AppendLine($"Share a Happy Tail: {shareUrl}");
+        }
 
         var html = new StringBuilder()
             .Append($"<p>Congratulations, {Encode(adopter.FullName)}!</p>")
@@ -93,6 +100,10 @@ public class AdoptionEmailComposer(string baseUrl)
         }
 
         html.Append("</ul>").Append($"<p><a href=\"{Encode(url)}\">Open the chat</a></p>");
+        if (shareUrl is not null)
+        {
+            html.Append($"<p>{Encode(reminder)} <a href=\"{Encode(shareUrl)}\">Share a Happy Tail</a></p>");
+        }
 
         return new EmailMessage(adopter.Email!, OneLine($"Your application to adopt {pet.Name} was approved"), text.ToString(), html.ToString());
     }
@@ -151,6 +162,33 @@ public class AdoptionEmailComposer(string baseUrl)
             .Append($"<p>{Encode(note)}</p>");
 
         return new EmailMessage(recipient.Email!, OneLine($"New message about {pet.Name}"), text.ToString(), html.ToString());
+    }
+
+    /// <summary>To the adopter: their Happy Tail was published, or needs changes before it can be.</summary>
+    /// <param name="link">The public story when published, otherwise the page to edit it.</param>
+    public EmailMessage HappyTailReviewed(HappyTailStory story, Pet pet, ApplicationUser adopter, string link)
+    {
+        var url = $"{_baseUrl}{link}";
+        var published = story.IsApprovedForPublic;
+        var line = published
+            ? $"Your Happy Tail \"{story.Title}\" about {pet.Name} is now published. Thank you for sharing it!"
+            : $"Your Happy Tail \"{story.Title}\" about {pet.Name} needs a few changes before it can be published.";
+        var action = published ? "See your story" : "Edit your story";
+
+        var text = new StringBuilder().AppendLine($"Hello {adopter.FullName},").AppendLine().AppendLine(line);
+        var html = new StringBuilder().Append($"<p>Hello {Encode(adopter.FullName)},</p>").Append($"<p>{Encode(line)}</p>");
+        if (story.ModerationNote is not null)
+        {
+            text.AppendLine().AppendLine("A note from the administrator:").AppendLine(story.ModerationNote);
+            html.Append("<p>A note from the administrator:</p>")
+                .Append($"<blockquote style=\"white-space: pre-line\">{Encode(story.ModerationNote)}</blockquote>");
+        }
+
+        text.AppendLine().AppendLine($"{action}: {url}");
+        html.Append($"<p><a href=\"{Encode(url)}\">{action}</a></p>");
+
+        var subject = published ? $"Your Happy Tail about {pet.Name} is published" : $"Your Happy Tail about {pet.Name} needs changes";
+        return new EmailMessage(adopter.Email!, OneLine(subject), text.ToString(), html.ToString());
     }
 
     public static string FullAddress(AdoptionApplication application) => string.Join(", ", new[]

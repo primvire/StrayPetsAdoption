@@ -1,5 +1,6 @@
 @using StrayPetsAdoption.Web.Models.Enums
 @using StrayPetsAdoption.Web.ViewModels.Applications
+@using StrayPetsAdoption.Web.ViewModels.HappyTails
 @model IReadOnlyList<StrayPetsAdoption.Web.Models.Entities.AdoptionApplication>
 @{
     ViewData["Title"] = "My applications";
@@ -29,11 +30,31 @@ else
                     }
                 </td>
                 <td>@application.CreatedAt.LocalDateTime.ToString("MMM d, yyyy h:mm tt")</td>
-                <td><span class="badge @ApplicationDisplay.BadgeClass(application.Status)">@application.Status</span></td>
+                <td>
+                    <span class="badge @ApplicationDisplay.BadgeClass(application.Status)">@application.Status</span>
+                    @if (application.HappyTail is { } story)
+                    {
+                        <div class="small mt-1">
+                            Happy Tail: <span class="badge @HappyTailDisplay.BadgeClass(story.Status)">@HappyTailDisplay.Label(story.Status)</span>
+                            @if (story.Status == StrayPetsAdoption.Web.Models.Entities.HappyTailStatus.Hidden && story.ModerationNote is not null)
+                            {
+                                <div class="text-muted">@story.ModerationNote</div>
+                            }
+                            @if (story.Status == StrayPetsAdoption.Web.Models.Entities.HappyTailStatus.Published)
+                            {
+                                <a asp-controller="HappyTails" asp-action="Details" asp-route-id="@story.Id">View</a>
+                            }
+                        </div>
+                    }
+                </td>
                 <td>
                     @if (application.Status == ApplicationStatus.Approved && application.Conversation is not null)
                     {
                         <a asp-controller="Messages" asp-action="Conversation" asp-route-id="@application.Conversation.Id" class="btn btn-sm btn-primary">Open chat</a>
+                    }
+                    @if (application.Status == ApplicationStatus.Approved)
+                    {
+                        <a asp-controller="HappyTails" asp-action="Share" asp-route-applicationId="@application.Id" class="btn btn-sm btn-outline-success">@(application.HappyTail is null ? "Share a Happy Tail" : "Edit Happy Tail")</a>
                     }
                     @if (application.Status == ApplicationStatus.Pending)
                     {

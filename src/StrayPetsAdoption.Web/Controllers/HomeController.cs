@@ -21,6 +21,10 @@ public class HomeController : Controller
         return View();
     }
 
+    public IActionResult HowToAdopt() => View();
+
+    public IActionResult About() => View();
+
     /// <summary>
     /// Unhandled errors (no <paramref name="id"/>) and error status codes, re-executed from any method. Antiforgery
     /// is skipped because a failed form post is re-executed here too.
