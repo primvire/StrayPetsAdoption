@@ -2,7 +2,7 @@
 @model RescuerPetsViewModel
 @if (Model.TotalSaves > 0)
 {
-    <p class="text-muted"><span aria-hidden="true">&#9829;</span> Adopters saved this member's pets @Model.TotalSaves @(Model.TotalSaves == 1 ? "time" : "times").</p>
+    <p class="text-muted"><span aria-hidden="true">&#9829;</span> Members saved this member's pets @Model.TotalSaves @(Model.TotalSaves == 1 ? "time" : "times").</p>
 }
 @if (Model.Pets.Count > 0)
 {

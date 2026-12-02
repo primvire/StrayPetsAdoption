@@ -18,6 +18,9 @@ Already set up? [Get updates](#5-get-updates), then follow [How to re-test this 
 | Admin | Two more dashboard cards: **Pending verifications** and **Pending applications** | ADM-01 *changed*, ADM-02 *new* |
 | Demo data | With the `http` profile, a new, empty database gets three demo accounts and five Puspin listings with photos; existing databases are never touched | DEV-01 to DEV-03 *new* |
 | History | Applications and adoption chats stay open after their listing is removed by an administrator or archived by its owner | HIS-01, HIS-02 *new* |
+| Saved counts | "Saved by N people" counts every member who saved the pet (adopters, rescuers and shelters), still leaving out suspended members and the owner | SAV-21, SAV-22 *changed* |
+| Rescuers | **My pets** counts every species: **Available pets**, **Total saves across your pets** and **Most saved pet** | DSH-01, SAV-21 *changed* |
+| Browse | Choosing only a **Region** also finds older listings whose typed location names a province or city in that region | BRW-19 *new* |
 
 ### How to re-test this update
 
@@ -25,6 +28,8 @@ Already set up? [Get updates](#5-get-updates), then follow [How to re-test this 
 2. **Admin pages** (ADM-01, ADM-02, ALG-01 to ALG-04). As Admin, open **Dashboard**, then **Audit log**: page through, filter by an action and search.
 3. **History** (HIS-01, HIS-02). Using an approved adoption, remove its listing as Admin, then archive another one as its rescuer, and open the application and chat as each member.
 4. **Demo data** (DEV-01 to DEV-03). Only on a database you can throw away: follow DEV-01 with an empty database, restart, then try the `qa` profile.
+5. **Counts** (DSH-01, SAV-21, SAV-22). Save one of Rescuer 1's pets as Adopter 1 and as **Rescuer 2**, list a dog as Rescuer 1, then look at **My pets**, the pet's page and Rescuer 1's profile.
+6. **Older listings by region** (BRW-19). Only if your database has listings from before locations were chosen from lists.
 
 **Expected after updating, not bugs:**
 - **Your existing database gets no demo accounts.** Demo data is added only when the database has nothing but the administrator.
@@ -661,6 +666,7 @@ Create at least 13 pets with varied details.
 - [ ] **BRW-16** As a member with saved pets, tick **My saved only (&#9829;)** and search. *Only your saved pets that match. The box keeps its tick on the next page. Signed out, the box is not shown.*
 - [ ] **BRW-17** Filter by a city with more than 12 pets (or any location), then choose **Next** or reload. *The chosen region, province and city stay selected. **Clear** resets them to "Any ...".*
 - [ ] **BRW-18** Turn off JavaScript and type `calabarzon`, `cavite` and `dasmarinas` in the three boxes; then type `CALABARZON`, `Laguna`, `Dasmariñas`. *The first finds pets in City of Dasmariñas. The second says "Choose the region, province and city or municipality from the lists, in that order." and finds nothing.*
+- [ ] **BRW-19** If an older listing has a typed location such as "Near the market, Dasmariñas, Cavite" (from before the lists), choose only **Region IV-A (CALABARZON)**. *It is listed, as it is for Cavite and for City of Dasmariñas. A typed "Quezon City" is listed under NCR, never under the province of Quezon; a name that exists in several regions with nothing else to tell them apart, such as "Calamba" alone, is not listed under any region.*
 
 ### 4. Adoption applications and pet status
 
@@ -820,7 +826,7 @@ Use **Adopter 1** and **Rescuer 1** in two browsers, with a pet of Rescuer 1 tha
 - [ ] **GDE-01** Open **How to adopt**. *Six numbered steps, an **Am I ready to adopt?** checklist with eight statements and why each matters, and care tips for the Philippines including kapon, vaccinations and indoor safety.*
 - [ ] **GDE-02** Tick the checklist's boxes one by one. *The message below changes from "Tick each statement..." to "... Take some time to prepare", "Almost there: N to go" and, with all ticked, "You look ready to adopt". Nothing is saved after reloading.*
 - [ ] **GDE-03** Open **About** and the footer links. *About shows the mission, what the platform does and where it works. The footer links About, How to adopt, Terms and Privacy.*
-- [ ] **DSH-01** As Rescuer 1, open **My pets**. *Cards for Pending applications, Unread messages and Available cats (cats that are Available or Needs foster). Clicking Unread messages opens the unread chats.*
+- [ ] **DSH-01** As Rescuer 1, open **My pets**. *Cards for Pending applications, Unread messages and Available pets (pets of any species that are Available or Needs foster). Clicking Unread messages opens the unread chats.*
 - [ ] **DSH-02** With an application pending or a message unread, open **My pets**, dismiss the yellow **Waiting for you** banner and reload. *The banner names what is waiting and stays closed for this browser session until something new arrives.*
 
 ### 12. Saved pets
@@ -847,8 +853,8 @@ Use **Adopter 1**, and **Rescuer 1** with at least three cats listed. Some check
 - [ ] **SAV-18** **Copy Summary Text** and paste it into a chat. *A plain list of your saved pets open for adoption, each with species, age, sex, location and a link.*
 - [ ] **SAV-19** **Print or save as PDF** on the saved pets page and on a comparison. *The preview shows only the pets (with notes and links), without the menu, filters or buttons.*
 - [ ] **SAV-20** As a member with saved pets, open **Home**. *"Continue reviewing your saved cats" shows up to 4 saved pets and "See all N saved". **Recently listed** shows the newest open pets with hearts. Without saved pets, only **Recently listed** appears.*
-- [ ] **SAV-21** As **Rescuer 1**, open **My pets** after Adopter 1 saved some of your cats. *A card with "Total saves across your cats" and "Most saved cat"; each saved pet shows "Saved by N adopters". The pet's own page shows "Saved by N adopters" to everyone.*
-- [ ] **SAV-22** Open Rescuer 1's public profile signed out. *"Adopters saved this member's pets N times" and **Pets looking for a home** with hearts.*
+- [ ] **SAV-21** As **Rescuer 1**, open **My pets** after **Adopter 1** and **Rescuer 2** saved some of your pets (include a dog). *A card with "Total saves across your pets" and "Most saved pet", counting every species; each saved pet shows "Saved by N people", counting both savers. The pet's own page shows "Saved by N people" to everyone. Suspend Rescuer 2: the counts drop by one.*
+- [ ] **SAV-22** Open Rescuer 1's public profile signed out. *"Members saved this member's pets N times" and **Pets looking for a home** with hearts.*
 - [ ] **SAV-23** As Rescuer 1, open your own pet's page; as Admin, open any pet. *No heart on your own pet; administrators see no hearts and no **&#9829; Saved** link.*
 - [ ] **SAV-24** As Admin, remove a listing Adopter 1 saved, then restore it. *While removed, it disappears from Adopter 1's saved pets and count; restored, it comes back with its note.*
 - [ ] **SAV-25** Save 50 pets, then try a 51st (use a test database). *"You can save up to 50 pets. Remove some to save more." The heart turns back.*

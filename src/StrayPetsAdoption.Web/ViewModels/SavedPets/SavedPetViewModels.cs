@@ -47,7 +47,7 @@ public record HeartContext(string? ViewerId, bool CanSave, IReadOnlySet<int> Sav
 /// <param name="SavedStrip">The member's most recently saved pets, for "Continue reviewing".</param>
 public record HomeViewModel(IReadOnlyList<Pet> Latest, IReadOnlyList<Pet> SavedStrip, int SavedCount, HeartContext Hearts);
 
-/// <param name="TotalSaves">Saves by active adopters across the rescuer's public listings.</param>
+/// <param name="TotalSaves">Saves by active members across the rescuer's public listings.</param>
 public record RescuerPetsViewModel(string RescuerId, IReadOnlyList<Pet> Pets, HeartContext Hearts, int TotalSaves);
 
 /// <summary>One pet card with its heart; used by Browse, Home and rescuer profiles.</summary>

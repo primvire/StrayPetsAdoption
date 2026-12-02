@@ -14,9 +14,9 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 ## Features by role
 
 ### Everyone
-- Browse pets with search and filters for species, age, size, sex, status, spayed/neutered and location, chosen from Region > Province > City or municipality lists
+- Browse pets with search and filters for species, age, size, sex, status, spayed/neutered and location, chosen from Region > Province > City or municipality lists (older listings with a typed location are found too)
 - See each pet's photos, story, personality and health checklist, and whether it was posted by a Verified Rescuer or Verified Shelter
-- View members' public profiles, including a rescuer's open pets and how often adopters saved them
+- View members' public profiles, including a rescuer's open pets and how often members saved them
 - Register, agreeing to the Terms of Service and Privacy Policy (the version and time are recorded), and confirm the email with a 6-digit code sent at once
 - Log in; an unverified account gets a new code, and an email with no account is offered registration
 - Reset a forgotten password with an emailed code
@@ -43,8 +43,8 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 - Choose each pet's location from the same lists, starting with the profile's location, so browsing by location matches
 - Get an email with the full application whenever someone applies
 - Review applications, see which applicants are verified, and approve or reject them
-- See pending applications, unread messages and available cats at the top of **My pets**, with a reminder banner when something is waiting
-- See how many adopters saved each pet, the total across their cats and the most saved one
+- See pending applications, unread messages and available pets at the top of **My pets**, with a reminder banner when something is waiting
+- See how many people saved each pet ("Saved by N people": any member who is not suspended, never the owner), the total across all their pets and the most saved one
 - Apply for an upgrade to Shelter with official documents
 
 ### Shelter
@@ -116,7 +116,7 @@ It also lists five Puspin cats with generated placeholder photos, in City of Das
 dotnet test
 ```
 
-The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 215 tests cover pet status changes, who may apply, optimistic concurrency, the removed-listing filter, password reset codes, the codes sent on registration and login, the terms agreement, profiles and their links, photo storage, pet photos and profile fields, the address list, the address shared between profiles and applications, pet locations, application emails, the first name in the navbar, the adoption chat (access, sending, duplicates, photos, reading, emails, the inbox and safe text), the dashboards and guide, the audit log, the Development demo data, history that stays reachable after a listing is removed or archived, the Browse location filter, and saved pets (saving and unsaving, the 50-pet limit, who may save, hidden listings, tags and notes, Undo, comparing, badges, filters, the rescuer counts, and the exact JSON the page's script exchanges with the server).
+The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 231 tests cover pet status changes, who may apply, optimistic concurrency, the removed-listing filter, password reset codes, the codes sent on registration and login, the terms agreement, profiles and their links, photo storage, pet photos and profile fields, the address list, the address shared between profiles and applications, pet locations, application emails, the first name in the navbar, the adoption chat (access, sending, duplicates, photos, reading, emails, the inbox and safe text), the dashboards and guide, the audit log, the Development demo data, history that stays reachable after a listing is removed or archived, the Browse location filter, and saved pets (saving and unsaving, the 50-pet limit, who may save, hidden listings, tags and notes, Undo, comparing, badges, filters, the rescuer counts, and the exact JSON the page's script exchanges with the server).
 
 The address dropdown, chat, readiness and saved-pets scripts have their own checks, which need only Node.js:
 

@@ -56,7 +56,7 @@
         </div>
         @if (Model.SaveCount >= 1)
         {
-            <p class="text-muted small mb-2">&#9829; Saved by @Model.SaveCount @(Model.SaveCount == 1 ? "adopter" : "adopters")</p>
+            <p class="text-muted small mb-2">&#9829; Saved by @Model.SaveCount @(Model.SaveCount == 1 ? "person" : "people")</p>
         }
         @if (pet.IsRemovedByAdmin || pet.IsArchived)
         {

@@ -38,13 +38,13 @@ public interface ISavedPetService
     /// <summary>2 or 3 of the member's own saved pets, in the order asked; null for any other number or pet.</summary>
     Task<IReadOnlyList<SavedPetItem>?> CompareAsync(string userId, IReadOnlyList<int> petIds);
 
-    /// <summary>How many active adopters saved each pet.</summary>
+    /// <summary>How many active members saved each pet.</summary>
     Task<IReadOnlyDictionary<int, int>> SaveCountsAsync(IEnumerable<int> petIds);
 
-    /// <summary>Saves by active adopters across the rescuer's cats that are not archived, and the most saved.</summary>
+    /// <summary>Saves by active members across all of the rescuer's pets that are not archived, and the most saved.</summary>
     Task<RescuerSaveInsights> RescuerInsightsAsync(string rescuerId);
 
-    /// <summary>Saves by active adopters across the rescuer's public listings, for their profile.</summary>
+    /// <summary>Saves by active members across the rescuer's public listings, for their profile.</summary>
     Task<int> PublicSavesForRescuerAsync(string rescuerId);
 }
 
@@ -59,10 +59,13 @@ public class SavedPetService(ApplicationDbContext db, TimeProvider timeProvider)
     private IQueryable<SavedPet> Visible(string userId) => db.SavedPets
         .Where(s => s.UserId == userId && !s.Pet!.IsArchived && !s.Pet.Rescuer!.IsSuspended);
 
-    /// <summary>Saves that count for rescuers: by adopters who are not suspended.</summary>
-    private IQueryable<SavedPet> ByActiveAdopters => db.SavedPets
+    /// <summary>
+    /// Saves that count for "Saved by N people": by any member (adopter, rescuer or shelter) who is not suspended,
+    /// never the pet's own owner. Administrators cannot save.
+    /// </summary>
+    private IQueryable<SavedPet> ByActiveMembers => db.SavedPets
         .AsNoTracking()
-        .Where(s => s.User!.Role == UserRole.Adopter && !s.User.IsSuspended);
+        .Where(s => s.User!.Role != null && !s.User.IsSuspended && s.UserId != s.Pet!.RescuerId);
 
     public Task<int> CountAsync(string userId) => Visible(userId).CountAsync();
 
@@ -328,7 +331,7 @@ public class SavedPetService(ApplicationDbContext db, TimeProvider timeProvider)
             return new Dictionary<int, int>();
         }
 
-        return await ByActiveAdopters
+        return await ByActiveMembers
             .IncludingRemovedPets()
             .Where(s => ids.Contains(s.PetId))
             .GroupBy(s => s.PetId)
@@ -338,9 +341,9 @@ public class SavedPetService(ApplicationDbContext db, TimeProvider timeProvider)
 
     public async Task<RescuerSaveInsights> RescuerInsightsAsync(string rescuerId)
     {
-        var counts = await ByActiveAdopters
+        var counts = await ByActiveMembers
             .IncludingRemovedPets()
-            .Where(s => s.Pet!.RescuerId == rescuerId && s.Pet.Species == PetSpecies.Cat && !s.Pet.IsArchived)
+            .Where(s => s.Pet!.RescuerId == rescuerId && !s.Pet.IsArchived)
             .GroupBy(s => new { s.PetId, s.Pet!.Name })
             .Select(g => new { g.Key.PetId, g.Key.Name, Count = g.Count() })
             .ToListAsync();
@@ -348,7 +351,7 @@ public class SavedPetService(ApplicationDbContext db, TimeProvider timeProvider)
         return new RescuerSaveInsights(counts.Sum(c => c.Count), top?.PetId, top?.Name, top?.Count ?? 0);
     }
 
-    public Task<int> PublicSavesForRescuerAsync(string rescuerId) => ByActiveAdopters
+    public Task<int> PublicSavesForRescuerAsync(string rescuerId) => ByActiveMembers
         .Where(s => s.Pet!.RescuerId == rescuerId && !s.Pet.IsArchived && !s.Pet.Rescuer!.IsSuspended)
         .CountAsync();
 }

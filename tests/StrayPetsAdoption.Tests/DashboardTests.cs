@@ -20,17 +20,18 @@ public class DashboardTests : IDisposable
         var cat = await _database.AddPetAsync(rescuer);
         await _database.AddPetAsync(rescuer, "Muning");
         var dog = await _database.AddPetAsync(rescuer, "Bantay");
+        var openDog = await _database.AddPetAsync(rescuer, "Aso");
         var adopter = await _database.AddUserAsync(UserRole.Adopter);
         await using (var db = _database.CreateContext())
         {
-            await db.Database.ExecuteSqlRawAsync("UPDATE Pets SET Species = 'Dog' WHERE Id = {0}", dog.Id);
+            await db.Database.ExecuteSqlRawAsync("UPDATE Pets SET Species = 'Dog' WHERE Id IN ({0}, {1})", dog.Id, openDog.Id);
             await _database.Applications(db).ApplyAsync(cat.Id, adopter.Id, Samples.Application);
             await _database.Applications(db).ApplyAsync(dog.Id, adopter.Id, Samples.Application);
         }
 
         await using var context = _database.CreateContext();
         var summary = await Dashboards(context).ForRescuerAsync(rescuer.Id);
-        Assert.Equal(new RescuerSummary(PendingApplications: 2, UnreadMessages: 0, AvailableCats: 1), summary);
+        Assert.Equal(new RescuerSummary(PendingApplications: 2, UnreadMessages: 0, AvailablePets: 2), summary); // Muning and the open dog; the other two are Pending
         Assert.True(summary.NeedsAction);
         Assert.False((await Dashboards(context).ForRescuerAsync(adopter.Id)).NeedsAction);
     }

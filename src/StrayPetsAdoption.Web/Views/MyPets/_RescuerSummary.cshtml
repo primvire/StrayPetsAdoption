@@ -4,7 +4,7 @@
     {
         ("Pending applications", Model.PendingApplications, "#my-pets", Model.PendingApplications > 0),
         ("Unread messages", Model.UnreadMessages, Url.Action("Index", "Messages", new { show = "unread" })!, Model.UnreadMessages > 0),
-        ("Available cats", Model.AvailableCats, "#my-pets", false),
+        ("Available pets", Model.AvailablePets, "#my-pets", false),
     };
 }
 @if (Model.NeedsAction)

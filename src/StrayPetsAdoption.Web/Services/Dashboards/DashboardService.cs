@@ -7,7 +7,7 @@ using StrayPetsAdoption.Web.Services.Pets;
 namespace StrayPetsAdoption.Web.Services.Dashboards;
 
 /// <summary>What a rescuer or shelter should look at next.</summary>
-public record RescuerSummary(int PendingApplications, int UnreadMessages, int AvailableCats)
+public record RescuerSummary(int PendingApplications, int UnreadMessages, int AvailablePets)
 {
     /// <summary>Something is waiting for the rescuer, so the alert banner is shown.</summary>
     public bool NeedsAction => PendingApplications > 0 || UnreadMessages > 0;
@@ -38,7 +38,6 @@ public class DashboardService(ApplicationDbContext db, IChatService chat) : IDas
         await db.Pets
             .AsNoTracking()
             .CountAsync(p => p.RescuerId == rescuerId
-                && p.Species == PetSpecies.Cat
                 && !p.IsArchived
                 && (p.Status == PetStatus.Available || p.Status == PetStatus.NeedsFoster)));
 
