@@ -1,0 +1,72 @@
+@using StrayPetsAdoption.Web.Models.Entities
+@model Pet
+@{
+    ViewData["Title"] = $"Photos of {Model.Name}";
+    var photos = Model.PhotosInGalleryOrder().ToList();
+}
+<h1>Photos of @Model.Name</h1>
+<p class="text-muted">The main photo appears in the gallery and in shared links. A listing keeps at least one photo and can have up to @Pet.MaxPhotos.</p>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-4">
+    @foreach (var photo in photos)
+    {
+        <div class="col">
+            <div class="card h-100">
+                <img src="@photo.PhotoUrl" class="card-img-top object-fit-cover" height="160" alt="@(photo.Caption ?? $"Photo of {Model.Name}")" />
+                <div class="card-body">
+                    @if (photo.IsPrimary)
+                    {
+                        <span class="badge bg-primary mb-2">Main photo</span>
+                    }
+                    <form asp-action="SetPhotoCaption" asp-route-id="@Model.Id" method="post" class="mb-2">
+                        <input type="hidden" name="photoId" value="@photo.Id" />
+                        <label class="form-label small" for="caption-@photo.Id">Caption</label>
+                        <input id="caption-@photo.Id" name="caption" value="@photo.Caption" maxlength="@PetPhoto.MaxCaptionLength" class="form-control form-control-sm mb-1" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Save caption</button>
+                    </form>
+                    <div class="d-flex gap-2">
+                        @if (!photo.IsPrimary)
+                        {
+                            <form asp-action="SetPrimaryPhoto" asp-route-id="@Model.Id" method="post">
+                                <input type="hidden" name="photoId" value="@photo.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Make main photo</button>
+                            </form>
+                        }
+                        @if (photos.Count > 1)
+                        {
+                            <form asp-action="RemovePhoto" asp-route-id="@Model.Id" method="post">
+                                <input type="hidden" name="photoId" value="@photo.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (Model.CanAddPhoto)
+{
+    <h2 class="h5">Add a photo</h2>
+    <form asp-action="AddPhoto" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="col-md-6">
+        <div class="mb-2">
+            <label for="photo" class="form-label">Photo (JPEG, PNG or WebP, up to 5 MB)</label>
+            <input type="file" id="photo" name="photo" required class="form-control" accept="image/jpeg,image/png,image/webp" />
+        </div>
+        <div class="mb-2">
+            <label for="caption" class="form-label">Caption (optional)</label>
+            <input id="caption" name="caption" maxlength="@PetPhoto.MaxCaptionLength" class="form-control" />
+        </div>
+        <button type="submit" class="btn btn-primary">Add photo</button>
+    </form>
+}
+else
+{
+    <p>This listing has the maximum of @Pet.MaxPhotos photos. Delete one to add another.</p>
+}
+<p class="mt-3">
+    <a asp-action="Edit" asp-route-id="@Model.Id">Edit details</a> ·
+    <a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.Id">View listing</a> ·
+    <a asp-action="Index">My pets</a>
+</p>

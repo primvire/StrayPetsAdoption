@@ -14,6 +14,7 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 ## Features by role
 
 ### Everyone
+- See each pet's photos, story, personality, compatibility with kids, cats and dogs, and health checklist
 - Register and confirm the email with a 6-digit code, sent as soon as the form is submitted
 - Log in; an unverified account gets a new code, and an email with no account is offered registration
 - Agree to the Terms of Service and Privacy Policy when registering; the version and time are recorded
@@ -23,12 +24,15 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 - Reset a forgotten password with an emailed code
 
 ### Adopter
-- Apply for a pet with a reason, living situation, other pets and contact number
+- Apply for a pet with a reason, living situation, other pets, contact number and home address, chosen from Region > Province > City/Municipality > Barangay lists and pre-filled next time
+- Get an email when an application is approved
 - Track every application in **My applications**
 - Cancel a pending application, and apply again later if the pet is still open
 
 ### Rescuer
-- Create, edit, and delete or archive own listings with photos
+- Create, edit, and delete or archive own listings, with up to 8 captioned photos and a main photo
+- Describe personality, compatibility, spayed/neutered status, vaccinations, FIV/FeLV and medical notes, and ask for a foster home
+- Get an email with the full application whenever someone applies
 - Review applications, see which applicants are verified, and approve or reject them
 - Apply for an upgrade to Shelter with official documents
 
@@ -47,8 +51,10 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 | Status | Meaning |
 |---|---|
 | Available | No pending applications |
+| Needs foster | No pending applications, and the rescuer is also looking for a foster home |
 | Pending | At least one pending application; others may still apply |
 | Adopted | An application was approved; final |
+| Reunited | Returned to its owner; final |
 
 Withdrawing or rejecting the last pending application returns the pet to Available.
 
@@ -84,7 +90,13 @@ The [QA testing guide](QA_TESTING.md) has the exact commands for each step, trou
 dotnet test
 ```
 
-The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 63 tests cover pet status changes, who may apply, optimistic concurrency, the removed-listing filter, password reset codes, the codes sent on registration and login, the terms agreement, profiles and their links, and photo storage. Row locks are SQL Server only, so concurrent requests are not covered there.
+The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 105 tests cover pet status changes, who may apply, optimistic concurrency, the removed-listing filter, password reset codes, the codes sent on registration and login, the terms agreement, profiles and their links, photo storage, pet photos and profile fields, the address list and application emails. Row locks are SQL Server only, so concurrent requests are not covered there.
+
+## Address data
+
+The adoption form's address lists come from the **Philippine Standard Geographic Code (PSGC)** of the Philippine Statistics Authority: 17 regions, 81 provinces, the 4 NCR districts, 1,634 cities and municipalities, and 42,046 barangays. Isabela City and Cotabato City, which belong to no province, appear at the province level of their region. They are stored in `src/StrayPetsAdoption.Web/Data/Psgc/psgc.json`, about 600 KB, read once at startup.
+
+To update them after a new PSGC release, download the JSON files listed in `tools/psgc/build_psgc.py` from the community API at https://psgc.gitlab.io/api/ and run the script. Postal codes are not part of the PSGC, so applicants type them.
 
 ## Security highlights
 
@@ -97,6 +109,7 @@ The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: e
 - **Request protection:** antiforgery validation on every form submission, HttpOnly cookies, login lockout and open-redirect checks.
 - **Rate limiting:** login, email code and password reset forms accept 20 submissions a minute per address and form.
 - **Profile links** must be `https://` addresses, and social links must point to Facebook, Instagram or TikTok. They open with `rel="nofollow noopener noreferrer ugc"`. Suspended accounts have no public profile.
+- **Emails are HTML-encoded:** every value a member typed is encoded in the HTML part, and subjects are kept on one line. Links use the configured `Site:BaseUrl`, never the request's Host header.
 - **Friendly error pages** for 400, 403, 404, 413, 429 and unexpected errors, without technical details.
 - **Database constraints** back up the rules in code, such as one approved application per pet.
 

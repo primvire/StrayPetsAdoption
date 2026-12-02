@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Applications;
 
 namespace StrayPetsAdoption.Web.ViewModels.Applications;
@@ -25,10 +26,50 @@ public class ApplicationFormViewModel
     [RegularExpression("^[+(]?[0-9][0-9 ()-]{5,28}[0-9]$", ErrorMessage = "Enter a valid contact number.")]
     public string ContactNumber { get; set; } = string.Empty;
 
+    // Names, not codes: the dropdowns send the official spelling, and the plain text boxes shown without
+    // JavaScript accept the same names. The service checks them against the PSGC list.
+    [Required(ErrorMessage = "Choose your region."), StringLength(100)]
+    public string Region { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Choose your province (or NCR district)."), StringLength(100), Display(Name = "Province or NCR district")]
+    public string Province { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Choose your city or municipality."), StringLength(100), Display(Name = "City or municipality")]
+    public string CityOrMunicipality { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Choose your barangay."), StringLength(150)]
+    public string Barangay { get; set; } = string.Empty;
+
+    [Required, StringLength(200), Display(Name = "House number, street, subdivision")]
+    public string StreetAddress { get; set; } = string.Empty;
+
+    [Required, RegularExpression("^[0-9]{4}$", ErrorMessage = "Enter the 4-digit postal code."), Display(Name = "Postal code")]
+    public string PostalCode { get; set; } = string.Empty;
+
+    /// <summary>Fills empty fields from the adopter's last application, or the city from their profile.</summary>
+    public void Prefill(ApplicationPrefill prefill)
+    {
+        if (string.IsNullOrEmpty(ContactNumber))
+        {
+            ContactNumber = prefill.ContactNumber ?? string.Empty;
+        }
+
+        if (prefill.Address is { } address && string.IsNullOrEmpty(Region))
+        {
+            (Region, Province, CityOrMunicipality, Barangay, StreetAddress, PostalCode) =
+                (address.Region, address.Province, address.CityOrMunicipality, address.Barangay, address.StreetAddress, address.PostalCode);
+        }
+        else if (string.IsNullOrEmpty(CityOrMunicipality))
+        {
+            CityOrMunicipality = prefill.City ?? string.Empty;
+        }
+    }
+
     /// <summary>Call only when model validation has passed.</summary>
     public ApplicationDetails ToDetails() => new(
         Reason.Trim(),
         LivingSituation.Trim(),
         string.IsNullOrWhiteSpace(OtherPets) ? null : OtherPets.Trim(),
-        ContactNumber.Trim());
+        ContactNumber.Trim(),
+        new PhilippineAddress(Region.Trim(), Province.Trim(), CityOrMunicipality.Trim(), Barangay.Trim(), StreetAddress.Trim(), PostalCode.Trim()));
 }

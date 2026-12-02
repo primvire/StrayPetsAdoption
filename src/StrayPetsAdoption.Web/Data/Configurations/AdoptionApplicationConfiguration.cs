@@ -16,6 +16,12 @@ public class AdoptionApplicationConfiguration : IEntityTypeConfiguration<Adoptio
         builder.Property(a => a.LivingSituation).HasMaxLength(1000);
         builder.Property(a => a.OtherPets).HasMaxLength(500);
         builder.Property(a => a.ContactNumber).HasMaxLength(30);
+        builder.Property(a => a.Region).HasMaxLength(100);
+        builder.Property(a => a.Province).HasMaxLength(100);
+        builder.Property(a => a.CityOrMunicipality).HasMaxLength(100);
+        builder.Property(a => a.Barangay).HasMaxLength(150);
+        builder.Property(a => a.StreetAddress).HasMaxLength(200);
+        builder.Property(a => a.PostalCode).HasMaxLength(4).IsFixedLength();
         builder.Property(a => a.Status).HasEnumNameConversion();
 
         builder.HasIndex(a => new { a.PetId, a.Status });

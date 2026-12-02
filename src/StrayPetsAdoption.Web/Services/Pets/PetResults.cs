@@ -13,6 +13,18 @@ public record PetSaveResult(int? PetId, string? PhotoError = null, bool IsUnveri
     public static PetSaveResult InvalidPhoto(string error) => new(null, error);
 }
 
+/// <param name="Error">A message for the owner; null on success.</param>
+public record PhotoChangeResult(bool Succeeded, string? Error = null, bool IsNotFound = false, bool IsUnverified = false)
+{
+    public static PhotoChangeResult Success { get; } = new(Succeeded: true);
+
+    public static PhotoChangeResult NotFound { get; } = new(Succeeded: false, IsNotFound: true);
+
+    public static PhotoChangeResult Unverified { get; } = new(Succeeded: false, IsUnverified: true);
+
+    public static PhotoChangeResult Failed(string error) => new(Succeeded: false, error);
+}
+
 public enum PetDeleteResult
 {
     NotFound,

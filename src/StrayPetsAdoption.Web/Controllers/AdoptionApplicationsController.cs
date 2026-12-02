@@ -22,9 +22,14 @@ public class AdoptionApplicationsController(
     public async Task<IActionResult> Create(int petId)
     {
         var result = await applications.CheckAsync(petId, AdopterId);
-        return result == ApplyResult.Success
-            ? await FormAsync(new ApplicationFormViewModel { PetId = petId })
-            : Refuse(result, petId);
+        if (result != ApplyResult.Success)
+        {
+            return Refuse(result, petId);
+        }
+
+        var model = new ApplicationFormViewModel { PetId = petId };
+        model.Prefill(await applications.GetPrefillAsync(AdopterId));
+        return await FormAsync(model);
     }
 
     [HttpPost]
@@ -36,6 +41,13 @@ public class AdoptionApplicationsController(
         }
 
         var result = await applications.ApplyAsync(model.PetId, AdopterId, model.ToDetails());
+        if (result == ApplyResult.InvalidAddress)
+        {
+            ModelState.AddModelError(nameof(model.Barangay),
+                "This region, province, city or municipality and barangay do not belong together. Choose them from the lists, or check the spelling.");
+            return await FormAsync(model);
+        }
+
         if (result != ApplyResult.Success)
         {
             return Refuse(result, model.PetId);
@@ -89,6 +101,7 @@ public class AdoptionApplicationsController(
         {
             ApplyResult.OwnPet => "You cannot apply to adopt your own pet.",
             ApplyResult.PetAdopted => "This pet has already been adopted.",
+            ApplyResult.PetReunited => "This pet went home to its owner and is no longer up for adoption.",
             _ => "You already have a pending application for this pet.",
         };
         return RedirectToAction(nameof(PetsController.Details), "Pets", new { id = petId });

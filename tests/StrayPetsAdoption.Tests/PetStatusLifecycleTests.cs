@@ -55,7 +55,7 @@ public class PetStatusLifecycleTests : IDisposable
         var applicationId = await _database.GetApplicationIdAsync(pet, adopter);
 
         await using var db = _database.CreateContext();
-        Assert.Equal(ApplicationChangeResult.Success, await new ApplicationReviewService(db).RejectAsync(applicationId, rescuer));
+        Assert.Equal(ApplicationChangeResult.Success, await _database.Reviews(db).RejectAsync(applicationId, rescuer));
 
         Assert.Equal(ApplicationStatus.Rejected, await _database.GetApplicationStatusAsync(applicationId));
         Assert.Equal(PetStatus.Available, (await _database.GetPetAsync(pet)).Status);
@@ -73,7 +73,7 @@ public class PetStatusLifecycleTests : IDisposable
 
         await using (var db = _database.CreateContext())
         {
-            Assert.Equal(ApplicationChangeResult.Success, await new ApplicationReviewService(db).ApproveAsync(chosenId, rescuer));
+            Assert.Equal(ApplicationChangeResult.Success, await _database.Reviews(db).ApproveAsync(chosenId, rescuer));
         }
 
         Assert.Equal(PetStatus.Adopted, (await _database.GetPetAsync(pet)).Status);
@@ -94,7 +94,7 @@ public class PetStatusLifecycleTests : IDisposable
         await ApplyAsync(pet, adopter);
 
         await using var db = _database.CreateContext();
-        var result = await new ApplicationReviewService(db).ApproveAsync(await _database.GetApplicationIdAsync(pet, adopter), stranger);
+        var result = await _database.Reviews(db).ApproveAsync(await _database.GetApplicationIdAsync(pet, adopter), stranger);
 
         Assert.Equal(ApplicationChangeResult.NotFound, result);
         Assert.Equal(PetStatus.Pending, (await _database.GetPetAsync(pet)).Status);
@@ -117,13 +117,13 @@ public class PetStatusLifecycleTests : IDisposable
     private async Task<ApplyResult> ApplyAsync(int petId, string adopterId)
     {
         await using var db = _database.CreateContext();
-        return await new AdopterApplicationService(db).ApplyAsync(petId, adopterId, Samples.Application);
+        return await _database.Applications(db).ApplyAsync(petId, adopterId, Samples.Application);
     }
 
     private async Task<ApplicationChangeResult> WithdrawAsync(int applicationId, string adopterId)
     {
         await using var db = _database.CreateContext();
-        return await new AdopterApplicationService(db).WithdrawAsync(applicationId, adopterId);
+        return await _database.Applications(db).WithdrawAsync(applicationId, adopterId);
     }
 
     public void Dispose() => _database.Dispose();

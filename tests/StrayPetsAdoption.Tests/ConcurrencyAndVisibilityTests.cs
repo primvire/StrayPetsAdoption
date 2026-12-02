@@ -41,13 +41,13 @@ public class ConcurrencyAndVisibilityTests : IDisposable
         // Someone else changes the listing after the form was opened.
         await using (var db = _database.CreateContext())
         {
-            var result = await Owner(db).UpdateAsync(pet.Id, rescuer.Id, TestDatabase.DetailsOf(pet, "Other change"), null, formVersion);
+            var result = await Owner(db).UpdateAsync(pet.Id, rescuer.Id, TestDatabase.DetailsOf(pet, "Other change"), formVersion);
             Assert.Equal(pet.Id, result.PetId);
         }
 
         await using (var db = _database.CreateContext())
         {
-            var stale = await Owner(db).UpdateAsync(pet.Id, rescuer.Id, TestDatabase.DetailsOf(pet, "Stale"), null, formVersion);
+            var stale = await Owner(db).UpdateAsync(pet.Id, rescuer.Id, TestDatabase.DetailsOf(pet, "Stale"), formVersion);
             Assert.True(stale.IsConflict);
         }
 
@@ -56,7 +56,7 @@ public class ConcurrencyAndVisibilityTests : IDisposable
         var current = (await _database.GetPetAsync(pet.Id)).RowVersion;
         await using (var db = _database.CreateContext())
         {
-            var result = await Owner(db).UpdateAsync(pet.Id, rescuer.Id, TestDatabase.DetailsOf(pet, "Current"), null, current);
+            var result = await Owner(db).UpdateAsync(pet.Id, rescuer.Id, TestDatabase.DetailsOf(pet, "Current"), current);
             Assert.False(result.IsConflict);
         }
 
@@ -73,12 +73,12 @@ public class ConcurrencyAndVisibilityTests : IDisposable
 
         await using (var db = _database.CreateContext())
         {
-            await new AdopterApplicationService(db).ApplyAsync(pet.Id, adopter.Id, Samples.Application);
+            await _database.Applications(db).ApplyAsync(pet.Id, adopter.Id, Samples.Application);
         }
 
         await using (var db = _database.CreateContext())
         {
-            var result = await Owner(db).UpdateAsync(pet.Id, rescuer.Id, TestDatabase.DetailsOf(pet, "Stale"), null, formVersion);
+            var result = await Owner(db).UpdateAsync(pet.Id, rescuer.Id, TestDatabase.DetailsOf(pet, "Stale"), formVersion);
             Assert.True(result.IsConflict);
         }
 
@@ -99,7 +99,7 @@ public class ConcurrencyAndVisibilityTests : IDisposable
 
         await using (var db = _database.CreateContext())
         {
-            var edit = new ListingEdit(TestDatabase.DetailsOf(pet, "Admin"), ModerationNote: null, RemovePhoto: false, formVersion);
+            var edit = new ListingEdit(TestDatabase.DetailsOf(pet, "Admin"), ModerationNote: null, RemovePhotoIds: [], formVersion);
             var result = await new ListingModerationService(db, new NoPhotoStorage()).EditAsync(pet.Id, admin.Id, edit, "Typo");
             Assert.Equal(ModerationResult.Conflict, result);
         }
@@ -116,7 +116,7 @@ public class ConcurrencyAndVisibilityTests : IDisposable
         var admin = _database.Admin;
         await using (var db = _database.CreateContext())
         {
-            await new AdopterApplicationService(db).ApplyAsync(pet.Id, adopter.Id, Samples.Application);
+            await _database.Applications(db).ApplyAsync(pet.Id, adopter.Id, Samples.Application);
         }
 
         await using (var db = _database.CreateContext())
@@ -133,16 +133,16 @@ public class ConcurrencyAndVisibilityTests : IDisposable
         Assert.Null(await catalog.FindAsync(pet.Id, viewerId: null));
         Assert.Null(await catalog.FindAsync(pet.Id, viewerId: adopter.Id));
         Assert.False(await context.Pets.AnyAsync(p => p.Id == pet.Id));
-        Assert.Equal(ApplyResult.PetNotFound, await new AdopterApplicationService(context).CheckAsync(pet.Id, adopter.Id));
+        Assert.Equal(ApplyResult.PetNotFound, await _database.Applications(context).CheckAsync(pet.Id, adopter.Id));
 
         // Owner: still listed, viewable, editable and reviewable.
         Assert.NotNull(await catalog.FindAsync(pet.Id, viewerId: rescuer.Id));
         Assert.Contains(await Owner(context).ListAsync(rescuer.Id), p => p.Id == pet.Id && p.IsRemovedByAdmin);
         Assert.NotNull(await Owner(context).FindEditableAsync(pet.Id, rescuer.Id));
-        Assert.NotNull(await new ApplicationReviewService(context).FindPetWithApplicationsAsync(pet.Id, rescuer.Id));
+        Assert.NotNull(await _database.Reviews(context).FindPetWithApplicationsAsync(pet.Id, rescuer.Id));
 
         // Adopter: the application stays in their history.
-        var history = await new AdopterApplicationService(context).ListAsync(adopter.Id);
+        var history = await _database.Applications(context).ListAsync(adopter.Id);
         Assert.Contains(history, a => a.PetId == pet.Id && a.Pet!.Name == pet.Name);
 
         // Admin: listed and found.
@@ -160,7 +160,7 @@ public class ConcurrencyAndVisibilityTests : IDisposable
         var second = await _database.AddUserAsync(UserRole.Adopter);
         await using (var db = _database.CreateContext())
         {
-            var applications = new AdopterApplicationService(db);
+            var applications = _database.Applications(db);
             await applications.ApplyAsync(pet.Id, first.Id, Samples.Application);
             await applications.ApplyAsync(pet.Id, second.Id, Samples.Application);
         }
@@ -172,7 +172,7 @@ public class ConcurrencyAndVisibilityTests : IDisposable
 
         await using (var db = _database.CreateContext())
         {
-            var reviews = new ApplicationReviewService(db);
+            var reviews = _database.Reviews(db);
             Assert.Equal(ApplicationChangeResult.PetUnavailable,
                 await reviews.ApproveAsync(await _database.GetApplicationIdAsync(pet.Id, first.Id), rescuer.Id));
             Assert.Equal(ApplicationChangeResult.Success,

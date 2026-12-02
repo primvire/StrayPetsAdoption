@@ -18,7 +18,7 @@ public class ListingModerationService(ApplicationDbContext db, IPhotoStorage pho
         {
             var text = search.Trim();
             query = query.Where(p => p.Name.Contains(text)
-                || p.Description.Contains(text)
+                || p.Story.Contains(text)
                 || p.Rescuer!.Email!.Contains(text));
         }
 
@@ -31,27 +31,23 @@ public class ListingModerationService(ApplicationDbContext db, IPhotoStorage pho
     }
 
     public Task<Pet?> FindAsync(int petId) =>
-        db.Pets.IncludingRemovedPets().AsNoTracking().Include(p => p.Rescuer).SingleOrDefaultAsync(p => p.Id == petId);
+        db.Pets.IncludingRemovedPets().AsNoTracking().Include(p => p.Rescuer).Include(p => p.Photos).SingleOrDefaultAsync(p => p.Id == petId);
 
     public async Task<ModerationResult> EditAsync(int petId, string adminId, ListingEdit edit, string reason)
     {
-        string? removedPhoto = null;
+        var removedPhotos = new List<string?>();
         var result = await ChangeAsync(petId, adminId, reason, ModerationAction.ListingEdited, edit.RowVersion, pet =>
         {
             edit.Details.ApplyTo(pet);
             pet.SetModerationNote(edit.ModerationNote);
-            if (edit.RemovePhoto)
-            {
-                removedPhoto = pet.PhotoUrl;
-                pet.PhotoUrl = null;
-            }
-
+            removedPhotos.AddRange(edit.RemovePhotoIds.Distinct().Select(pet.RemovePhoto).Where(url => url is not null));
             return true;
         });
 
+        // Files go only once the change is saved.
         if (result == ModerationResult.Success)
         {
-            photos.Delete(removedPhoto);
+            removedPhotos.ForEach(photos.Delete);
         }
 
         return result;
@@ -73,6 +69,8 @@ public class ListingModerationService(ApplicationDbContext db, IPhotoStorage pho
         {
             return ModerationResult.NotFound;
         }
+
+        await db.Entry(pet).Collection(p => p.Photos).LoadAsync();
 
         if (!change(pet))
         {

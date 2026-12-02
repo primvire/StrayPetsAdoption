@@ -1,0 +1,112 @@
+using System.Net;
+using System.Text;
+using StrayPetsAdoption.Web.Models.Entities;
+using StrayPetsAdoption.Web.Services.Email;
+
+namespace StrayPetsAdoption.Web.Services.Notifications;
+
+/// <summary>
+/// Builds the adoption emails. Every value a member typed is HTML-encoded in the HTML version and kept on one line
+/// in the subject, so a name or answer cannot add markup, links or headers.
+/// </summary>
+public class AdoptionEmailComposer(string baseUrl)
+{
+    private readonly string _baseUrl = baseUrl.TrimEnd('/');
+
+    /// <summary>To the rescuer or shelter: a new application for one of their pets.</summary>
+    public EmailMessage NewApplication(AdoptionApplication application, Pet pet, ApplicationUser rescuer, ApplicationUser adopter)
+    {
+        var reviewUrl = $"{_baseUrl}/ApplicationReviews?petId={pet.Id}";
+        var address = FullAddress(application);
+        (string Label, string? Value)[] answers =
+        [
+            ("Applicant", adopter.FullName),
+            ("Email", adopter.Email),
+            ("Contact number", application.ContactNumber),
+            ("Address", address),
+            ("Living situation", application.LivingSituation),
+            ("Other pets", application.OtherPets ?? "None"),
+            ("Why they want to adopt", application.Reason),
+        ];
+
+        var text = new StringBuilder()
+            .AppendLine($"Hello {rescuer.DisplayName},")
+            .AppendLine()
+            .AppendLine($"{adopter.FullName} applied to adopt {pet.Name} (listing #{pet.Id}).")
+            .AppendLine();
+        foreach (var (label, value) in answers)
+        {
+            text.AppendLine($"{label}: {value}");
+        }
+
+        text.AppendLine().AppendLine($"Review the application: {reviewUrl}");
+
+        var html = new StringBuilder()
+            .Append($"<p>Hello {Encode(rescuer.DisplayName)},</p>")
+            .Append($"<p><strong>{Encode(adopter.FullName)}</strong> applied to adopt <strong>{Encode(pet.Name)}</strong> (listing #{pet.Id}).</p>")
+            .Append("<table cellpadding=\"6\" style=\"border-collapse: collapse\">");
+        foreach (var (label, value) in answers)
+        {
+            html.Append($"<tr><th align=\"left\" valign=\"top\">{Encode(label)}</th><td style=\"white-space: pre-line\">{Encode(value)}</td></tr>");
+        }
+
+        html.Append("</table>")
+            .Append($"<p><a href=\"{Encode(reviewUrl)}\">Review the application</a></p>");
+
+        return new EmailMessage(rescuer.Email!, OneLine($"New adoption application for {pet.Name}"), text.ToString(), html.ToString());
+    }
+
+    /// <summary>To the adopter: their application was approved.</summary>
+    /// <param name="followUpUrl">Where the adopter continues with the rescuer.</param>
+    public EmailMessage Approved(Pet pet, ApplicationUser rescuer, ApplicationUser adopter, string followUpUrl)
+    {
+        var url = $"{_baseUrl}{followUpUrl}";
+        string[] steps =
+        [
+            $"{rescuer.DisplayName} will contact you to arrange the handover. Keep your phone nearby.",
+            "Prepare food, water, a litter box or sleeping area, and a quiet room for the first days.",
+            "Ask about vaccinations, deworming and any medicines your new pet needs.",
+            "Bring a carrier or leash when you pick them up.",
+        ];
+
+        var text = new StringBuilder()
+            .AppendLine($"Congratulations, {adopter.FullName}!")
+            .AppendLine()
+            .AppendLine($"{rescuer.DisplayName} approved your application to adopt {pet.Name}.")
+            .AppendLine()
+            .AppendLine("Next steps:");
+        foreach (var step in steps)
+        {
+            text.AppendLine($"- {step}");
+        }
+
+        text.AppendLine().AppendLine($"Open your adoption: {url}");
+
+        var html = new StringBuilder()
+            .Append($"<p>Congratulations, {Encode(adopter.FullName)}!</p>")
+            .Append($"<p><strong>{Encode(rescuer.DisplayName)}</strong> approved your application to adopt <strong>{Encode(pet.Name)}</strong>.</p>")
+            .Append("<p>Next steps:</p><ul>");
+        foreach (var step in steps)
+        {
+            html.Append($"<li>{Encode(step)}</li>");
+        }
+
+        html.Append("</ul>").Append($"<p><a href=\"{Encode(url)}\">Open your adoption</a></p>");
+
+        return new EmailMessage(adopter.Email!, OneLine($"Your application to adopt {pet.Name} was approved"), text.ToString(), html.ToString());
+    }
+
+    public static string FullAddress(AdoptionApplication application) => string.Join(", ", new[]
+    {
+        application.StreetAddress,
+        application.Barangay is null ? null : $"Barangay {application.Barangay}",
+        application.CityOrMunicipality,
+        application.Province,
+        application.Region,
+        application.PostalCode,
+    }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    private static string Encode(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
+
+    private static string OneLine(string value) => string.Join(' ', value.Split(['\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries));
+}

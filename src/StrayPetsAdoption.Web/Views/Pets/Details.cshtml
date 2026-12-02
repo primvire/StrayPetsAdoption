@@ -1,21 +1,73 @@
+@using StrayPetsAdoption.Web.Models.Enums
 @using StrayPetsAdoption.Web.ViewModels.Pets
 @model PetDetailsViewModel
 @{
     var pet = Model.Pet;
     ViewData["Title"] = pet.Name;
+    var photos = pet.PhotosInGalleryOrder().ToList();
+    var traits = PetDisplay.TraitNames(pet.PersonalityTraits).ToList();
+    var compatibility = new[]
+    {
+        (Label: "Kids", Value: pet.GoodWithKids),
+        (Label: "Cats", Value: pet.GoodWithCats),
+        (Label: "Dogs", Value: pet.GoodWithDogs),
+    };
 }
-<div class="row">
-    <div class="col-md-5">
-        @if (pet.PhotoUrl is not null)
+<div class="row g-4">
+    <div class="col-md-6">
+        @if (photos.Count > 1)
         {
-            <img src="@pet.PhotoUrl" class="img-fluid rounded" alt="Photo of @pet.Name" />
+            <div id="petPhotos" class="carousel slide" aria-label="Photos of @pet.Name">
+                <div class="carousel-inner rounded">
+                    @for (var i = 0; i < photos.Count; i++)
+                    {
+                        <div class="carousel-item @(i == 0 ? "active" : "")">
+                            <img src="@photos[i].PhotoUrl" class="d-block w-100 object-fit-cover" style="max-height: 420px" alt="@(photos[i].Caption ?? $"Photo {i + 1} of {pet.Name}")" />
+                            @if (photos[i].Caption is not null)
+                            {
+                                <div class="carousel-caption d-block bg-dark bg-opacity-50 rounded p-1"><p class="mb-0">@photos[i].Caption</p></div>
+                            }
+                        </div>
+                    }
+                </div>
+                <button class="carousel-control-prev" type="button" data-bs-target="#petPhotos" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon" aria-hidden="true"></span><span class="visually-hidden">Previous photo</span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#petPhotos" data-bs-slide="next">
+                    <span class="carousel-control-next-icon" aria-hidden="true"></span><span class="visually-hidden">Next photo</span>
+                </button>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                @for (var i = 0; i < photos.Count; i++)
+                {
+                    <button type="button" class="p-0 border-0 bg-transparent" data-bs-target="#petPhotos" data-bs-slide-to="@i" aria-label="Show photo @(i + 1)">
+                        <img src="@photos[i].PhotoUrl" width="72" height="54" class="rounded object-fit-cover" alt="" loading="lazy" />
+                    </button>
+                }
+            </div>
+        }
+        else if (photos.Count == 1)
+        {
+            <img src="@photos[0].PhotoUrl" class="img-fluid rounded" alt="@(photos[0].Caption ?? $"Photo of {pet.Name}")" />
+            @if (photos[0].Caption is not null)
+            {
+                <p class="text-muted small mt-1">@photos[0].Caption</p>
+            }
         }
     </div>
-    <div class="col-md-7">
-        <h1>@pet.Name <span class="badge fs-6 @PetDisplay.BadgeClass(pet.Status)">@pet.Status</span></h1>
+    <div class="col-md-6">
+        <h1>@pet.Name <span class="badge fs-6 @PetDisplay.BadgeClass(pet.Status)">@PetDisplay.Name(pet.Status)</span></h1>
         @if (pet.IsRemovedByAdmin || pet.IsArchived)
         {
             <p class="alert alert-warning">Only you can see this listing.</p>
+        }
+        @if (pet.Status == PetStatus.NeedsFoster)
+        {
+            <p class="alert alert-info">This pet is looking for a foster home, and can also be adopted.</p>
+        }
+        @if (pet.Status == PetStatus.Reunited)
+        {
+            <p class="alert alert-primary">This pet went home to its owner.</p>
         }
         <dl class="row">
             <dt class="col-sm-4">Species</dt><dd class="col-sm-8">@pet.Species</dd>
@@ -23,12 +75,50 @@
             <dt class="col-sm-4">Age</dt><dd class="col-sm-8">@PetDisplay.Age(pet.AgeMonths)</dd>
             <dt class="col-sm-4">Sex</dt><dd class="col-sm-8">@pet.Sex</dd>
             <dt class="col-sm-4">Size</dt><dd class="col-sm-8">@pet.Size</dd>
-            <dt class="col-sm-4">Health</dt><dd class="col-sm-8">@pet.HealthStatus</dd>
             <dt class="col-sm-4">Location</dt><dd class="col-sm-8">@pet.Location</dd>
             <dt class="col-sm-4">Listed by</dt><dd class="col-sm-8"><a asp-controller="Profile" asp-action="Details" asp-route-id="@pet.RescuerId">@pet.Rescuer?.DisplayName</a> <partial name="_VerifiedBadge" model="@(pet.Rescuer?.VerifiedBadge ?? string.Empty)" /></dd>
         </dl>
+
+        @if (traits.Count > 0)
+        {
+            <h2 class="h5">Personality</h2>
+            <p>
+                @foreach (var trait in traits)
+                {
+                    <span class="badge rounded-pill text-bg-light border me-1">@trait</span>
+                }
+            </p>
+        }
+
+        <h2 class="h5">Gets along with</h2>
+        <ul class="list-inline">
+            @foreach (var (label, value) in compatibility)
+            {
+                <li class="list-inline-item">
+                    <span class="badge @(value == Compatibility.Yes ? "bg-success" : value == Compatibility.No ? "bg-danger" : "bg-secondary")">
+                        @label: @(value == Compatibility.Yes ? "Yes" : value == Compatibility.No ? "No" : "Not known")
+                    </span>
+                </li>
+            }
+        </ul>
+
+        <h2 class="h5">Health</h2>
+        <ul class="list-unstyled">
+            <li>@(pet.IsSpayedNeutered ? "✔" : "✘") Spayed or neutered</li>
+            <li>@(pet.VaccinationStatus == VaccinationStatus.UpToDate ? "✔" : "•") Vaccinations: @PetDisplay.Name(pet.VaccinationStatus)</li>
+            @if (pet.Species == PetSpecies.Cat)
+            {
+                <li>@(pet.FivFelvStatus == FivFelvStatus.Negative ? "✔" : "•") FIV/FeLV: @PetDisplay.Name(pet.FivFelvStatus)</li>
+            }
+            <li>• @pet.HealthStatus</li>
+        </ul>
+        @if (pet.MedicalNotes is not null)
+        {
+            <p class="small" style="white-space: pre-line">@pet.MedicalNotes</p>
+        }
+
         <h2 class="h5">Story</h2>
-        <p style="white-space: pre-line">@pet.Description</p>
+        <p style="white-space: pre-line">@pet.Story</p>
         @if (Model.CanApply)
         {
             <a asp-controller="AdoptionApplications" asp-action="Create" asp-route-petId="@pet.Id" class="btn btn-primary">Apply to Adopt</a>
@@ -36,6 +126,7 @@
         @if (Model.IsOwner && !pet.IsArchived)
         {
             <a asp-controller="MyPets" asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-outline-primary">Edit</a>
+            <a asp-controller="MyPets" asp-action="Photos" asp-route-id="@pet.Id" class="btn btn-outline-primary">Photos</a>
         }
     </div>
 </div>

@@ -2,15 +2,17 @@ using Microsoft.EntityFrameworkCore;
 using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.Notifications;
 
 namespace StrayPetsAdoption.Web.Services.Applications;
 
-public class ApplicationReviewService(ApplicationDbContext db) : IApplicationReviewService
+public class ApplicationReviewService(ApplicationDbContext db, IAdoptionNotifier notifier) : IApplicationReviewService
 {
     // Owners still review applications for a listing an administrator removed.
     public Task<Pet?> FindPetWithApplicationsAsync(int petId, string rescuerId) => db.Pets
         .IncludingRemovedPets()
         .AsNoTracking()
+        .Include(p => p.Photos)
         .Include(p => p.Applications.OrderByDescending(a => a.CreatedAt))
         .ThenInclude(a => a.Adopter)
         .SingleOrDefaultAsync(p => p.Id == petId && p.RescuerId == rescuerId);
@@ -25,7 +27,7 @@ public class ApplicationReviewService(ApplicationDbContext db) : IApplicationRev
             return ApplicationChangeResult.NotFound;
         }
 
-        if (pet.IsRemovedByAdmin || pet.IsArchived)
+        if (pet.IsRemovedByAdmin || pet.IsArchived || pet.Status == PetStatus.Reunited)
         {
             return ApplicationChangeResult.PetUnavailable;
         }
@@ -61,6 +63,9 @@ public class ApplicationReviewService(ApplicationDbContext db) : IApplicationRev
         }
 
         await transaction.CommitAsync();
+
+        // After the commit: the adoption stands even if the email cannot be sent.
+        await notifier.ApprovedAsync(applicationId);
         return ApplicationChangeResult.Success;
     }
 

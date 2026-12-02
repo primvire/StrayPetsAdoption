@@ -28,7 +28,7 @@ public class ApplicationEligibilityTests : IDisposable
         await ApplyAsync(pet, adopter);
         await using (var db = _database.CreateContext())
         {
-            await new AdopterApplicationService(db).WithdrawAsync(await _database.GetApplicationIdAsync(pet, adopter), adopter);
+            await _database.Applications(db).WithdrawAsync(await _database.GetApplicationIdAsync(pet, adopter), adopter);
         }
 
         Assert.Equal(ApplyResult.Success, await ApplyAsync(pet, adopter));
@@ -43,7 +43,7 @@ public class ApplicationEligibilityTests : IDisposable
         await ApplyAsync(pet, adopter);
         await using (var db = _database.CreateContext())
         {
-            await new ApplicationReviewService(db).RejectAsync(await _database.GetApplicationIdAsync(pet, adopter), rescuer);
+            await _database.Reviews(db).RejectAsync(await _database.GetApplicationIdAsync(pet, adopter), rescuer);
         }
 
         Assert.Equal(ApplyResult.Success, await ApplyAsync(pet, adopter));
@@ -107,7 +107,7 @@ public class ApplicationEligibilityTests : IDisposable
     private async Task<ApplyResult> ApplyAsync(int petId, string adopterId)
     {
         await using var db = _database.CreateContext();
-        return await new AdopterApplicationService(db).ApplyAsync(petId, adopterId, Samples.Application);
+        return await _database.Applications(db).ApplyAsync(petId, adopterId, Samples.Application);
     }
 
     private async Task<int> CountApplicationsAsync(int petId, string adopterId)

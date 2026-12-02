@@ -25,14 +25,39 @@ public class PetFormViewModel
     [Required]
     public PetSize? Size { get; set; }
 
-    [Required, StringLength(250), Display(Name = "Health status")]
+    [Required, StringLength(250), Display(Name = "Health summary")]
     public string HealthStatus { get; set; } = string.Empty;
 
-    [Required, StringLength(4000), Display(Name = "Story and details")]
-    public string Description { get; set; } = string.Empty;
+    [Required, StringLength(4000), Display(Name = "Story")]
+    public string Story { get; set; } = string.Empty;
 
     [Required, StringLength(200)]
     public string Location { get; set; } = string.Empty;
+
+    /// <summary>Ticked personality traits; combined into one flags value.</summary>
+    [Display(Name = "Personality")]
+    public List<PersonalityTraits> Traits { get; set; } = [];
+
+    [Display(Name = "Good with kids")]
+    public Compatibility GoodWithKids { get; set; }
+
+    [Display(Name = "Good with cats")]
+    public Compatibility GoodWithCats { get; set; }
+
+    [Display(Name = "Good with dogs")]
+    public Compatibility GoodWithDogs { get; set; }
+
+    [Display(Name = "Spayed or neutered")]
+    public bool IsSpayedNeutered { get; set; }
+
+    [Display(Name = "Vaccinations")]
+    public VaccinationStatus VaccinationStatus { get; set; }
+
+    [Display(Name = "FIV/FeLV test (cats)")]
+    public FivFelvStatus FivFelvStatus { get; set; }
+
+    [StringLength(1000), Display(Name = "Medical notes")]
+    public string? MedicalNotes { get; set; }
 
     /// <summary>The listing's version when the form was opened, in Base64; empty for a new listing.</summary>
     public string? RowVersion { get; set; }
@@ -46,8 +71,16 @@ public class PetFormViewModel
         Sex = pet.Sex;
         Size = pet.Size;
         HealthStatus = pet.HealthStatus;
-        Description = pet.Description;
+        Story = pet.Story;
         Location = pet.Location;
+        Traits = Enum.GetValues<PersonalityTraits>().Where(t => t != PersonalityTraits.None && pet.PersonalityTraits.HasFlag(t)).ToList();
+        GoodWithKids = pet.GoodWithKids;
+        GoodWithCats = pet.GoodWithCats;
+        GoodWithDogs = pet.GoodWithDogs;
+        IsSpayedNeutered = pet.IsSpayedNeutered;
+        VaccinationStatus = pet.VaccinationStatus;
+        FivFelvStatus = pet.FivFelvStatus;
+        MedicalNotes = pet.MedicalNotes;
         RowVersion = Convert.ToBase64String(pet.RowVersion);
     }
 
@@ -64,7 +97,7 @@ public class PetFormViewModel
         }
     }
 
-    /// <summary>Call only when model validation has passed.</summary>
+    /// <summary>Call only when model validation has passed. Unknown trait values are ignored.</summary>
     public PetDetails ToDetails() => new(
         Name.Trim(),
         Species!.Value,
@@ -73,6 +106,19 @@ public class PetFormViewModel
         Sex!.Value,
         Size!.Value,
         HealthStatus.Trim(),
-        Description.Trim(),
-        Location.Trim());
+        Story.Trim(),
+        Location.Trim())
+    {
+        PersonalityTraits = Traits.Where(Enum.IsDefined).Aggregate(PersonalityTraits.None, (all, trait) => all | trait),
+        GoodWithKids = Defined(GoodWithKids),
+        GoodWithCats = Defined(GoodWithCats),
+        GoodWithDogs = Defined(GoodWithDogs),
+        IsSpayedNeutered = IsSpayedNeutered,
+        VaccinationStatus = Defined(VaccinationStatus),
+        FivFelvStatus = Defined(FivFelvStatus),
+        MedicalNotes = string.IsNullOrWhiteSpace(MedicalNotes) ? null : MedicalNotes.Trim(),
+    };
+
+    private static T Defined<T>(T value)
+        where T : struct, Enum => Enum.IsDefined(value) ? value : default;
 }
