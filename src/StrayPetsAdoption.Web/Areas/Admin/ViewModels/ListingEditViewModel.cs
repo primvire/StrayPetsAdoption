@@ -11,8 +11,8 @@ public class ListingEditViewModel : PetFormViewModel
     [StringLength(1000), Display(Name = "Moderation note (the owner sees it only while the listing is removed)")]
     public string? ModerationNote { get; set; }
 
-    [Display(Name = "Delete the photo")]
-    public bool RemovePhoto { get; set; }
+    /// <summary>Ticked "Delete" boxes in the photo list.</summary>
+    public List<int> RemovePhotoIds { get; set; } = [];
 
     [Required(ErrorMessage = "Enter a reason."), StringLength(500), Display(Name = "Reason (audit log)")]
     public string Reason { get; set; } = string.Empty;
@@ -26,5 +26,5 @@ public class ListingEditViewModel : PetFormViewModel
     public IReadOnlyList<ModerationLog> History { get; set; } = [];
 
     public ListingEdit ToEdit() => new(
-        ToDetails(), string.IsNullOrWhiteSpace(ModerationNote) ? null : ModerationNote.Trim(), RemovePhoto, GetRowVersion());
+        ToDetails(), string.IsNullOrWhiteSpace(ModerationNote) ? null : ModerationNote.Trim(), RemovePhotoIds, GetRowVersion());
 }

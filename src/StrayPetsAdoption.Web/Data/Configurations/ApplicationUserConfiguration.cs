@@ -19,6 +19,7 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
         builder.Property(u => u.FullName).HasMaxLength(150);
         builder.Property(u => u.Role).HasEnumNameConversion();
         builder.Property(u => u.SuspensionReason).HasMaxLength(500);
+        builder.Property(u => u.TermsVersion).HasMaxLength(20);
 
         builder.Property(u => u.IdVerificationStatus).HasEnumNameConversion();
         builder.Property(u => u.ValidIdFileName).HasMaxLength(100);

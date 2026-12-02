@@ -19,8 +19,22 @@ public class MyPetsController(IPetManagementService pets) : Controller
     public async Task<IActionResult> Index() => View(await pets.ListAsync(RescuerId));
 
     [HttpGet]
-    public async Task<IActionResult> Create() =>
-        await pets.CanPublishAsync(RescuerId) ? View(new OwnerPetFormViewModel()) : RedirectToVerification();
+    public async Task<IActionResult> Create()
+    {
+        if (!await pets.CanPublishAsync(RescuerId))
+        {
+            return RedirectToVerification();
+        }
+
+        // Starts with the location saved on the rescuer's profile.
+        var (region, province, city) = await pets.GetDefaultLocationAsync(RescuerId);
+        return View(new OwnerPetFormViewModel
+        {
+            Region = region ?? string.Empty,
+            Province = province ?? string.Empty,
+            CityOrMunicipality = city ?? string.Empty,
+        });
+    }
 
     [HttpPost, RequestSizeLimit(MaxRequestBytes)]
     public async Task<IActionResult> Create(OwnerPetFormViewModel model)
@@ -35,10 +49,16 @@ public class MyPetsController(IPetManagementService pets) : Controller
             return View(model);
         }
 
-        var result = await pets.CreateAsync(RescuerId, model.ToDetails(), model.Photo!);
+        var result = await pets.CreateAsync(RescuerId, model.ToDetails(), model.Photo!, model.FosterNeeded);
         if (result.IsUnverified)
         {
             return RedirectToVerification();
+        }
+
+        if (result.IsInvalidLocation)
+        {
+            ModelState.AddModelError(nameof(model.CityOrMunicipality), Services.Pets.PetLocation.Required);
+            return View(model);
         }
 
         if (result.PhotoError is not null)
@@ -64,12 +84,12 @@ public class MyPetsController(IPetManagementService pets) : Controller
             return RedirectToVerification();
         }
 
-        var model = new OwnerPetFormViewModel();
+        var model = new OwnerPetFormViewModel { FosterNeeded = pet.IsFosterNeeded };
         model.CopyFrom(pet);
         return View(model);
     }
 
-    [HttpPost, RequestSizeLimit(MaxRequestBytes)]
+    [HttpPost]
     public async Task<IActionResult> Edit(int id, OwnerPetFormViewModel model)
     {
         if (await pets.FindEditableAsync(id, RescuerId) is null)
@@ -82,15 +102,15 @@ public class MyPetsController(IPetManagementService pets) : Controller
             return View(model);
         }
 
-        var result = await pets.UpdateAsync(id, RescuerId, model.ToDetails(), model.Photo, model.GetRowVersion());
+        var result = await pets.UpdateAsync(id, RescuerId, model.ToDetails(), model.GetRowVersion(), model.FosterNeeded);
         if (result.IsUnverified)
         {
             return RedirectToVerification();
         }
 
-        if (result.PhotoError is not null)
+        if (result.IsInvalidLocation)
         {
-            ModelState.AddModelError(nameof(model.Photo), result.PhotoError);
+            ModelState.AddModelError(nameof(model.CityOrMunicipality), Services.Pets.PetLocation.Required);
             return View(model);
         }
 
@@ -104,6 +124,32 @@ public class MyPetsController(IPetManagementService pets) : Controller
 
         return result.PetId is null ? NotFound() : RedirectWithMessage("Listing updated.");
     }
+
+    [HttpGet]
+    public async Task<IActionResult> Photos(int id)
+    {
+        var pet = await pets.FindEditableAsync(id, RescuerId);
+        return pet is null ? NotFound() : View(pet);
+    }
+
+    [HttpPost, RequestSizeLimit(MaxRequestBytes)]
+    public async Task<IActionResult> AddPhoto(int id, IFormFile? photo, string? caption) => FinishPhoto(
+        photo is null
+            ? PhotoChangeResult.Failed("Choose a photo.")
+            : await pets.AddPhotoAsync(id, RescuerId, photo, caption),
+        id, "Photo added.");
+
+    [HttpPost]
+    public async Task<IActionResult> RemovePhoto(int id, int photoId) =>
+        FinishPhoto(await pets.RemovePhotoAsync(id, RescuerId, photoId), id, "Photo deleted.");
+
+    [HttpPost]
+    public async Task<IActionResult> SetPrimaryPhoto(int id, int photoId) =>
+        FinishPhoto(await pets.SetPrimaryPhotoAsync(id, RescuerId, photoId), id, "Main photo changed.");
+
+    [HttpPost]
+    public async Task<IActionResult> SetPhotoCaption(int id, int photoId, string? caption) =>
+        FinishPhoto(await pets.SetPhotoCaptionAsync(id, RescuerId, photoId, caption), id, "Caption saved.");
 
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
@@ -121,6 +167,22 @@ public class MyPetsController(IPetManagementService pets) : Controller
             "This pet has pending applications. Resolve them before deleting the listing."),
         _ => NotFound(),
     };
+
+    private IActionResult FinishPhoto(PhotoChangeResult result, int petId, string successMessage)
+    {
+        if (result.IsNotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.IsUnverified)
+        {
+            return RedirectToVerification();
+        }
+
+        TempData[TempDataKeys.StatusMessage] = result.Error ?? successMessage;
+        return RedirectToAction(nameof(Photos), new { id = petId });
+    }
 
     private RedirectToActionResult RedirectToVerification()
     {

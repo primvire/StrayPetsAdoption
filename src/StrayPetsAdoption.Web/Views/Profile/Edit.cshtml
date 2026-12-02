@@ -1,0 +1,110 @@
+@model StrayPetsAdoption.Web.ViewModels.Profile.ProfileEditViewModel
+@{
+    ViewData["Title"] = "Edit public profile";
+}
+<h1>Edit public profile</h1>
+<p class="text-muted">Everyone can see this page. Your email address and documents are never shown.</p>
+<form asp-action="Edit" method="post" enctype="multipart/form-data" class="col-md-7">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+    <div class="mb-3">
+        @if (Model.CurrentAvatarUrl is not null)
+        {
+            <img src="@Model.CurrentAvatarUrl" alt="Your profile photo" class="rounded-circle mb-2" width="96" height="96" style="object-fit: cover" />
+            <div class="form-check mb-2">
+                <input asp-for="RemoveAvatar" class="form-check-input" />
+                <label asp-for="RemoveAvatar" class="form-check-label"></label>
+            </div>
+        }
+        <label asp-for="Avatar" class="form-label"></label>
+        <input asp-for="Avatar" class="form-control" accept="image/jpeg,image/png,image/webp" />
+        <span asp-validation-for="Avatar" class="text-danger"></span>
+    </div>
+
+    @if (Model.ShelterName is not null)
+    {
+        <p>Shelter name: <strong>@Model.ShelterName</strong>. <span class="text-muted">It changes only through shelter verification on <a asp-action="Index">My profile</a>.</span></p>
+    }
+
+    <div class="mb-3">
+        <label asp-for="Bio" class="form-label"></label>
+        <textarea asp-for="Bio" class="form-control" rows="5"></textarea>
+        <span asp-validation-for="Bio" class="text-danger"></span>
+    </div>
+    <fieldset class="mb-3">
+        <legend class="h6">Address and contact number</legend>
+        <p class="form-text">Only your city or municipality and province appear on your public profile. The rest is private: it fills in your adoption applications and the location of new listings. You may stop at any level.</p>
+        <div class="row">
+            <div class="col-sm-6 mb-2">
+                <label asp-for="Region" class="form-label"></label>
+                <input asp-for="Region" class="form-control" data-address-level="region" data-address-optional="true" />
+            </div>
+            <div class="col-sm-6 mb-2">
+                <label asp-for="Province" class="form-label"></label>
+                <input asp-for="Province" class="form-control" data-address-level="province" data-address-optional="true" />
+            </div>
+            <div class="col-sm-6 mb-2">
+                <label asp-for="CityOrMunicipality" class="form-label"></label>
+                <input asp-for="CityOrMunicipality" class="form-control" data-address-level="city" data-address-optional="true" autocomplete="address-level2" />
+            </div>
+            <div class="col-sm-6 mb-2">
+                <label asp-for="Barangay" class="form-label"></label>
+                <input asp-for="Barangay" class="form-control" data-address-level="barangay" data-address-optional="true" />
+            </div>
+            <div class="col-sm-8 mb-2">
+                <label asp-for="StreetAddress" class="form-label"></label>
+                <input asp-for="StreetAddress" class="form-control" autocomplete="address-line1" />
+                <span asp-validation-for="StreetAddress" class="text-danger"></span>
+            </div>
+            <div class="col-sm-4 mb-2">
+                <label asp-for="PostalCode" class="form-label"></label>
+                <input asp-for="PostalCode" class="form-control" inputmode="numeric" maxlength="4" autocomplete="postal-code" />
+                <span asp-validation-for="PostalCode" class="text-danger"></span>
+            </div>
+            <div class="col-sm-6 mb-2">
+                <label asp-for="ContactNumber" class="form-label"></label>
+                <input asp-for="ContactNumber" type="tel" class="form-control" autocomplete="tel" />
+                <span asp-validation-for="ContactNumber" class="text-danger"></span>
+            </div>
+        </div>
+    </fieldset>
+    @if (Model.ManagesPets)
+    {
+        <div class="mb-3">
+            <label asp-for="ServiceArea" class="form-label"></label>
+            <input asp-for="ServiceArea" class="form-control" placeholder="For example: Dasmariñas and nearby Cavite towns" />
+            <span asp-validation-for="ServiceArea" class="text-danger"></span>
+        </div>
+    }
+
+    <fieldset class="mb-3">
+        <legend class="h6">Links (optional, https:// only)</legend>
+        <div class="mb-2">
+            <label asp-for="FacebookUrl" class="form-label"></label>
+            <input asp-for="FacebookUrl" class="form-control" placeholder="https://www.facebook.com/yourpage" />
+            <span asp-validation-for="FacebookUrl" class="text-danger"></span>
+        </div>
+        <div class="mb-2">
+            <label asp-for="InstagramUrl" class="form-label"></label>
+            <input asp-for="InstagramUrl" class="form-control" placeholder="https://www.instagram.com/yourname" />
+            <span asp-validation-for="InstagramUrl" class="text-danger"></span>
+        </div>
+        <div class="mb-2">
+            <label asp-for="TikTokUrl" class="form-label"></label>
+            <input asp-for="TikTokUrl" class="form-control" placeholder="https://www.tiktok.com/@@yourname" />
+            <span asp-validation-for="TikTokUrl" class="text-danger"></span>
+        </div>
+        <div class="mb-2">
+            <label asp-for="WebsiteUrl" class="form-label"></label>
+            <input asp-for="WebsiteUrl" class="form-control" placeholder="https://example.org" />
+            <span asp-validation-for="WebsiteUrl" class="text-danger"></span>
+        </div>
+    </fieldset>
+
+    <button type="submit" class="btn btn-primary">Save profile</button>
+    <a asp-action="Index" class="btn btn-link">Back to my profile</a>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/address-cascade.js" asp-append-version="true"></script>
+}

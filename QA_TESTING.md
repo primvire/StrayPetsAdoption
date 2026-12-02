@@ -14,6 +14,61 @@ Already set up? [Get updates](#5-get-updates), then re-run the checks marked *ne
 
 | Area | What testers see | Checks |
 |---|---|---|
+| Listings | Personality, spayed/neutered, vaccinations, FIV/FeLV and medical notes | PET-13, PET-14 *new* |
+| Listings | Up to 8 photos per pet, with captions and a main photo, on a new **Photos** page; **Edit** no longer changes photos | PET-07, PET-08 *changed*, PET-15 to PET-17 *new* |
+| Listings | The pet's location is chosen from Region > Province > City/Municipality lists, starting with your profile's location | PET-19, PET-20 *new* |
+| Listings | **Also looking for a foster home** shows the pet as **Needs foster** | PET-18 *new* |
+| Browse | A **Spayed or neutered** filter and a **Needs foster** status | BRW-14, BRW-15 *new* |
+| Applications | Home address with Region > Province > City/Municipality > Barangay lists, pre-filled from your profile or last application | APP-04 *changed*, APP-16 to APP-23 *new* |
+| Profiles | Your address and contact number on **Edit public profile**; only the city and province are public. **Save this address to my profile** on the application form | PRF-01 *changed*, PRF-11 to PRF-14 *new* |
+| Navigation | Your first name at the top right opens your public profile, with **Edit profile** and **Account and verification**; no other "View public profile" buttons | NAV-01 to NAV-04 *new* |
+| Emails | The rescuer gets an email for each new application; the adopter gets one when approved, and a polite one when rejected or when the pet goes to someone else | EML-01 to EML-06 *new* |
+| Moderation | Admins tick the photos to delete | MOD-13 *changed* |
+| Removed | The "Good with kids / cats / dogs" fields, browse filters and the "Gets along with" section on pet pages | PET-13, BRW-14 *changed* |
+
+### How to re-test this update
+
+Work through these in order; each step names the checks to tick in Part 2. Use the accounts from [Before you start](#before-you-start).
+
+1. **Update and start.** Stop the app, run `git pull origin main`, then `dotnet test` (must end with `Failed: 0`) and `node tests/js/address-cascade.test.js` (must end with `all passed`; skip it if Node.js is not installed). Start the app; the database is updated on start.
+2. **Navigation** (NAV-01 to NAV-04). The top right shows your first name, not your email. Clicking it opens your public profile; only your own has **Edit profile** and **Account and verification**. **My profile** in the checks below means **Account and verification**.
+3. **Profile address** (PRF-01, PRF-11 to PRF-14). On **Edit profile**, choose a region, then province, city and barangay from the lists. Check that the lists fill one after another, that a mismatched place is refused, and that your public profile shows only "City, Province", never the barangay, street, postal code or number.
+4. **Listings** (PET-07, PET-08, PET-13 to PET-20). As **Rescuer 1**:
+   - Open **List a pet**: the location lists already hold your profile's region, province and city.
+   - Tick a few personality traits, fill in the health section (spayed/neutered, vaccinations, FIV/FeLV, medical notes) and tick **Also looking for a foster home**.
+   - On **Photos**, add photos, captions and a main photo; delete one.
+   - On the pet's page, check the photo carousel and captions, the personality badges and the health checklist. The status reads **Needs foster**.
+5. **Browse** (BRW-14, BRW-15, PET-20). Try the **Spayed or neutered** filter, the **Needs foster** status, and the location filter with your city's name.
+6. **Applications** (APP-04, APP-16 to APP-23). As **Adopter 1** with an empty profile address:
+   - Apply with the lists, and leave **Save this address to my profile** ticked. Your profile then shows the address.
+   - Change your profile address and start another application: the form shows the profile's address, and the box is unticked.
+   - Turn JavaScript off once to try the typed fallback (APP-18).
+7. **Emails** (EML-01 to EML-06). Without Gmail set up, each email appears in the terminal as an `===== EMAIL NOT SENT =====` block:
+   - The rescuer gets one per application.
+   - The approved adopter gets "…was approved".
+   - A rejected adopter gets "Update on your application…".
+   - Everyone else still pending when one is approved also gets that update, saying the pet went to another applicant.
+8. **Admin** (MOD-13). On **Listings > Inspect**, tick **Delete** under one photo; when the main photo goes, the next becomes main.
+
+**Expected after updating, not bugs:**
+- **Older listings** keep their typed location until edited; saving then asks for the region, province and city.
+- **Profile city:** a city typed before this update is kept, but must be chosen from the lists the next time the profile is saved.
+- **Older applications** have no address, so the owner's page shows none for them.
+- **Approval email link** opens **My applications** for now; the post-adoption chat comes in a later update.
+
+### Previous update (terms and profiles)
+
+| Area | What testers see | Checks |
+|---|---|---|
+| Registration | A required **I agree to the Terms of Service and Privacy Policy** box, with links to both pages | REG-13, REG-14 *new* |
+| Profiles | **Edit public profile**: photo, bio, city, service area (rescuers and shelters) and social links | PRF-01 to PRF-06 *new* |
+| Profiles | Public profile pages, linked from listings and from applications | PRF-07 to PRF-10 *new* |
+| Footer | A **Terms** link next to **Privacy** | REG-14 *new* |
+
+### Earlier update (login and safeguards)
+
+| Area | What testers see | Checks |
+|---|---|---|
 | Login | An email with no account opens an "Account does not exist" popup with a **Register** button | LOG-01 *changed*, LOG-04 *new* |
 | Login | Logging in to an unverified account with the right password sends a new code and opens the code page | OTP-01 *changed*, OTP-11 and OTP-12 *new* |
 | Login | There is no **Verify email** link; the code page opens after registering or logging in | LOG-05 *new* |
@@ -416,6 +471,8 @@ dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
   - **SMTP not configured (the setup in Part 1):** use any address, real or made up, such as `adopter1@example.com`. Codes appear in the terminal and nothing is emailed.
 - Each account needs its own address. With Gmail, one inbox is enough: `yourname+adopter1@gmail.com` and `yourname+rescuer1@gmail.com` count as different accounts here, but both deliver to `yourname@gmail.com`.
 - In the test cases, a code is *sent* when it arrives by email or appears in the terminal.
+- Tick the **Terms of Service and Privacy Policy** box in every registration unless a check says otherwise.
+- **My profile** means the account and verification page: click your first name at the top right, then **Account and verification**.
 - There is no **Verify email** link. To reach the code page, register, or log in to the unverified account with its password.
 - Login, code and password reset forms accept 20 submissions a minute each from one computer. If you see "Too many attempts", wait a minute; only SAF-03 needs it on purpose.
 - The checklist is cumulative. Run the sections in order.
@@ -455,6 +512,8 @@ Mark a box only when the result matches exactly.
 - [ ] **REG-10** Register with an email already in use. *Refused: "An account with this email already exists."*
 - [ ] **REG-11** Try mismatched passwords, a password of 7 characters, and `password`. *Each is refused with an explanation.*
 - [ ] **REG-12** The account type list. *Offers Adopter, Rescuer and Shelter only; never Admin.*
+- [ ] **REG-13** Fill in a valid registration but leave the terms box unticked. *Refused: "You must agree to the Terms of Service and Privacy Policy." No account is created and no code is sent.*
+- [ ] **REG-14** Open the **Terms of Service** and **Privacy Policy** links on the registration page and in the footer. *Both pages open and show version v1.0.*
 - [ ] **OTP-01** Within a minute of registering, log in as **Adopter 1** with the correct password. *Not signed in; the Verify email page opens with "Your email is not verified yet. Use the latest code we sent you." No new code is sent, and the code from registration still works.*
 - [ ] **OTP-02** Enter a wrong 6-digit code. *"The code is invalid or has expired."*
 - [ ] **OTP-03** Enter the correct code. *"Your email is verified." and login works.*
@@ -531,12 +590,20 @@ Check each place once the matching account is verified. Finish these after secti
 - [ ] **PET-04** Use `big6.jpg`. *Refused: "The photo must be 5 MB or smaller."*
 - [ ] **PET-05** Enter an age of -1, then 361. *Both refused.*
 - [ ] **PET-06** Enter `<script>alert(1)</script>` as the story. *Shown as plain text; nothing runs.*
-- [ ] **PET-07** Edit a pet without choosing a photo. *Text changes and the photo stays.*
-- [ ] **PET-08** Edit a pet with a new photo. *The photo changes.*
+- [ ] **PET-07** Edit a pet's details. *Text changes; the photos stay. The Edit page has no photo field, only a link to **Photos**.*
+- [ ] **PET-08** On **Photos**, add a second photo, then choose **Make main photo** for it. *The gallery card and the top of the pet page show the new main photo.*
 - [ ] **PET-09** Upload a phone photo that contains GPS data, then download it from the site and check *Properties > Details* (Windows) or Preview's *Tools > Show Inspector* (Mac). *No GPS or camera data. Use a photo you do not mind uploading.*
 - [ ] **PET-10** Delete a pet that never had applications or moderation. *"Listing deleted." It disappears.*
 - [ ] **PET-11** Delete a pet with a pending application (during section 4). *Refused: "This pet has pending applications. Resolve them before deleting the listing."*
 - [ ] **PET-12** Delete a pet whose applications are all resolved. *"Listing archived to preserve its history." It is hidden from the public and marked Archived in My pets.*
+- [ ] **PET-13** List a cat with personality traits, spayed/neutered, vaccinations **Up to date**, FIV/FeLV **Negative** and medical notes. *The pet page shows the traits and a health checklist with each value.*
+- [ ] **PET-14** List a dog with an FIV/FeLV value. *The dog's page has no FIV/FeLV line.*
+- [ ] **PET-15** On **Photos**, add photos until there are 8. *The add form is replaced by "This listing has the maximum of 8 photos."*
+- [ ] **PET-16** Add a caption to a photo, then delete the main photo. *The caption shows under the photo on the pet page. After deleting, the next photo becomes the main one.*
+- [ ] **PET-17** Delete photos until one is left. *The last photo has no Delete button.*
+- [ ] **PET-18** Tick **Also looking for a foster home** and save. *The pet shows **Needs foster** and a foster notice. After an application is made and withdrawn, it shows Needs foster again.*
+- [ ] **PET-19** Open **List a pet** after saving a city on your profile. *Region, province and city are already chosen. Choosing `Laguna` with `Dasmariñas` is refused: "Choose the region, province and city or municipality where the pet is."*
+- [ ] **PET-20** Save a pet in City of Dasmariñas, Cavite, then browse with the location filter `dasmariñas`. *The pet is found; its location reads "City of Dasmariñas, Cavite".*
 
 #### Ownership
 
@@ -564,13 +631,15 @@ Create at least 13 pets with varied details.
 - [ ] **BRW-11** Open `/Pets?PageNumber=999`. *The last page opens without an error.*
 - [ ] **BRW-12** Search and filter by location in lowercase and uppercase. *The same pets both times.*
 - [ ] **BRW-13** Search for `%` and for `_`. *Only pets whose text contains that character.*
+- [ ] **BRW-14** Tick **Spayed or neutered**. *Only spayed or neutered pets are listed, and their cards show a "Spayed/neutered" badge.*
+- [ ] **BRW-15** Filter by status **Needs foster**. *Only pets looking for a foster home.*
 
 ### 4. Adoption applications and pet status
 
 - [ ] **APP-01** Signed out: choose **Apply to Adopt**. *Login page.*
 - [ ] **APP-02** **Rescuer 1** or **Shelter 1**: open another owner's pet. *No Apply button.*
 - [ ] **APP-03** Complete VER-04, then have **Admin** approve **Adopter 1**.
-- [ ] **APP-04** **Adopter 1**: submit an empty form, and one with the contact number `abc`. *Refused with messages.*
+- [ ] **APP-04** **Adopter 1**: submit an empty form, then one with the contact number `abc`, then one with postal code `41`. *Refused with messages, including for each address field.*
 - [ ] **APP-05** Submit a valid application. *"Your application was submitted." The pet changes from Available to **Pending**.*
 - [ ] **APP-06** Apply again for the same pet. *"You already have a pending application for this pet."*
 - [ ] **APP-07** **Adopter 2**: apply for the same pet. *Accepted; two applications are pending.*
@@ -582,6 +651,25 @@ Create at least 13 pets with varied details.
 - [ ] **APP-13** Owner's Applications page. *No decision buttons remain, and reasons, living situation, other pets and contact number are shown.*
 - [ ] **APP-14** **Adopter 1** and **Adopter 2**: My applications. *Each sees only their own, with the right status.*
 - [ ] **APP-15** Open the owner's page for one pending application in two tabs; reject in one, approve in the other. *The second says it is no longer pending.*
+- [ ] **APP-16** On the application form, choose a region, then a province, a city or municipality and a barangay, for example CALABARZON > Cavite > City of Dasmariñas > Burol I. *Each list fills after the one above it. Changing the region empties the lists below it.*
+- [ ] **APP-17** Choose NCR. *The second list shows First to Fourth District. City of Manila's barangays show their district, such as "Barangay 1 (Tondo I/ii)".*
+- [ ] **APP-18** Turn off JavaScript in the browser and open the form again. *Four text boxes instead of lists. Typing `CALABARZON`, `Cavite`, `Dasmarinas`, `Burol I` is accepted; `Laguna` as the province is refused: "do not belong together".*
+- [ ] **APP-19** With an empty profile address, apply for a second pet as the same adopter. *The contact number and full address are filled in from the last application, and **Save this address to my profile** is ticked.*
+- [ ] **APP-20** As the owner, open the applications. *Each application shows the full address.*
+- [ ] **APP-21** Apply with **Save this address to my profile** ticked. *Edit public profile now shows that address, and the contact number if your profile had none.*
+- [ ] **APP-22** Change the address on your profile, then open a new application form. *It shows the profile's address and contact number, and the save box is unticked.*
+- [ ] **APP-23** Apply with a different address and the box unticked. *The application keeps that address; your profile keeps its own.*
+
+### 4a. Application emails
+
+Codes and these emails appear in the terminal unless Gmail is set up (Part 1, step 3).
+
+- [ ] **EML-01** **Adopter 1** applies for a pet of **Rescuer 1**. *One email to Rescuer 1: "New adoption application for [pet]", with the listing number, the applicant's name, email, contact number, full address, living situation, other pets, reason and a link to review it.*
+- [ ] **EML-02** Apply with `<b>bold</b>` in the reason (Gmail set up). *The email shows the text `<b>bold</b>`; nothing is bold.*
+- [ ] **EML-03** **Rescuer 1** approves the application. *One email to Adopter 1: "Your application to adopt [pet] was approved", with next steps and a link. Other applicants get no approval email.*
+- [ ] **EML-04** The link in either email. *Opens the site at http://localhost:5172. The adopter's link opens My applications until post-adoption chat exists.*
+- [ ] **EML-05** **Rescuer 1** rejects an application. *One email to that adopter: "Update on your application for [pet]", saying the rescuer decided not to go ahead, thanking them, with a link to browse pets.*
+- [ ] **EML-06** Approve one of several pending applications. *Each other applicant gets "Update on your application for [pet]" saying the pet was adopted by another applicant.*
 
 ### 5. Admin moderation and audit trail
 
@@ -612,7 +700,7 @@ Use a new Available pet, with pending applications from Adopter 1 and Adopter 2.
 - [ ] **MOD-10** **Admin > Listings**: search, and use *Removed only*. *Correct results.*
 - [ ] **MOD-11** **Inspect** a listing, change its text, enter a reason and save. *"Listing updated." The public page changes.*
 - [ ] **MOD-12** Save without a reason. *Refused: "Enter a reason."*
-- [ ] **MOD-13** Tick **Delete the photo** and save with a reason. *The photo is gone from the listing.*
+- [ ] **MOD-13** Tick **Delete** under one photo and save with a reason. *That photo is gone; if it was the main photo, the next one becomes main. Admins may delete every photo.*
 - [ ] **MOD-14** **Remove listing** with a reason. *Hidden from the gallery and 404 for the public. The owner sees "Removed by admin" and the reason.*
 - [ ] **MOD-15** Remove a listing that has a pending application. *The owner can reject the application but not approve it.*
 - [ ] **MOD-16** **Restore listing** with a reason. *Public again with the same status.*
@@ -654,6 +742,32 @@ There is no single log page. Each account and listing has its own **Moderation h
 - [ ] **SAF-05** While Adopter 1 applies to a pet, keep its **Edit** page open as the owner, then save. *The same message; the pet's status is unchanged.*
 - [ ] **SAF-06** Copy `pet.jpg` to `pet.gif` and use it as a listing photo. *Refused: "The photo must be a .jpg, .jpeg, .png or .webp file."*
 - [ ] **SAF-07** As Admin, remove a listing that **Adopter 1** has applied to. *The public gets "Page not found"; the owner still sees it in My pets; Adopter 1 still sees the application in My applications.*
+
+### 8. Public profiles
+
+Use **Rescuer 1** unless a check says otherwise. Click your first name at the top right, then **Edit profile**.
+
+- [ ] **PRF-01** Add a photo (`pet.jpg`), a bio, a region, province and city from the lists, and a service area, then save. *"Your profile was saved." The photo appears.*
+- [ ] **PRF-02** As **Adopter 1**, open **Edit public profile**. *There is no service area field.*
+- [ ] **PRF-03** Enter `http://www.facebook.com/test` as Facebook. *Refused: it must be an https:// address on facebook.com. Nothing is saved.*
+- [ ] **PRF-04** Enter `https://www.instagram.com/test` as Facebook, then `javascript:alert(1)` as Website. *Both refused.*
+- [ ] **PRF-05** Use `fake.jpg`, then a copy of `pet.jpg` named `pet.gif`, as the photo. *Both refused, with the same messages as PET-03 and SAF-06.*
+- [ ] **PRF-06** Tick **Remove my profile photo** and save. *The photo is gone.*
+- [ ] **PRF-07** Signed out, open a Rescuer 1 listing and click the name under **Listed by**. *The public profile opens with the name, Verified badge, city, service area, bio and links. The email address is not shown anywhere.*
+- [ ] **PRF-08** Click a social link on the public profile. *It opens in a new tab.*
+- [ ] **PRF-09** As **Rescuer 1**, open the applications for a pet and click an applicant's name. *The adopter's public profile opens.*
+- [ ] **PRF-10** As Admin, suspend **Rescuer 2**, then open their public profile. *"Page not found". Reinstate them afterwards.*
+- [ ] **PRF-11** Add a barangay, street, postal code and contact number, save, and open your public profile. *It shows "City of …, Province" only; the barangay, street, postal code and number are not shown.*
+- [ ] **PRF-12** Choose Laguna and then a Cavite city with JavaScript off, by typing. *Refused: the places do not belong together. Nothing is saved.*
+- [ ] **PRF-13** Enter a street address without a barangay. *Refused: "Choose your barangay before adding a street address or postal code."*
+- [ ] **PRF-14** Clear the region and save. *The whole address is removed.*
+
+### 9. Navigation
+
+- [ ] **NAV-01** Sign in as **Adopter 1** (full name, for example, `Juan Dela Cruz`). *The top right shows `Juan`, not the email address. Hovering shows the email.*
+- [ ] **NAV-02** Click the first name. *Your public profile opens, with **Edit profile** and **Account and verification** buttons. There is no separate "View profile" link anywhere in the menu, on My profile or on Edit profile.*
+- [ ] **NAV-03** Open another member's public profile. *No **Edit profile** or **Account and verification** buttons.*
+- [ ] **NAV-04** Sign in as **Admin**. *The top right shows the admin's first name as plain text; administrators have no public profile.*
 
 ### Reporting a problem
 

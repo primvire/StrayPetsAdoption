@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using StrayPetsAdoption.Web.Services.Photos;
 
 namespace StrayPetsAdoption.Web.Services.Storage;
 
@@ -9,7 +10,7 @@ public class StoragePaths
     {
         Root = ResolveRoot(options.Value.Root, environment);
         Uploads = Path.Combine(Root, "uploads");
-        PetPhotos = Path.Combine(Uploads, "pets");
+        PetPhotos = PhotoFolder(PhotoCategory.Pets);
         VerificationDocs = Path.Combine(Root, "VerificationDocs");
         DataProtectionKeys = Path.Combine(Root, "DataProtectionKeys");
     }
@@ -21,13 +22,22 @@ public class StoragePaths
 
     public string PetPhotos { get; }
 
+    /// <summary>The public folder for a photo category, inside <see cref="Uploads"/>.</summary>
+    public string PhotoFolder(PhotoCategory category) => Path.Combine(Uploads, FolderName(category));
+
+    public static string FolderName(PhotoCategory category) => category.ToString().ToLowerInvariant();
+
     public string VerificationDocs { get; }
 
     public string DataProtectionKeys { get; }
 
     public void EnsureCreated()
     {
-        Directory.CreateDirectory(PetPhotos);
+        foreach (var category in Enum.GetValues<PhotoCategory>())
+        {
+            Directory.CreateDirectory(PhotoFolder(category));
+        }
+
         Directory.CreateDirectory(VerificationDocs);
     }
 

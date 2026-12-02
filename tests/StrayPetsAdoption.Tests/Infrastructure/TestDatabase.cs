@@ -5,6 +5,8 @@ using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Data.Interceptors;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.Addresses;
+using StrayPetsAdoption.Web.Services.Applications;
 using StrayPetsAdoption.Web.Services.Pets;
 
 namespace StrayPetsAdoption.Tests.Infrastructure;
@@ -36,6 +38,16 @@ public sealed class TestDatabase : IDisposable
     public ApplicationUser Admin { get; }
 
     public TestClock Clock { get; } = new();
+
+    /// <summary>The real PSGC list, copied to the test output by the web project.</summary>
+    public static PhilippineAddressDirectory Addresses { get; } =
+        PhilippineAddressDirectory.Load(Path.Combine(AppContext.BaseDirectory, "Data", "Psgc", "psgc.json"));
+
+    public RecordingNotifier Notifier { get; } = new();
+
+    public AdopterApplicationService Applications(ApplicationDbContext db) => new(db, Addresses, Notifier);
+
+    public ApplicationReviewService Reviews(ApplicationDbContext db) => new(db, Notifier);
 
     /// <summary>A new context, as each web request gets; contexts share the database.</summary>
     public ApplicationDbContext CreateContext() => new TestDbContext(_options);
@@ -80,9 +92,13 @@ public sealed class TestDatabase : IDisposable
             Sex = PetSex.Female,
             Size = PetSize.Small,
             HealthStatus = "Vaccinated",
-            Description = "Friendly",
-            Location = "Quezon City",
+            Story = "Friendly",
+            Location = "Quezon City, Second District",
+            Region = "NCR (National Capital Region)",
+            Province = "Second District",
+            CityOrMunicipality = "Quezon City",
         };
+        pet.AddPhoto($"/uploads/pets/{Guid.NewGuid():N}.jpg");
 
         await using var db = CreateContext();
         db.Pets.Add(pet);
@@ -114,7 +130,12 @@ public sealed class TestDatabase : IDisposable
     }
 
     public static PetDetails DetailsOf(Pet pet, string? name = null) => new(
-        name ?? pet.Name, pet.Species, pet.Breed, pet.AgeMonths, pet.Sex, pet.Size, pet.HealthStatus, pet.Description, pet.Location);
+        name ?? pet.Name, pet.Species, pet.Breed, pet.AgeMonths, pet.Sex, pet.Size, pet.HealthStatus, pet.Story, pet.Location)
+    {
+        Region = pet.Region,
+        Province = pet.Province,
+        CityOrMunicipality = pet.CityOrMunicipality,
+    };
 
     public void Dispose() => _connection.Dispose();
 }

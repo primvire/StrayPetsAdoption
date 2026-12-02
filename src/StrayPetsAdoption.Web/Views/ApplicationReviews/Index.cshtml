@@ -15,13 +15,17 @@
 {
     <div class="card mb-3">
         <div class="card-body">
-            <h2 class="h5">@application.Adopter?.FullName <partial name="_VerifiedBadge" model="@(application.Adopter?.VerifiedBadge ?? string.Empty)" /> <span class="badge @ApplicationDisplay.BadgeClass(application.Status)">@application.Status</span></h2>
+            <h2 class="h5"><a asp-controller="Profile" asp-action="Details" asp-route-id="@application.AdopterId">@application.Adopter?.FullName</a> <partial name="_VerifiedBadge" model="@(application.Adopter?.VerifiedBadge ?? string.Empty)" /> <span class="badge @ApplicationDisplay.BadgeClass(application.Status)">@application.Status</span></h2>
             <dl class="row mb-0">
                 <dt class="col-sm-3">Submitted</dt><dd class="col-sm-9">@application.CreatedAt.LocalDateTime.ToString("MMM d, yyyy h:mm tt")</dd>
                 <dt class="col-sm-3">Reason</dt><dd class="col-sm-9" style="white-space: pre-line">@application.Reason</dd>
                 <dt class="col-sm-3">Living situation</dt><dd class="col-sm-9" style="white-space: pre-line">@application.LivingSituation</dd>
                 <dt class="col-sm-3">Other pets</dt><dd class="col-sm-9">@(application.OtherPets ?? "None given")</dd>
                 <dt class="col-sm-3">Contact number</dt><dd class="col-sm-9">@application.ContactNumber</dd>
+                @if (application.Region is not null)
+                {
+                    <dt class="col-sm-3">Address</dt><dd class="col-sm-9">@StrayPetsAdoption.Web.Services.Notifications.AdoptionEmailComposer.FullAddress(application)</dd>
+                }
             </dl>
             @if (application.Status == ApplicationStatus.Pending)
             {

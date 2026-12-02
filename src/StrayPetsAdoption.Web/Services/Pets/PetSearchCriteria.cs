@@ -27,6 +27,9 @@ public class PetSearchCriteria : IValidatableObject
 
     public PetStatus? Status { get; set; }
 
+    [Display(Name = "Spayed or neutered")]
+    public bool SpayedNeutered { get; set; }
+
     public int PageNumber { get; set; } = 1;
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
@@ -51,6 +54,7 @@ public class PetSearchCriteria : IValidatableObject
             [nameof(Sex)] = Sex?.ToString(),
             [nameof(Location)] = Location,
             [nameof(Status)] = Status?.ToString(),
+            [nameof(SpayedNeutered)] = SpayedNeutered ? "true" : null,
             [nameof(PageNumber)] = pageNumber.ToString(),
         };
 

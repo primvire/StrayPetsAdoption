@@ -19,6 +19,11 @@
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.158.0" />
   </ItemGroup>
 
+  <!-- The PSGC address list, read at startup. -->
+  <ItemGroup>
+    <None Update="Data/Psgc/psgc.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- User uploads are runtime data, not build-time static assets. -->
   <ItemGroup>
     <Content Remove="wwwroot/uploads/**" />

@@ -26,9 +26,53 @@
         <input asp-for="ContactNumber" type="tel" class="form-control" autocomplete="tel" />
         <span asp-validation-for="ContactNumber" class="text-danger"></span>
     </div>
+
+    <fieldset class="mb-3">
+        <legend class="h5">Home address</legend>
+        <p class="form-text">Shared only with the rescuer or shelter you apply to. If the lists do not appear, type the names, for example: CALABARZON, Cavite, Dasmariñas, Burol I.</p>
+        <div class="row">
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Region" class="form-label"></label>
+                <input asp-for="Region" class="form-control" data-address-level="region" />
+                <span asp-validation-for="Region" class="text-danger"></span>
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Province" class="form-label"></label>
+                <input asp-for="Province" class="form-control" data-address-level="province" />
+                <span asp-validation-for="Province" class="text-danger"></span>
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label asp-for="CityOrMunicipality" class="form-label"></label>
+                <input asp-for="CityOrMunicipality" class="form-control" data-address-level="city" autocomplete="address-level2" />
+                <span asp-validation-for="CityOrMunicipality" class="text-danger"></span>
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Barangay" class="form-label"></label>
+                <input asp-for="Barangay" class="form-control" data-address-level="barangay" />
+                <span asp-validation-for="Barangay" class="text-danger"></span>
+            </div>
+            <div class="col-sm-8 mb-3">
+                <label asp-for="StreetAddress" class="form-label"></label>
+                <input asp-for="StreetAddress" class="form-control" autocomplete="address-line1" />
+                <span asp-validation-for="StreetAddress" class="text-danger"></span>
+            </div>
+            <div class="col-sm-4 mb-3">
+                <label asp-for="PostalCode" class="form-label"></label>
+                <input asp-for="PostalCode" class="form-control" inputmode="numeric" maxlength="4" autocomplete="postal-code" />
+                <span asp-validation-for="PostalCode" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="form-check">
+            <input asp-for="SaveToProfile" class="form-check-input" />
+            <label asp-for="SaveToProfile" class="form-check-label"></label>
+            <div class="form-text">Your public profile shows only the city or municipality and province.</div>
+        </div>
+    </fieldset>
+
     <button type="submit" class="btn btn-primary">Submit application</button>
     <a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId" class="btn btn-link">Cancel</a>
 </form>
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/address-cascade.js" asp-append-version="true"></script>
 }

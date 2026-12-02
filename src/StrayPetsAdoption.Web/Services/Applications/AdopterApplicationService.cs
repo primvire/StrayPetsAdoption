@@ -2,49 +2,115 @@ using Microsoft.EntityFrameworkCore;
 using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.Addresses;
+using StrayPetsAdoption.Web.Services.Notifications;
 using StrayPetsAdoption.Web.Services.Pets;
 
 namespace StrayPetsAdoption.Web.Services.Applications;
 
-public class AdopterApplicationService(ApplicationDbContext db) : IAdopterApplicationService
+public class AdopterApplicationService(
+    ApplicationDbContext db,
+    IPhilippineAddressDirectory addresses,
+    IAdoptionNotifier notifier) : IAdopterApplicationService
 {
     public async Task<ApplyResult> CheckAsync(int petId, string adopterId) => await EvaluateAsync(
         await db.Pets.AsNoTracking().SingleOrDefaultAsync(p => p.Id == petId), adopterId);
 
     public async Task<ApplyResult> ApplyAsync(int petId, string adopterId, ApplicationDetails details)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync();
-
-        var pet = await db.LockPetAsync(petId);
-        var result = await EvaluateAsync(pet, adopterId);
-        if (result != ApplyResult.Success)
+        // The address is checked against the PSGC list and stored with its official spelling.
+        var place = addresses.Resolve(
+            details.Address.Region, details.Address.Province, details.Address.CityOrMunicipality, details.Address.Barangay);
+        if (place is not var (region, province, city, barangay))
         {
-            return result;
+            return ApplyResult.InvalidAddress;
         }
 
-        db.AdoptionApplications.Add(new AdoptionApplication
+        int applicationId;
+        await using (var transaction = await db.Database.BeginTransactionAsync())
         {
-            PetId = petId,
-            AdopterId = adopterId,
-            Reason = details.Reason,
-            LivingSituation = details.LivingSituation,
-            OtherPets = details.OtherPets,
-            ContactNumber = details.ContactNumber,
-        });
-        pet!.SyncStatusWithApplications(hasPendingApplications: true);
+            var pet = await db.LockPetAsync(petId);
+            var result = await EvaluateAsync(pet, adopterId);
+            if (result != ApplyResult.Success)
+            {
+                return result;
+            }
 
-        try
-        {
-            await db.SaveChangesAsync();
-        }
-        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
-        {
-            // The database's one-pending-application rule decided; the lock makes this a last line of defense.
-            return ApplyResult.AlreadyPending;
+            var application = new AdoptionApplication
+            {
+                PetId = petId,
+                AdopterId = adopterId,
+                Reason = details.Reason,
+                LivingSituation = details.LivingSituation,
+                OtherPets = details.OtherPets,
+                ContactNumber = details.ContactNumber,
+                Region = region,
+                Province = province,
+                CityOrMunicipality = city,
+                Barangay = barangay,
+                StreetAddress = details.Address.StreetAddress,
+                PostalCode = details.Address.PostalCode,
+            };
+            db.AdoptionApplications.Add(application);
+            pet!.SyncStatusWithApplications(hasPendingApplications: true);
+            if (details.SaveToProfile)
+            {
+                await SaveToProfileAsync(adopterId, application);
+            }
+
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+            {
+                // The database's one-pending-application rule decided; the lock makes this a last line of defense.
+                return ApplyResult.AlreadyPending;
+            }
+
+            await transaction.CommitAsync();
+            applicationId = application.Id;
         }
 
-        await transaction.CommitAsync();
+        // After the commit: the application stands even if the email cannot be sent.
+        await notifier.NewApplicationAsync(applicationId);
         return ApplyResult.Success;
+    }
+
+    public async Task<ApplicationPrefill> GetPrefillAsync(string adopterId)
+    {
+        var profile = await db.UserProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.UserId == adopterId);
+        var latest = await db.AdoptionApplications
+            .AsNoTracking()
+            .Where(a => a.AdopterId == adopterId)
+            .OrderByDescending(a => a.Id)
+            .FirstOrDefaultAsync();
+
+        // The profile wins for each part it has; the address is taken whole from one place, never mixed.
+        var address = profile is { HasAddress: true }
+            ? new PhilippineAddress(
+                profile.Region!, profile.Province ?? string.Empty, profile.CityOrMunicipality ?? string.Empty,
+                profile.Barangay ?? string.Empty, profile.StreetAddress ?? string.Empty, profile.PostalCode ?? string.Empty)
+            : latest?.Region is null ? null
+            : new PhilippineAddress(
+                latest.Region, latest.Province ?? string.Empty, latest.CityOrMunicipality ?? string.Empty,
+                latest.Barangay ?? string.Empty, latest.StreetAddress ?? string.Empty, latest.PostalCode ?? string.Empty);
+
+        return new ApplicationPrefill(profile?.ContactNumber ?? latest?.ContactNumber, address, profile?.HasAddress == true);
+    }
+
+    /// <summary>Copies the application's checked address to the profile, and its contact number if the profile has none.</summary>
+    private async Task SaveToProfileAsync(string adopterId, AdoptionApplication application)
+    {
+        var profile = await db.UserProfiles.SingleOrDefaultAsync(p => p.UserId == adopterId)
+            ?? db.UserProfiles.Add(new UserProfile { UserId = adopterId }).Entity;
+        profile.Region = application.Region;
+        profile.Province = application.Province;
+        profile.CityOrMunicipality = application.CityOrMunicipality;
+        profile.Barangay = application.Barangay;
+        profile.StreetAddress = application.StreetAddress;
+        profile.PostalCode = application.PostalCode;
+        profile.ContactNumber ??= application.ContactNumber;
     }
 
     public async Task<ApplicationChangeResult> WithdrawAsync(int applicationId, string adopterId)
@@ -99,6 +165,11 @@ public class AdopterApplicationService(ApplicationDbContext db) : IAdopterApplic
         if (pet.Status == PetStatus.Adopted)
         {
             return ApplyResult.PetAdopted;
+        }
+
+        if (pet.Status == PetStatus.Reunited)
+        {
+            return ApplyResult.PetReunited;
         }
 
         // Rejected and Withdrawn applications do not block a new one.

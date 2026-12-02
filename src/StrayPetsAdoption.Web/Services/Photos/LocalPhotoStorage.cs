@@ -2,7 +2,7 @@ using StrayPetsAdoption.Web.Services.Storage;
 
 namespace StrayPetsAdoption.Web.Services.Photos;
 
-/// <summary>Stores pet photos in the public part of the storage folder using server-generated names.</summary>
+/// <summary>Stores photos in the public part of the storage folder, one folder per category, using server-generated names.</summary>
 public class LocalPhotoStorage(
     StoragePaths paths,
     IPhotoSanitizer sanitizer,
@@ -11,12 +11,10 @@ public class LocalPhotoStorage(
     public const long MaxBytes = 5 * 1024 * 1024;
     public const string RequestPath = "/uploads";
 
-    private const string UrlPrefix = $"{RequestPath}/pets/";
-
     private static readonly HashSet<string> AllowedExtensions =
         new([".jpg", ".jpeg", ".png", ".webp"], StringComparer.OrdinalIgnoreCase);
 
-    public async Task<PhotoSaveResult> SaveAsync(IFormFile file)
+    public async Task<PhotoSaveResult> SaveAsync(IFormFile file, PhotoCategory category)
     {
         if (file.Length == 0)
         {
@@ -44,20 +42,24 @@ public class LocalPhotoStorage(
         }
 
         var fileName = $"{Guid.NewGuid():N}{photo.Extension}";
-        await File.WriteAllBytesAsync(Path.Combine(paths.PetPhotos, fileName), photo.Content);
+        await File.WriteAllBytesAsync(Path.Combine(paths.PhotoFolder(category), fileName), photo.Content);
 
-        return PhotoSaveResult.Saved(UrlPrefix + fileName);
+        return PhotoSaveResult.Saved($"{UrlPrefix(category)}{fileName}");
     }
 
     public void Delete(string? url)
     {
-        if (url is null || !url.StartsWith(UrlPrefix, StringComparison.Ordinal))
+        // Only addresses this class generated are accepted, so nothing outside the photo folders can be deleted.
+        var category = Enum.GetValues<PhotoCategory>()
+            .Cast<PhotoCategory?>()
+            .FirstOrDefault(c => url?.StartsWith(UrlPrefix(c!.Value), StringComparison.Ordinal) == true);
+        if (category is null)
         {
             return;
         }
 
-        // GetFileName strips any directory part, so nothing outside the folder can be deleted.
-        var path = Path.Combine(paths.PetPhotos, Path.GetFileName(url));
+        // GetFileName strips any directory part.
+        var path = Path.Combine(paths.PhotoFolder(category.Value), Path.GetFileName(url!));
         try
         {
             File.Delete(path);
@@ -67,4 +69,6 @@ public class LocalPhotoStorage(
             logger.LogWarning(ex, "Could not delete photo {Url}.", url);
         }
     }
+
+    public static string UrlPrefix(PhotoCategory category) => $"{RequestPath}/{StoragePaths.FolderName(category)}/";
 }

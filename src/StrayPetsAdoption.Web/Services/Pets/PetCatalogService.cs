@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Models.Entities;
+using StrayPetsAdoption.Web.Models.Enums;
 
 namespace StrayPetsAdoption.Web.Services.Pets;
 
@@ -19,14 +20,23 @@ public class PetCatalogService(ApplicationDbContext db) : IPetCatalogService
             .ToPagedResultAsync(criteria.PageNumber, PageSize);
     }
 
-    public Task<Pet?> FindAsync(int petId, string? viewerId)
+    /// <summary>Public listings for everyone; owners also see their own hidden ones (removed, archived or suspended).</summary>
+    public async Task<Pet?> FindAsync(int petId, string? viewerId)
     {
-        var visible = db.Pets.PubliclyVisible();
-        var query = viewerId is null
-            ? visible
-            : visible.Union(db.Pets.IncludingRemovedPets().Where(p => p.RescuerId == viewerId)); // owners see their removed listings
+        var pet = await db.Pets
+            .IncludingRemovedPets()
+            .AsNoTracking()
+            .Include(p => p.Rescuer)
+            .Include(p => p.Photos)
+            .SingleOrDefaultAsync(p => p.Id == petId);
+        if (pet is null)
+        {
+            return null;
+        }
 
-        return query.AsNoTracking().Include(p => p.Rescuer).SingleOrDefaultAsync(p => p.Id == petId);
+        var visible = (viewerId is not null && pet.RescuerId == viewerId)
+            || await db.Pets.PubliclyVisible().AnyAsync(p => p.Id == petId);
+        return visible ? pet : null;
     }
 
     private static IQueryable<Pet> ApplyFilters(IQueryable<Pet> query, PetSearchCriteria criteria)
@@ -36,7 +46,7 @@ public class PetCatalogService(ApplicationDbContext db) : IPetCatalogService
             var text = criteria.Search.Trim();
             query = query.Where(p => p.Name.Contains(text)
                 || (p.Breed != null && p.Breed.Contains(text))
-                || p.Description.Contains(text));
+                || p.Story.Contains(text));
         }
 
         if (!string.IsNullOrWhiteSpace(criteria.Location))
@@ -73,6 +83,11 @@ public class PetCatalogService(ApplicationDbContext db) : IPetCatalogService
         if (criteria.Status is { } status)
         {
             query = query.Where(p => p.Status == status);
+        }
+
+        if (criteria.SpayedNeutered)
+        {
+            query = query.Where(p => p.IsSpayedNeutered);
         }
 
         return query;

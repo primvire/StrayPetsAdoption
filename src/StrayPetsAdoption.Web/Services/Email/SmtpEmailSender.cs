@@ -23,7 +23,7 @@ public class SmtpEmailSender(IOptions<SmtpOptions> options) : IEmailSender
             mail.From.Add(new MailboxAddress(settings.FromName, settings.FromAddress!));
             mail.To.Add(MailboxAddress.Parse(message.To));
             mail.Subject = message.Subject;
-            mail.Body = new TextPart("plain") { Text = message.Body };
+            mail.Body = new BodyBuilder { TextBody = message.Body, HtmlBody = message.HtmlBody }.ToMessageBody();
 
             // TLS is mandatory: these messages carry codes.
             var implicitTls = settings.Security == SmtpSecurity.ImplicitTls
