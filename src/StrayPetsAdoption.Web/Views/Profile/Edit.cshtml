@@ -1,0 +1,81 @@
+@model StrayPetsAdoption.Web.ViewModels.Profile.ProfileEditViewModel
+@{
+    ViewData["Title"] = "Edit public profile";
+}
+<h1>Edit public profile</h1>
+<p class="text-muted">Everyone can see this page. Your email address and documents are never shown.</p>
+<form asp-action="Edit" method="post" enctype="multipart/form-data" class="col-md-7">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+    <div class="mb-3">
+        @if (Model.CurrentAvatarUrl is not null)
+        {
+            <img src="@Model.CurrentAvatarUrl" alt="Your profile photo" class="rounded-circle mb-2" width="96" height="96" style="object-fit: cover" />
+            <div class="form-check mb-2">
+                <input asp-for="RemoveAvatar" class="form-check-input" />
+                <label asp-for="RemoveAvatar" class="form-check-label"></label>
+            </div>
+        }
+        <label asp-for="Avatar" class="form-label"></label>
+        <input asp-for="Avatar" class="form-control" accept="image/jpeg,image/png,image/webp" />
+        <span asp-validation-for="Avatar" class="text-danger"></span>
+    </div>
+
+    @if (Model.ShelterName is not null)
+    {
+        <p>Shelter name: <strong>@Model.ShelterName</strong>. <span class="text-muted">It changes only through shelter verification on <a asp-action="Index">My profile</a>.</span></p>
+    }
+
+    <div class="mb-3">
+        <label asp-for="Bio" class="form-label"></label>
+        <textarea asp-for="Bio" class="form-control" rows="5"></textarea>
+        <span asp-validation-for="Bio" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="City" class="form-label"></label>
+        <input asp-for="City" class="form-control" autocomplete="address-level2" />
+        <span asp-validation-for="City" class="text-danger"></span>
+    </div>
+    @if (Model.ManagesPets)
+    {
+        <div class="mb-3">
+            <label asp-for="ServiceArea" class="form-label"></label>
+            <input asp-for="ServiceArea" class="form-control" placeholder="For example: Dasmariñas and nearby Cavite towns" />
+            <span asp-validation-for="ServiceArea" class="text-danger"></span>
+        </div>
+    }
+
+    <fieldset class="mb-3">
+        <legend class="h6">Links (optional, https:// only)</legend>
+        <div class="mb-2">
+            <label asp-for="FacebookUrl" class="form-label"></label>
+            <input asp-for="FacebookUrl" class="form-control" placeholder="https://www.facebook.com/yourpage" />
+            <span asp-validation-for="FacebookUrl" class="text-danger"></span>
+        </div>
+        <div class="mb-2">
+            <label asp-for="InstagramUrl" class="form-label"></label>
+            <input asp-for="InstagramUrl" class="form-control" placeholder="https://www.instagram.com/yourname" />
+            <span asp-validation-for="InstagramUrl" class="text-danger"></span>
+        </div>
+        <div class="mb-2">
+            <label asp-for="TikTokUrl" class="form-label"></label>
+            <input asp-for="TikTokUrl" class="form-control" placeholder="https://www.tiktok.com/@@yourname" />
+            <span asp-validation-for="TikTokUrl" class="text-danger"></span>
+        </div>
+        <div class="mb-2">
+            <label asp-for="WebsiteUrl" class="form-label"></label>
+            <input asp-for="WebsiteUrl" class="form-control" placeholder="https://example.org" />
+            <span asp-validation-for="WebsiteUrl" class="text-danger"></span>
+        </div>
+    </fieldset>
+
+    <button type="submit" class="btn btn-primary">Save profile</button>
+    @if (Model.HasPublicPage)
+    {
+        <a asp-action="Details" asp-route-id="@Model.UserId" class="btn btn-link">View public profile</a>
+    }
+    <a asp-action="Index" class="btn btn-link">Back to my profile</a>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

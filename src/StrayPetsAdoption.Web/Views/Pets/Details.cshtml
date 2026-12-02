@@ -25,7 +25,7 @@
             <dt class="col-sm-4">Size</dt><dd class="col-sm-8">@pet.Size</dd>
             <dt class="col-sm-4">Health</dt><dd class="col-sm-8">@pet.HealthStatus</dd>
             <dt class="col-sm-4">Location</dt><dd class="col-sm-8">@pet.Location</dd>
-            <dt class="col-sm-4">Listed by</dt><dd class="col-sm-8">@pet.Rescuer?.DisplayName <partial name="_VerifiedBadge" model="@(pet.Rescuer?.VerifiedBadge ?? string.Empty)" /></dd>
+            <dt class="col-sm-4">Listed by</dt><dd class="col-sm-8"><a asp-controller="Profile" asp-action="Details" asp-route-id="@pet.RescuerId">@pet.Rescuer?.DisplayName</a> <partial name="_VerifiedBadge" model="@(pet.Rescuer?.VerifiedBadge ?? string.Empty)" /></dd>
         </dl>
         <h2 class="h5">Story</h2>
         <p style="white-space: pre-line">@pet.Description</p>

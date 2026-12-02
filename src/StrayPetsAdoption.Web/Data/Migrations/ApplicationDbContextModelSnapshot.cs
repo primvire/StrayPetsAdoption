@@ -225,6 +225,9 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<DateTimeOffset?>("AcceptedTermsAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
 
@@ -321,6 +324,10 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.Property<string>("SuspensionReason")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("TermsVersion")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("bit");
@@ -565,6 +572,51 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.UserProfile", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("AvatarUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Bio")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("FacebookUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("InstagramUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("ServiceArea")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("TikTokUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("WebsiteUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserProfiles", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -691,11 +743,24 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.Navigation("Rescuer");
                 });
 
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.UserProfile", b =>
+                {
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", "User")
+                        .WithOne("Profile")
+                        .HasForeignKey("StrayPetsAdoption.Web.Models.Entities.UserProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", b =>
                 {
                     b.Navigation("AdoptionApplications");
 
                     b.Navigation("Pets");
+
+                    b.Navigation("Profile");
 
                     b.Navigation("VerificationCodes");
                 });

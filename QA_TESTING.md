@@ -14,6 +14,15 @@ Already set up? [Get updates](#5-get-updates), then re-run the checks marked *ne
 
 | Area | What testers see | Checks |
 |---|---|---|
+| Registration | A required **I agree to the Terms of Service and Privacy Policy** box, with links to both pages | REG-13, REG-14 *new* |
+| Profiles | **Edit public profile**: photo, bio, city, service area (rescuers and shelters) and social links | PRF-01 to PRF-06 *new* |
+| Profiles | Public profile pages, linked from listings and from applications | PRF-07 to PRF-10 *new* |
+| Footer | A **Terms** link next to **Privacy** | REG-14 *new* |
+
+### Previous update
+
+| Area | What testers see | Checks |
+|---|---|---|
 | Login | An email with no account opens an "Account does not exist" popup with a **Register** button | LOG-01 *changed*, LOG-04 *new* |
 | Login | Logging in to an unverified account with the right password sends a new code and opens the code page | OTP-01 *changed*, OTP-11 and OTP-12 *new* |
 | Login | There is no **Verify email** link; the code page opens after registering or logging in | LOG-05 *new* |
@@ -416,6 +425,7 @@ dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
   - **SMTP not configured (the setup in Part 1):** use any address, real or made up, such as `adopter1@example.com`. Codes appear in the terminal and nothing is emailed.
 - Each account needs its own address. With Gmail, one inbox is enough: `yourname+adopter1@gmail.com` and `yourname+rescuer1@gmail.com` count as different accounts here, but both deliver to `yourname@gmail.com`.
 - In the test cases, a code is *sent* when it arrives by email or appears in the terminal.
+- Tick the **Terms of Service and Privacy Policy** box in every registration unless a check says otherwise.
 - There is no **Verify email** link. To reach the code page, register, or log in to the unverified account with its password.
 - Login, code and password reset forms accept 20 submissions a minute each from one computer. If you see "Too many attempts", wait a minute; only SAF-03 needs it on purpose.
 - The checklist is cumulative. Run the sections in order.
@@ -455,6 +465,8 @@ Mark a box only when the result matches exactly.
 - [ ] **REG-10** Register with an email already in use. *Refused: "An account with this email already exists."*
 - [ ] **REG-11** Try mismatched passwords, a password of 7 characters, and `password`. *Each is refused with an explanation.*
 - [ ] **REG-12** The account type list. *Offers Adopter, Rescuer and Shelter only; never Admin.*
+- [ ] **REG-13** Fill in a valid registration but leave the terms box unticked. *Refused: "You must agree to the Terms of Service and Privacy Policy." No account is created and no code is sent.*
+- [ ] **REG-14** Open the **Terms of Service** and **Privacy Policy** links on the registration page and in the footer. *Both pages open and show version v1.0.*
 - [ ] **OTP-01** Within a minute of registering, log in as **Adopter 1** with the correct password. *Not signed in; the Verify email page opens with "Your email is not verified yet. Use the latest code we sent you." No new code is sent, and the code from registration still works.*
 - [ ] **OTP-02** Enter a wrong 6-digit code. *"The code is invalid or has expired."*
 - [ ] **OTP-03** Enter the correct code. *"Your email is verified." and login works.*
@@ -654,6 +666,21 @@ There is no single log page. Each account and listing has its own **Moderation h
 - [ ] **SAF-05** While Adopter 1 applies to a pet, keep its **Edit** page open as the owner, then save. *The same message; the pet's status is unchanged.*
 - [ ] **SAF-06** Copy `pet.jpg` to `pet.gif` and use it as a listing photo. *Refused: "The photo must be a .jpg, .jpeg, .png or .webp file."*
 - [ ] **SAF-07** As Admin, remove a listing that **Adopter 1** has applied to. *The public gets "Page not found"; the owner still sees it in My pets; Adopter 1 still sees the application in My applications.*
+
+### 8. Public profiles
+
+Use **Rescuer 1** unless a check says otherwise. Open **My profile**, then **Edit public profile**.
+
+- [ ] **PRF-01** Add a photo (`pet.jpg`), a bio, a city and a service area, then save. *"Your profile was saved." The photo appears.*
+- [ ] **PRF-02** As **Adopter 1**, open **Edit public profile**. *There is no service area field.*
+- [ ] **PRF-03** Enter `http://www.facebook.com/test` as Facebook. *Refused: it must be an https:// address on facebook.com. Nothing is saved.*
+- [ ] **PRF-04** Enter `https://www.instagram.com/test` as Facebook, then `javascript:alert(1)` as Website. *Both refused.*
+- [ ] **PRF-05** Use `fake.jpg`, then a copy of `pet.jpg` named `pet.gif`, as the photo. *Both refused, with the same messages as PET-03 and SAF-06.*
+- [ ] **PRF-06** Tick **Remove my profile photo** and save. *The photo is gone.*
+- [ ] **PRF-07** Signed out, open a Rescuer 1 listing and click the name under **Listed by**. *The public profile opens with the name, Verified badge, city, service area, bio and links. The email address is not shown anywhere.*
+- [ ] **PRF-08** Click a social link on the public profile. *It opens in a new tab.*
+- [ ] **PRF-09** As **Rescuer 1**, open the applications for a pet and click an applicant's name. *The adopter's public profile opens.*
+- [ ] **PRF-10** As Admin, suspend **Rescuer 2**, then open their public profile. *"Page not found". Reinstate them afterwards.*
 
 ### Reporting a problem
 

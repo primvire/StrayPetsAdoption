@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Accounts;
+using StrayPetsAdoption.Web.Validation;
 
 namespace StrayPetsAdoption.Web.ViewModels.Account;
 
@@ -31,6 +32,10 @@ public class RegisterViewModel : IValidatableObject
     [Display(Name = "Shelter certificate")]
     public IFormFile? ShelterCertificate { get; set; }
 
+    [MustBeTrue(ErrorMessage = AccountService.TermsRequiredMessage)]
+    [Display(Name = "I agree to the Terms of Service and Privacy Policy")]
+    public bool AcceptTerms { get; set; }
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (Role != UserRole.Shelter)
@@ -51,5 +56,5 @@ public class RegisterViewModel : IValidatableObject
 
     /// <summary>Call only when model validation has passed.</summary>
     public RegistrationRequest ToRequest() =>
-        new(FullName, Email, Password, Role!.Value, ValidId!, ShelterName, ShelterCertificate);
+        new(FullName, Email, Password, Role!.Value, ValidId!, ShelterName, ShelterCertificate, AcceptTerms);
 }
