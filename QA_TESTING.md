@@ -1,11 +1,28 @@
 # QA testing guide
 
+- [What changed in this update](#what-changed-in-this-update)
 - [Part 1: Local setup (Windows and Mac)](#part-1-local-setup-windows-and-mac)
 - [Part 2: Test case checklist](#part-2-test-case-checklist)
 
 > **Use sample images only.** Never upload a real government ID, a real certificate or anyone's personal details. Draw a picture with the word SAMPLE on it instead.
 
 Each tester runs the app on their own computer, with their own SQL Server database, administrator and uploads. Verification and reset codes are printed in the terminal unless you configure SMTP.
+
+## What changed in this update
+
+Already set up? [Get updates](#5-get-updates), then re-run the checks marked *new* or *changed*. Your database is updated automatically when the app starts.
+
+| Area | What testers see | Checks |
+|---|---|---|
+| Login | An email with no account opens an "Account does not exist" popup with a **Register** button | LOG-01 *changed*, LOG-04 *new* |
+| Login | Logging in to an unverified account with the right password sends a new code and opens the code page | OTP-01 *changed*, OTP-11 and OTP-12 *new* |
+| Login | There is no **Verify email** link; the code page opens after registering or logging in | LOG-05 *new* |
+| Listings | Saving an edit form after someone else changed the listing is refused with a message | SAF-04, SAF-05 *new* |
+| Listings | Photos also need a `.jpg`, `.jpeg`, `.png` or `.webp` file name | PET-03 *changed*, SAF-06 *new* |
+| Security | Login, code and password reset forms accept 20 submissions a minute each | SAF-03 *new* |
+| Errors | Friendly "Page not found", "Access denied" and "Too many attempts" pages | SAF-01, SAF-02 *new* |
+| Moderation | A removed listing stays visible to its owner and in the adopter's applications | SAF-07 *new* |
+| Setup | Automated tests: `dotnet test` | [Step 6](#6-run-the-automated-tests-optional) |
 
 ## Part 1: Local setup (Windows and Mac)
 
@@ -226,7 +243,7 @@ git pull origin main
 dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
 ```
 
-Your secrets, accounts and uploads are kept.
+Your secrets, accounts and uploads are kept. Database changes, such as new columns, are applied automatically when the app starts. Reopen any form that was open before the update.
 
 ### 6. Run the automated tests (optional)
 
@@ -399,6 +416,8 @@ dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
   - **SMTP not configured (the setup in Part 1):** use any address, real or made up, such as `adopter1@example.com`. Codes appear in the terminal and nothing is emailed.
 - Each account needs its own address. With Gmail, one inbox is enough: `yourname+adopter1@gmail.com` and `yourname+rescuer1@gmail.com` count as different accounts here, but both deliver to `yourname@gmail.com`.
 - In the test cases, a code is *sent* when it arrives by email or appears in the terminal.
+- There is no **Verify email** link. To reach the code page, register, or log in to the unverified account with its password.
+- Login, code and password reset forms accept 20 submissions a minute each from one computer. If you see "Too many attempts", wait a minute; only SAF-03 needs it on purpose.
 - The checklist is cumulative. Run the sections in order.
 
 **Accounts**
@@ -508,7 +527,7 @@ Check each place once the matching account is verified. Finish these after secti
 
 - [ ] **PET-01** **Rescuer 1**: list a pet with `pet.jpg`. *"Pet listed." The pet is Available, and visible when signed out.*
 - [ ] **PET-02** Submit an empty form, then one without a photo. *Refused; required fields are named, and "Choose a photo."*
-- [ ] **PET-03** Use `fake.jpg`, then `cert.pdf`, as the photo. *Both refused: "The photo must be a valid JPEG, PNG or WebP image of up to 40 megapixels."*
+- [ ] **PET-03** Use `fake.jpg`, then `cert.pdf`, as the photo. *`fake.jpg`: "The photo must be a valid JPEG, PNG or WebP image of up to 40 megapixels." `cert.pdf`: "The photo must be a .jpg, .jpeg, .png or .webp file."*
 - [ ] **PET-04** Use `big6.jpg`. *Refused: "The photo must be 5 MB or smaller."*
 - [ ] **PET-05** Enter an age of -1, then 361. *Both refused.*
 - [ ] **PET-06** Enter `<script>alert(1)</script>` as the story. *Shown as plain text; nothing runs.*

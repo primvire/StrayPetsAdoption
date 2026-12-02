@@ -14,6 +14,8 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 ## Features by role
 
 ### Everyone
+- Register and confirm the email with a 6-digit code, sent as soon as the form is submitted
+- Log in; an unverified account gets a new code, and an email with no account is offered registration
 - Browse pets with search and filters for species, age, size, sex, location and status
 - See whether a pet was posted by a Verified Rescuer or Verified Shelter
 - Reset a forgotten password with an emailed code
@@ -58,6 +60,7 @@ Withdrawing or rejecting the last pending application returns the pet to Availab
 | Email | MailKit over SMTP with TLS; codes are printed in the terminal when SMTP is not configured |
 | Images | SkiaSharp |
 | Interface | Razor views, Bootstrap |
+| Testing | xUnit, EF Core with in-memory SQLite |
 
 ## Run it locally
 
@@ -79,7 +82,7 @@ The [QA testing guide](QA_TESTING.md) has the exact commands for each step, trou
 dotnet test
 ```
 
-The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. It covers pet status changes, who may apply, optimistic concurrency, the removed-listing filter and password reset codes. Row locks are SQL Server only, so concurrent requests are not covered there.
+The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 33 tests cover pet status changes, who may apply, optimistic concurrency, the removed-listing filter, password reset codes, and the codes sent on registration and login. Row locks are SQL Server only, so concurrent requests are not covered there.
 
 ## Security highlights
 
@@ -113,6 +116,10 @@ src/StrayPetsAdoption.Web
 ├── Services         Accounts, applications, documents, email, moderation, pets, photos, verification
 ├── ViewModels       Form and page models
 └── Views            Razor pages
+
+tests/StrayPetsAdoption.Tests
+├── Infrastructure   In-memory SQLite database, test clock and fakes
+└── *Tests.cs        Status lifecycle, eligibility, concurrency, visibility, reset and login codes
 ```
 
 ## Project status
