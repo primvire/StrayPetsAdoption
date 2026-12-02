@@ -377,7 +377,7 @@ public class SavedPetTests : IDisposable
     // ---- Insights for rescuers
 
     [Fact]
-    public async Task Save_counts_include_only_active_adopters()
+    public async Task Save_counts_include_every_active_member_but_not_the_owner()
     {
         var rescuer = await _database.AddUserAsync(UserRole.Rescuer);
         var cat = (await _database.AddPetAsync(rescuer, "Popular")).Id;
@@ -397,13 +397,19 @@ public class SavedPetTests : IDisposable
         await SetSuspendedAsync(b, true);
 
         await using var db = _database.CreateContext();
+
+        // The service refuses an owner's save; a row that exists anyway is still never counted.
+        db.SavedPets.Add(SavedPet.Create(rescuer.Id, cat, _database.Clock.GetUtcNow()));
+        await db.SaveChangesAsync();
+
         var service = Saved(db);
-        Assert.Equal(new Dictionary<int, int> { [cat] = 1, [second] = 1, [dog] = 1 }, await service.SaveCountsAsync([cat, second, dog]));
+        // cat: adopter a and the other rescuer (b is suspended); second: a; dog: a.
+        Assert.Equal(new Dictionary<int, int> { [cat] = 2, [second] = 1, [dog] = 1 }, await service.SaveCountsAsync([cat, second, dog]));
 
         await SetSuspendedAsync(b, false);
         var insights = await service.RescuerInsightsAsync(rescuer.Id);
-        Assert.Equal(new RescuerSaveInsights(TotalSaves: 3, cat, "Popular", 2), insights); // cats only: 2 + 1
-        Assert.Equal(5, await service.PublicSavesForRescuerAsync(rescuer.Id)); // every public listing
+        Assert.Equal(new RescuerSaveInsights(TotalSaves: 6, cat, "Popular", 3), insights); // every species: 3 + 1 + 2
+        Assert.Equal(6, await service.PublicSavesForRescuerAsync(rescuer.Id));
         Assert.Equal(new RescuerSaveInsights(0, null, null, 0), await service.RescuerInsightsAsync(otherRescuer));
     }
 

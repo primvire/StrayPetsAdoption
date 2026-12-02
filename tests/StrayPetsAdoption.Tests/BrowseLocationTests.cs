@@ -68,7 +68,68 @@ public class BrowseLocationTests : IDisposable
 
         Assert.Equal([old], await FindAsync("calabarzon", "cavite"));
         Assert.Equal([old], await FindAsync("calabarzon", "cavite", "City of Dasmariñas")); // "City of" is not in the old text
-        Assert.Empty(await FindAsync("calabarzon")); // a region alone needs a PSGC location
+        Assert.Equal([old], await FindAsync("calabarzon")); // a region alone: by a city or province in it
+        Assert.Empty(await FindAsync("NCR"));
+    }
+
+    [Theory]
+    [InlineData("Near the market, Dasmariñas, Cavite", true)] // a city, with accents
+    [InlineData("Brgy. Salitran, dasmarinas", true)] // typed without accents or capitals
+    [InlineData("Somewhere in Laguna", true)] // a province, found as a whole word
+    [InlineData("Lucena, Quezon", true)] // the province of Quezon
+    [InlineData("Calamba, Laguna", true)] // "City of Calamba" without "City of"
+    [InlineData("CALABARZON", true)] // the region itself
+    [InlineData("Calamba", false)] // also a municipality in Misamis Occidental: ambiguous, so not guessed
+    [InlineData("Seawall along Manila Bay", false)] // Manila (NCR), not the Laguna municipality of Bay
+    [InlineData("Imusan Street, Quezon City", false)] // Quezon City is in NCR, not the province of Quezon
+    [InlineData("Cebu City, Cebu", false)] // another region
+    [InlineData("", false)]
+    public async Task A_region_alone_matches_older_free_text_listings_by_its_places(string location, bool matches)
+    {
+        var rescuer = await _database.AddUserAsync(UserRole.Rescuer);
+        var old = (await _database.AddPetAsync(rescuer, "Old")).Id;
+        await using (var db = _database.CreateContext())
+        {
+            var pet = await db.Pets.SingleAsync(p => p.Id == old);
+            (pet.Region, pet.Province, pet.CityOrMunicipality, pet.Location) = (null, null, null, location);
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(matches, (await FindAsync("Region IV-A (CALABARZON)")).Contains(old));
+    }
+
+    [Theory]
+    [InlineData("Near the market, Dasmariñas, Cavite", "Cavite", "City of Dasmariñas")]
+    [InlineData("Quezon City", "Second District", "Quezon City")]
+    [InlineData("Lucena, Quezon", "Quezon", "City of Lucena")]
+    [InlineData("San Jose, Batangas", "Batangas", "San Jose")] // San Jose exists in many provinces; Batangas settles it
+    public void Older_text_is_placed_by_its_parts(string location, string province, string city)
+    {
+        var place = Web.Services.Addresses.LegacyLocationResolver.For(TestDatabase.Addresses).Resolve(location);
+
+        Assert.Equal((province, city), (place?.Province, place?.CityOrMunicipality));
+    }
+
+    [Fact]
+    public async Task Province_and_city_filters_use_the_same_placing()
+    {
+        var rescuer = await _database.AddUserAsync(UserRole.Rescuer);
+        var quezonCity = (await _database.AddPetAsync(rescuer, "Old QC")).Id;
+        var lucena = (await _database.AddPetAsync(rescuer, "Old Lucena")).Id;
+        await using (var db = _database.CreateContext())
+        {
+            foreach (var (id, text) in new[] { (quezonCity, "Quezon City"), (lucena, "Lucena, Quezon") })
+            {
+                var pet = await db.Pets.SingleAsync(p => p.Id == id);
+                (pet.Region, pet.Province, pet.CityOrMunicipality, pet.Location) = (null, null, null, text);
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal([lucena], await FindAsync("calabarzon", "quezon"));
+        Assert.Equal([lucena], await FindAsync("calabarzon", "quezon", "lucena"));
+        Assert.Equal([quezonCity], await FindAsync("NCR", "Second District", "Quezon City"));
     }
 
     [Fact]
@@ -95,7 +156,7 @@ public class BrowseLocationTests : IDisposable
         var criteria = new PetSearchCriteria { Region = region, Province = province, CityOrMunicipality = city };
         Assert.True(criteria.NormalizeLocation(TestDatabase.Addresses));
         await using var db = _database.CreateContext();
-        return (await new PetCatalogService(db).SearchAsync(criteria)).Items.Select(p => p.Id).Order().ToList();
+        return (await new PetCatalogService(db, TestDatabase.Addresses).SearchAsync(criteria)).Items.Select(p => p.Id).Order().ToList();
     }
 
     public void Dispose() => _database.Dispose();

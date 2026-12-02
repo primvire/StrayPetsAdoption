@@ -2,16 +2,19 @@ using Microsoft.EntityFrameworkCore;
 using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.Addresses;
 
 namespace StrayPetsAdoption.Web.Services.Pets;
 
-public class PetCatalogService(ApplicationDbContext db) : IPetCatalogService
+/// <param name="addresses">Lets the location filter also find older listings that have only free text; optional.</param>
+public class PetCatalogService(ApplicationDbContext db, IPhilippineAddressDirectory? addresses = null) : IPetCatalogService
 {
     public const int PageSize = 12;
 
     public async Task<PagedResult<Pet>> SearchAsync(PetSearchCriteria criteria, string? viewerId = null)
     {
         var query = ApplyFilters(db.Pets.AsNoTracking().PubliclyVisible(), criteria);
+        query = await ApplyLocationAsync(query, criteria);
         if (criteria.SavedOnly && viewerId is not null)
         {
             query = query.Where(p => db.SavedPets.Any(s => s.PetId == p.Id && s.UserId == viewerId));
@@ -61,6 +64,43 @@ public class PetCatalogService(ApplicationDbContext db) : IPetCatalogService
         return visible ? pet : null;
     }
 
+    /// <summary>
+    /// The most specific level chosen decides. Listings from before PSGC locations have only free text: each is
+    /// matched by where <see cref="LegacyLocationResolver"/> places it, so "Quezon City" is never taken for the
+    /// province of Quezon and "Manila Bay" never for the municipality of Bay.
+    /// </summary>
+    private async Task<IQueryable<Pet>> ApplyLocationAsync(IQueryable<Pet> query, PetSearchCriteria criteria)
+    {
+        if (criteria.Region is not { Length: > 0 } region)
+        {
+            return query;
+        }
+
+        var province = string.IsNullOrEmpty(criteria.Province) ? null : criteria.Province;
+        var city = province is null || string.IsNullOrEmpty(criteria.CityOrMunicipality) ? null : criteria.CityOrMunicipality;
+
+        List<int> older = [];
+        if (addresses is not null)
+        {
+            var resolver = LegacyLocationResolver.For(addresses);
+            var candidates = await db.Pets.AsNoTracking().PubliclyVisible()
+                .Where(p => p.Region == null)
+                .Select(p => new { p.Id, p.Location })
+                .ToListAsync();
+            older = candidates
+                .Where(p => resolver.Resolve(p.Location) is { } place
+                    && place.Region == region
+                    && (province is null || place.Province == province)
+                    && (city is null || place.CityOrMunicipality == city))
+                .Select(p => p.Id)
+                .ToList();
+        }
+
+        return city is not null ? query.Where(p => (p.CityOrMunicipality == city && p.Province == province) || older.Contains(p.Id))
+            : province is not null ? query.Where(p => (p.Province == province && p.Region == region) || older.Contains(p.Id))
+            : query.Where(p => p.Region == region || older.Contains(p.Id));
+    }
+
     private static IQueryable<Pet> ApplyFilters(IQueryable<Pet> query, PetSearchCriteria criteria)
     {
         if (!string.IsNullOrWhiteSpace(criteria.Search))
@@ -69,25 +109,6 @@ public class PetCatalogService(ApplicationDbContext db) : IPetCatalogService
             query = query.Where(p => p.Name.Contains(text)
                 || (p.Breed != null && p.Breed.Contains(text))
                 || p.Story.Contains(text));
-        }
-
-        // The most specific level chosen decides. Listings from before PSGC locations have only free text, which
-        // still matches a chosen province or city by name.
-        if (criteria.CityOrMunicipality is { Length: > 0 } city)
-        {
-            var province = criteria.Province;
-            const string cityOf = "City of ";
-            var bareCity = city.StartsWith(cityOf, StringComparison.Ordinal) ? city[cityOf.Length..] : city;
-            query = query.Where(p => (p.CityOrMunicipality == city && p.Province == province)
-                || (p.Region == null && p.Location.Contains(bareCity)));
-        }
-        else if (criteria.Province is { Length: > 0 } province)
-        {
-            query = query.Where(p => p.Province == province || (p.Region == null && p.Location.Contains(province)));
-        }
-        else if (criteria.Region is { Length: > 0 } region)
-        {
-            query = query.Where(p => p.Region == region);
         }
 
         if (criteria.Species is { } species)

@@ -12,14 +12,14 @@
 {
     <div class="card mb-3" id="save-insights">
         <div class="card-body py-2 d-flex flex-wrap gap-4 align-items-center">
-            <div><span class="fs-3 fw-bold">@insights.TotalSaves</span> <span class="small">&#9829; Total saves across your cats</span></div>
+            <div><span class="fs-3 fw-bold">@insights.TotalSaves</span> <span class="small">&#9829; Total saves across your pets</span></div>
             @if (insights.MostSavedPetId is { } topId)
             {
-                <div class="small">Most saved cat: <a asp-controller="Pets" asp-action="Details" asp-route-id="@topId" class="fw-semibold">@insights.MostSavedPetName</a> (@insights.MostSavedCount @(insights.MostSavedCount == 1 ? "save" : "saves"))</div>
+                <div class="small">Most saved pet: <a asp-controller="Pets" asp-action="Details" asp-route-id="@topId" class="fw-semibold">@insights.MostSavedPetName</a> (@insights.MostSavedCount @(insights.MostSavedCount == 1 ? "save" : "saves"))</div>
             }
             else
             {
-                <div class="small text-muted">No adopter has saved your cats yet. Clear photos and a full story help.</div>
+                <div class="small text-muted">Nobody has saved your pets yet. Clear photos and a full story help.</div>
             }
         </div>
     </div>
@@ -44,7 +44,7 @@ else
                     <a asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id">@pet.Name</a>
                     @if (saveCounts.GetValueOrDefault(pet.Id) is var saves and > 0)
                     {
-                        <div class="small text-muted">&#9829; Saved by @saves @(saves == 1 ? "adopter" : "adopters")</div>
+                        <div class="small text-muted">&#9829; Saved by @saves @(saves == 1 ? "person" : "people")</div>
                     }
                 </td>
                 <td>@pet.Species</td>

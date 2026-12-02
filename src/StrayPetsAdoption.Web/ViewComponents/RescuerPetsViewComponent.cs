@@ -5,7 +5,7 @@ using StrayPetsAdoption.Web.ViewModels.SavedPets;
 
 namespace StrayPetsAdoption.Web.ViewComponents;
 
-/// <summary>A rescuer's open listings, with hearts, and how often adopters saved their pets, for the public profile.</summary>
+/// <summary>A rescuer's open listings, with hearts, and how often members saved their pets, for the public profile.</summary>
 public class RescuerPetsViewComponent(IPetCatalogService catalog, ISavedPetService saved) : ViewComponent
 {
     private const int Count = 8;

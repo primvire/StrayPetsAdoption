@@ -7,14 +7,16 @@ using StrayPetsAdoption.Web.Services.Pets;
 namespace StrayPetsAdoption.Web.Services.Dashboards;
 
 /// <summary>What a rescuer or shelter should look at next.</summary>
-public record RescuerSummary(int PendingApplications, int UnreadMessages, int AvailableCats)
+public record RescuerSummary(int PendingApplications, int UnreadMessages, int AvailablePets)
 {
     /// <summary>Something is waiting for the rescuer, so the alert banner is shown.</summary>
     public bool NeedsAction => PendingApplications > 0 || UnreadMessages > 0;
 }
 
 /// <summary>What the administrators should look at next.</summary>
-public record AdminSummary(int SuspendedUsers, int ActiveListings);
+/// <param name="PendingVerifications">Members with an ID or shelter certificate waiting for review.</param>
+/// <param name="PendingApplications">Applications waiting for a rescuer's decision, across the platform.</param>
+public record AdminSummary(int SuspendedUsers, int ActiveListings, int PendingVerifications, int PendingApplications);
 
 /// <summary>Counts for the status cards. Read-only queries; nothing is tracked or changed.</summary>
 public interface IDashboardService
@@ -36,7 +38,6 @@ public class DashboardService(ApplicationDbContext db, IChatService chat) : IDas
         await db.Pets
             .AsNoTracking()
             .CountAsync(p => p.RescuerId == rescuerId
-                && p.Species == PetSpecies.Cat
                 && !p.IsArchived
                 && (p.Status == PetStatus.Available || p.Status == PetStatus.NeedsFoster)));
 
@@ -45,5 +46,14 @@ public class DashboardService(ApplicationDbContext db, IChatService chat) : IDas
         await db.Pets
             .AsNoTracking()
             .PubliclyVisible()
-            .CountAsync(p => p.Status != PetStatus.Adopted && p.Status != PetStatus.Reunited));
+            .CountAsync(p => p.Status != PetStatus.Adopted && p.Status != PetStatus.Reunited),
+        // The same rule as the verification queue.
+        await db.Users
+            .AsNoTracking()
+            .CountAsync(u => (u.IdVerificationStatus == IdVerificationStatus.Pending && u.ValidIdFileName != null)
+                || u.ShelterVerificationStatus == ShelterVerificationStatus.Pending),
+        await db.AdoptionApplications
+            .IncludingRemovedPets()
+            .AsNoTracking()
+            .CountAsync(a => a.Status == ApplicationStatus.Pending));
 }

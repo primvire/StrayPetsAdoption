@@ -56,5 +56,5 @@ public record SavedPetItem(SavedPet Saved, Pet Pet, ApplicationStatus? MyApplica
 /// <param name="OpenPets">Every saved pet still open for adoption, for "Copy summary text".</param>
 public record SavedPetsPage(PagedResult<SavedPetItem> Results, bool HasProfileCity, IReadOnlyList<Pet> OpenPets, int TotalSaved);
 
-/// <summary>For the rescuer's cards: saves by adopters across their listings, and the most saved one.</summary>
+/// <summary>For the rescuer's cards: saves by active members across all of their pets, and the most saved one.</summary>
 public record RescuerSaveInsights(int TotalSaves, int? MostSavedPetId, string? MostSavedPetName, int MostSavedCount);
