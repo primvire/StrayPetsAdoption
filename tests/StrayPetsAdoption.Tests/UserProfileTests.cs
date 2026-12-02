@@ -192,5 +192,7 @@ public class UserProfileTests : IDisposable
         }
 
         public void Delete(string? url) => Deleted.Add(url);
+
+        public string? PrivateFilePath(string? url) => null;
     }
 }

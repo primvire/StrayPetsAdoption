@@ -47,7 +47,7 @@ public sealed class TestDatabase : IDisposable
 
     public AdopterApplicationService Applications(ApplicationDbContext db) => new(db, Addresses, Notifier);
 
-    public ApplicationReviewService Reviews(ApplicationDbContext db) => new(db, Notifier);
+    public ApplicationReviewService Reviews(ApplicationDbContext db) => new(db, Notifier, Clock);
 
     /// <summary>A new context, as each web request gets; contexts share the database.</summary>
     public ApplicationDbContext CreateContext() => new TestDbContext(_options);

@@ -31,6 +31,10 @@ else
                 <td>@application.CreatedAt.LocalDateTime.ToString("MMM d, yyyy h:mm tt")</td>
                 <td><span class="badge @ApplicationDisplay.BadgeClass(application.Status)">@application.Status</span></td>
                 <td>
+                    @if (application.Status == ApplicationStatus.Approved && application.Conversation is not null)
+                    {
+                        <a asp-controller="Messages" asp-action="Conversation" asp-route-id="@application.Conversation.Id" class="btn btn-sm btn-primary">Open chat</a>
+                    }
                     @if (application.Status == ApplicationStatus.Pending)
                     {
                         <form asp-action="Withdraw" asp-route-id="@application.Id" method="post">

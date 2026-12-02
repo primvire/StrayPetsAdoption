@@ -25,6 +25,10 @@ public class ListingEditViewModel : PetFormViewModel
     [ValidateNever]
     public IReadOnlyList<ModerationLog> History { get; set; } = [];
 
+    /// <summary>Display only: the adoption chat, when the pet has been adopted.</summary>
+    [ValidateNever]
+    public int? ConversationId { get; set; }
+
     public ListingEdit ToEdit() => new(
         ToDetails(), string.IsNullOrWhiteSpace(ModerationNote) ? null : ModerationNote.Trim(), RemovePhotoIds, GetRowVersion());
 }

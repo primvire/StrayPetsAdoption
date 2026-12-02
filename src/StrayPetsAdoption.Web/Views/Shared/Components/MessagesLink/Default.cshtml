@@ -1,0 +1,8 @@
+@model int
+<a class="nav-link text-dark" href="/Messages" aria-label="Messages@(Model > 0 ? $", {Model} unread" : "")">
+    Messages
+    @if (Model > 0)
+    {
+        <span class="badge rounded-pill bg-danger" aria-hidden="true">@(Model > 99 ? "99+" : Model.ToString())</span>
+    }
+</a>

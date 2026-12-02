@@ -7,6 +7,10 @@
 <h1>@pet.Name</h1>
 <p>
     Owner: @pet.Rescuer?.FullName (@pet.Rescuer?.Email) <partial name="_VerifiedBadge" model="@(pet.Rescuer?.VerifiedBadge ?? string.Empty)" /><br />
+    @if (Model.ConversationId is { } conversationId)
+    {
+        <a asp-area="" asp-controller="Messages" asp-action="Conversation" asp-route-id="@conversationId">View the adoption chat (read-only)</a><br />
+    }
     Status: @pet.Status. Visibility: @(pet.IsRemovedByAdmin ? "Removed by admin" : pet.IsArchived ? "Archived by owner" : pet.Rescuer!.IsSuspended ? "Hidden (owner suspended)" : "Public").
 </p>
 <h2 class="h4">@action listing</h2>
