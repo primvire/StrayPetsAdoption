@@ -1,0 +1,120 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using StrayPetsAdoption.Web.Hosting;
+using StrayPetsAdoption.Web.Models.Common;
+using StrayPetsAdoption.Web.Services.Chat;
+using StrayPetsAdoption.Web.ViewModels.Messages;
+
+namespace StrayPetsAdoption.Web.Controllers;
+
+/// <summary>
+/// Post-adoption chat and the inbox. The service decides access; this controller only turns its answers into pages
+/// and JSON. Every response is private and never cached.
+/// </summary>
+[Authorize]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public class MessagesController(IChatService chat) : Controller
+{
+    // A 5 MB photo plus the form's text.
+    private const int MaxSendBytes = 6 * 1024 * 1024;
+
+    private string UserId => User.GetUserId()!;
+
+    private bool IsAdmin => User.IsInRole(AppRoles.Admin);
+
+    [HttpGet("/Messages")]
+    public async Task<IActionResult> Index(string? search, string? show, int pageNumber = 1)
+    {
+        var unreadOnly = string.Equals(show, "unread", StringComparison.OrdinalIgnoreCase);
+        return View(new InboxViewModel(await chat.InboxAsync(UserId, search, unreadOnly, pageNumber), search, unreadOnly));
+    }
+
+    [HttpGet("/Messages/{id:int}")]
+    public async Task<IActionResult> Conversation(int id)
+    {
+        var thread = await chat.OpenAsync(id, UserId, IsAdmin);
+        if (thread is null)
+        {
+            return NotFound();
+        }
+
+        var messages = await chat.GetMessagesAsync(id, UserId, IsAdmin) ?? [];
+        if (thread.Access != ChatAccess.AdminReadOnly)
+        {
+            await chat.MarkReadAsync(id, UserId);
+        }
+
+        return View(new ConversationViewModel(thread, messages));
+    }
+
+    /// <summary>Polled by the page while it is visible: messages after <paramref name="after"/>, and what was seen.</summary>
+    [HttpGet("/Messages/{id:int}/Poll")]
+    public async Task<IActionResult> Poll(int id, long after = 0)
+    {
+        var messages = await chat.GetMessagesAsync(id, UserId, IsAdmin, after);
+        if (messages is null)
+        {
+            return NotFound();
+        }
+
+        var thread = await chat.OpenAsync(id, UserId, IsAdmin);
+        return Json(new { messages, canSend = thread?.CanSend == true, seenUpTo = await chat.SeenUpToAsync(id, UserId) });
+    }
+
+    [HttpPost("/Messages/{id:int}/Send"), RequestSizeLimit(MaxSendBytes), EnableRateLimiting(AuthRateLimiting.ChatPolicyName)]
+    public async Task<IActionResult> Send(int id, SendMessageForm form)
+    {
+        var result = ModelState.IsValid
+            ? await chat.SendAsync(id, UserId, form.Body, form.Photo, form.ClientMessageId)
+            : ChatSendResult.Invalid(ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage);
+
+        if (WantsJson)
+        {
+            return result.Status switch
+            {
+                ChatSendStatus.Sent or ChatSendStatus.Duplicate => Json(new { message = result.Message }),
+                ChatSendStatus.NotAllowed => StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error }),
+                _ => BadRequest(new { error = result.Error }),
+            };
+        }
+
+        // Without JavaScript the form posts normally and the page reloads.
+        if (result.Status == ChatSendStatus.NotAllowed)
+        {
+            return NotFound();
+        }
+
+        if (result.Error is not null)
+        {
+            TempData[TempDataKeys.StatusMessage] = result.Error;
+        }
+
+        return RedirectToAction(nameof(Conversation), new { id });
+    }
+
+    [HttpPost("/Messages/{id:int}/Read")]
+    public async Task<IActionResult> Read(int id) => Json(new { marked = await chat.MarkReadAsync(id, UserId) });
+
+    /// <summary>A chat photo, only for the conversation's participants and administrators.</summary>
+    [HttpGet("/Messages/Photo/{fileName}")]
+    public async Task<IActionResult> Photo(string fileName)
+    {
+        var path = await chat.FindPhotoFileAsync(fileName, UserId, IsAdmin);
+        if (path is null || !System.IO.File.Exists(path))
+        {
+            return NotFound();
+        }
+
+        Response.Headers.XContentTypeOptions = "nosniff";
+        var contentType = Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            _ => "image/jpeg",
+        };
+        return PhysicalFile(path, contentType);
+    }
+
+    private bool WantsJson => Request.Headers.Accept.Any(a => a?.Contains("application/json") == true);
+}

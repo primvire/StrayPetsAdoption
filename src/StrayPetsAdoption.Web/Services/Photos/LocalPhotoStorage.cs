@@ -70,5 +70,22 @@ public class LocalPhotoStorage(
         }
     }
 
-    public static string UrlPrefix(PhotoCategory category) => $"{RequestPath}/{StoragePaths.FolderName(category)}/";
+    /// <summary>Chat photos are not under <see cref="RequestPath"/>: MessagesController serves them after checking access.</summary>
+    public const string ChatPhotoPath = "/Messages/Photo/";
+
+    public static string UrlPrefix(PhotoCategory category) => category == PhotoCategory.Chat
+        ? ChatPhotoPath
+        : $"{RequestPath}/{StoragePaths.FolderName(category)}/";
+
+    public string? PrivateFilePath(string? url)
+    {
+        if (url?.StartsWith(ChatPhotoPath, StringComparison.Ordinal) != true)
+        {
+            return null;
+        }
+
+        // GetFileName strips any directory part, so nothing outside the chat folder can be opened.
+        var name = Path.GetFileName(url);
+        return name.Length == 0 ? null : Path.Combine(paths.PhotoFolder(PhotoCategory.Chat), name);
+    }
 }

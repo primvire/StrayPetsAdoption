@@ -17,6 +17,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
 
+    public DbSet<AdoptionConversation> AdoptionConversations => Set<AdoptionConversation>();
+
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder); // Must run first: configures the Identity tables.

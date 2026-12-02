@@ -106,8 +106,40 @@ public class AdoptionEmailTests : IDisposable
         Assert.Equal("Your application to adopt Mingming was approved", email.Subject);
         Assert.StartsWith("Congratulations", email.Body);
         Assert.Contains("Next steps:", email.Body);
-        Assert.Contains("https://site.example" + AdoptionNotifier.ApprovedFollowUpPath, email.Body);
-        Assert.Contains("<a href=\"https://site.example/AdoptionApplications\">", email.HtmlBody);
+        var conversationId = await ConversationIdAsync(await _database.GetApplicationIdAsync(petId, adopterId));
+        Assert.Contains($"Open the chat: https://site.example/Messages/{conversationId}", email.Body);
+        Assert.Contains($"<a href=\"https://site.example/Messages/{conversationId}\">Open the chat</a>", email.HtmlBody);
+    }
+
+    [Fact]
+    public async Task New_chat_message_email_names_the_sender_but_not_the_text()
+    {
+        var (petId, adopterId, rescuer) = await SetUpAsync(petName: "Mingming <b>");
+        await using (var db = _database.CreateContext())
+        {
+            await _database.Applications(db).ApplyAsync(petId, adopterId, Samples.Application);
+            await _database.Reviews(db).ApproveAsync(await _database.GetApplicationIdAsync(petId, adopterId), rescuer);
+        }
+
+        var conversationId = await ConversationIdAsync(await _database.GetApplicationIdAsync(petId, adopterId));
+        long messageId;
+        await using (var db = _database.CreateContext())
+        {
+            var conversation = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(db.AdoptionConversations, c => c.Id == conversationId);
+            var message = conversation.Post(adopterId, "My secret address is 12 Rizal St.", null, null, _database.Clock.GetUtcNow());
+            await db.SaveChangesAsync();
+            messageId = message.Id;
+        }
+
+        Assert.True(await NotifierAsync().NewChatMessageAsync(messageId));
+
+        var email = Assert.Single(_sender.Sent);
+        Assert.EndsWith("@test.example", email.To);
+        Assert.NotEqual(email.To, (await _database.GetPetAsync(petId)).RescuerId);
+        Assert.Equal("New message about Mingming <b>", email.Subject);
+        Assert.Contains($"https://site.example/Messages/{conversationId}", email.Body);
+        Assert.DoesNotContain("Rizal", email.Body + email.HtmlBody);
+        Assert.Contains("Mingming &lt;b&gt;", email.HtmlBody);
     }
 
     [Fact]
@@ -139,6 +171,13 @@ public class AdoptionEmailTests : IDisposable
 
         Assert.DoesNotContain('\n', email.Subject);
         Assert.DoesNotContain('\r', email.Subject);
+    }
+
+    private async Task<int> ConversationIdAsync(int applicationId)
+    {
+        await using var db = _database.CreateContext();
+        return await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(
+            db.AdoptionConversations.Where(c => c.AdoptionApplicationId == applicationId).Select(c => c.Id));
     }
 
     private AdoptionNotifier NotifierAsync() => new(

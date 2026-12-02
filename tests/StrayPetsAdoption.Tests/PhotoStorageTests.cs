@@ -42,6 +42,22 @@ public class PhotoStorageTests : IDisposable
         Assert.False(File.Exists(file));
     }
 
+    [Fact]
+    public async Task Chat_photos_are_kept_outside_the_public_folder()
+    {
+        var result = await _storage.SaveAsync(new FakeFile(Png(), "chat.png"), PhotoCategory.Chat);
+
+        Assert.StartsWith("/Messages/Photo/", result.Url);
+        var path = _storage.PrivateFilePath(result.Url);
+        Assert.True(File.Exists(path));
+        Assert.False(path!.StartsWith(_paths.Uploads, StringComparison.OrdinalIgnoreCase));
+        Assert.Null(_storage.PrivateFilePath("/uploads/pets/a.png"));
+        Assert.Equal(Path.Combine(_paths.PhotoFolder(PhotoCategory.Chat), "x.png"), _storage.PrivateFilePath("/Messages/Photo/../../x.png"));
+
+        _storage.Delete(result.Url);
+        Assert.False(File.Exists(path));
+    }
+
     [Theory]
     [InlineData("photo.gif", "The photo must be a .jpg, .jpeg, .png or .webp file.")]
     [InlineData("photo", "The photo must be a .jpg, .jpeg, .png or .webp file.")]

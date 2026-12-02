@@ -6,7 +6,8 @@ using StrayPetsAdoption.Web.Services.Notifications;
 
 namespace StrayPetsAdoption.Web.Services.Applications;
 
-public class ApplicationReviewService(ApplicationDbContext db, IAdoptionNotifier notifier) : IApplicationReviewService
+public class ApplicationReviewService(ApplicationDbContext db, IAdoptionNotifier notifier, TimeProvider timeProvider)
+    : IApplicationReviewService
 {
     // Owners still review applications for a listing an administrator removed.
     public Task<Pet?> FindPetWithApplicationsAsync(int petId, string rescuerId) => db.Pets
@@ -15,6 +16,8 @@ public class ApplicationReviewService(ApplicationDbContext db, IAdoptionNotifier
         .Include(p => p.Photos)
         .Include(p => p.Applications.OrderByDescending(a => a.CreatedAt))
         .ThenInclude(a => a.Adopter)
+        .Include(p => p.Applications)
+        .ThenInclude(a => a.Conversation)
         .SingleOrDefaultAsync(p => p.Id == petId && p.RescuerId == rescuerId);
 
     public async Task<ApplicationChangeResult> ApproveAsync(int applicationId, string rescuerId)
@@ -54,6 +57,9 @@ public class ApplicationReviewService(ApplicationDbContext db, IAdoptionNotifier
         var closedIds = competing.Select(a => a.Id).ToList();
 
         pet.MarkAdopted();
+
+        // In the same transaction, so the approval email's chat link works the moment it arrives.
+        db.AdoptionConversations.Add(AdoptionConversation.StartFor(application, pet.RescuerId, timeProvider.GetUtcNow()));
         try
         {
             await db.SaveChangesAsync();

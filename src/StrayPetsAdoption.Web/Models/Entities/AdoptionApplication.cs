@@ -36,6 +36,9 @@ public class AdoptionApplication : AuditableEntity
 
     public ApplicationStatus Status { get; private set; } = ApplicationStatus.Pending;
 
+    /// <summary>The post-adoption chat; only approved applications have one.</summary>
+    public AdoptionConversation? Conversation { get; private set; }
+
     public bool TryApprove() => TryLeavePending(ApplicationStatus.Approved);
 
     public bool TryReject() => TryLeavePending(ApplicationStatus.Rejected);
