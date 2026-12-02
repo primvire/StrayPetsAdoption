@@ -25,6 +25,36 @@ Already set up? [Get updates](#5-get-updates), then re-run the checks marked *ne
 | Emails | The rescuer gets an email for each new application; the adopter gets one when approved, and a polite one when rejected or when the pet goes to someone else | EML-01 to EML-06 *new* |
 | Moderation | Admins tick the photos to delete | MOD-13 *changed* |
 
+### How to re-test this update
+
+Work through these in order; each step names the checks to tick in Part 2. Use the accounts from [Before you start](#before-you-start).
+
+1. **Update and start.** Stop the app, run `git pull origin main`, then `dotnet test` (must end with `Failed: 0`) and `node tests/js/address-cascade.test.js` (must end with `all passed`; skip it if Node.js is not installed). Start the app; the database is updated on start.
+2. **Navigation** (NAV-01 to NAV-04). The top right shows your first name, not your email. Clicking it opens your public profile; only your own has **Edit profile** and **Account and verification**. **My profile** in the checks below means **Account and verification**.
+3. **Profile address** (PRF-01, PRF-11 to PRF-14). On **Edit profile**, choose a region, then province, city and barangay from the lists. Check that the lists fill one after another, that a mismatched place is refused, and that your public profile shows only "City, Province", never the barangay, street, postal code or number.
+4. **Listings** (PET-07, PET-08, PET-13 to PET-20). As **Rescuer 1**:
+   - Open **List a pet**: the location lists already hold your profile's region, province and city.
+   - Fill in personality, compatibility and health, and tick **Also looking for a foster home**.
+   - On **Photos**, add photos, captions and a main photo; delete one.
+   - On the pet's page, check the carousel, captions, badges and health checklist. The status reads **Needs foster**.
+5. **Browse** (BRW-14, BRW-15, PET-20). Try the spayed/neutered and good-with filters, the **Needs foster** status, and the location filter with your city's name.
+6. **Applications** (APP-04, APP-16 to APP-23). As **Adopter 1** with an empty profile address:
+   - Apply with the lists, and leave **Save this address to my profile** ticked. Your profile then shows the address.
+   - Change your profile address and start another application: the form shows the profile's address, and the box is unticked.
+   - Turn JavaScript off once to try the typed fallback (APP-18).
+7. **Emails** (EML-01 to EML-06). Without Gmail set up, each email appears in the terminal as an `===== EMAIL NOT SENT =====` block:
+   - The rescuer gets one per application.
+   - The approved adopter gets "…was approved".
+   - A rejected adopter gets "Update on your application…".
+   - Everyone else still pending when one is approved also gets that update, saying the pet went to another applicant.
+8. **Admin** (MOD-13). On **Listings > Inspect**, tick **Delete** under one photo; when the main photo goes, the next becomes main.
+
+**Expected after updating, not bugs:**
+- **Older listings** keep their typed location until edited; saving then asks for the region, province and city.
+- **Profile city:** a city typed before this update is kept, but must be chosen from the lists the next time the profile is saved.
+- **Older applications** have no address, so the owner's page shows none for them.
+- **Approval email link** opens **My applications** for now; the post-adoption chat comes in a later update.
+
 ### Previous update (terms and profiles)
 
 | Area | What testers see | Checks |
