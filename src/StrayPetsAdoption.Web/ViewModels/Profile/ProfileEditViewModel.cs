@@ -73,9 +73,6 @@ public class ProfileEditViewModel
     [ValidateNever]
     public string? ShelterName { get; private set; }
 
-    [ValidateNever]
-    public bool HasPublicPage { get; private set; }
-
     public static ProfileEditViewModel From(ApplicationUser user, UserProfile? profile)
     {
         var model = new ProfileEditViewModel
@@ -104,7 +101,6 @@ public class ProfileEditViewModel
         CurrentAvatarUrl = profile?.AvatarUrl;
         ManagesPets = user.Role is UserRole.Rescuer or UserRole.Shelter;
         ShelterName = user.ShelterName;
-        HasPublicPage = user.EmailConfirmed && !user.IsSuspended;
     }
 
     public ProfileDetails ToDetails() => new(Bio, ServiceArea, FacebookUrl, InstagramUrl, TikTokUrl, WebsiteUrl)

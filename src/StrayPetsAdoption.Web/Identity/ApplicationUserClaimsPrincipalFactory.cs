@@ -5,7 +5,7 @@ using StrayPetsAdoption.Web.Models.Entities;
 
 namespace StrayPetsAdoption.Web.Identity;
 
-/// <summary>Adds the verified badge so the navbar can show it without another query.</summary>
+/// <summary>Adds the first name and verified badge so the navbar can show them without another query.</summary>
 public class ApplicationUserClaimsPrincipalFactory(
     UserManager<ApplicationUser> userManager,
     RoleManager<IdentityRole> roleManager,
@@ -15,6 +15,7 @@ public class ApplicationUserClaimsPrincipalFactory(
     protected override async Task<ClaimsIdentity> GenerateClaimsAsync(ApplicationUser user)
     {
         var identity = await base.GenerateClaimsAsync(user);
+        identity.AddClaim(new Claim(AppClaimTypes.FirstName, AppClaimTypes.FirstNameOf(user.FullName)));
         if (user.VerifiedBadge is { } badge)
         {
             identity.AddClaim(new Claim(AppClaimTypes.VerifiedBadge, badge));

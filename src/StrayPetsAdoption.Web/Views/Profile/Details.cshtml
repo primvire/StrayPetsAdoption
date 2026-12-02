@@ -21,6 +21,13 @@
         <div class="text-muted">@Model.Role · Member since @Model.MemberSince.ToString("MMMM yyyy")</div>
     </div>
 </div>
+@if (ViewData[StrayPetsAdoption.Web.Controllers.ProfileController.IsOwnProfileKey] is true)
+{
+    <p>
+        <a asp-action="Edit" class="btn btn-primary">Edit profile</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Account and verification</a>
+    </p>
+}
 <dl class="row">
     @if (Model.Location is not null)
     {

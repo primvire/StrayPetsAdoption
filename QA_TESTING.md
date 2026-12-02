@@ -21,6 +21,7 @@ Already set up? [Get updates](#5-get-updates), then re-run the checks marked *ne
 | Browse | Filters for spayed/neutered and good with kids, cats or dogs; a **Needs foster** status | BRW-14, BRW-15 *new* |
 | Applications | Home address with Region > Province > City/Municipality > Barangay lists, pre-filled from your profile or last application | APP-04 *changed*, APP-16 to APP-23 *new* |
 | Profiles | Your address and contact number on **Edit public profile**; only the city and province are public. **Save this address to my profile** on the application form | PRF-01 *changed*, PRF-11 to PRF-14 *new* |
+| Navigation | Your first name at the top right opens your public profile, with **Edit profile** and **Account and verification**; no other "View public profile" buttons | NAV-01 to NAV-04 *new* |
 | Emails | The rescuer gets an email for each new application; the adopter gets one when approved, and a polite one when rejected or when the pet goes to someone else | EML-01 to EML-06 *new* |
 | Moderation | Admins tick the photos to delete | MOD-13 *changed* |
 
@@ -440,6 +441,7 @@ dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
 - Each account needs its own address. With Gmail, one inbox is enough: `yourname+adopter1@gmail.com` and `yourname+rescuer1@gmail.com` count as different accounts here, but both deliver to `yourname@gmail.com`.
 - In the test cases, a code is *sent* when it arrives by email or appears in the terminal.
 - Tick the **Terms of Service and Privacy Policy** box in every registration unless a check says otherwise.
+- **My profile** means the account and verification page: click your first name at the top right, then **Account and verification**.
 - There is no **Verify email** link. To reach the code page, register, or log in to the unverified account with its password.
 - Login, code and password reset forms accept 20 submissions a minute each from one computer. If you see "Too many attempts", wait a minute; only SAF-03 needs it on purpose.
 - The checklist is cumulative. Run the sections in order.
@@ -712,7 +714,7 @@ There is no single log page. Each account and listing has its own **Moderation h
 
 ### 8. Public profiles
 
-Use **Rescuer 1** unless a check says otherwise. Open **My profile**, then **Edit public profile**.
+Use **Rescuer 1** unless a check says otherwise. Click your first name at the top right, then **Edit profile**.
 
 - [ ] **PRF-01** Add a photo (`pet.jpg`), a bio, a region, province and city from the lists, and a service area, then save. *"Your profile was saved." The photo appears.*
 - [ ] **PRF-02** As **Adopter 1**, open **Edit public profile**. *There is no service area field.*
@@ -728,6 +730,13 @@ Use **Rescuer 1** unless a check says otherwise. Open **My profile**, then **Edi
 - [ ] **PRF-12** Choose Laguna and then a Cavite city with JavaScript off, by typing. *Refused: the places do not belong together. Nothing is saved.*
 - [ ] **PRF-13** Enter a street address without a barangay. *Refused: "Choose your barangay before adding a street address or postal code."*
 - [ ] **PRF-14** Clear the region and save. *The whole address is removed.*
+
+### 9. Navigation
+
+- [ ] **NAV-01** Sign in as **Adopter 1** (full name, for example, `Juan Dela Cruz`). *The top right shows `Juan`, not the email address. Hovering shows the email.*
+- [ ] **NAV-02** Click the first name. *Your public profile opens, with **Edit profile** and **Account and verification** buttons. There is no separate "View profile" link anywhere in the menu, on My profile or on Edit profile.*
+- [ ] **NAV-03** Open another member's public profile. *No **Edit profile** or **Account and verification** buttons.*
+- [ ] **NAV-04** Sign in as **Admin**. *The top right shows the admin's first name as plain text; administrators have no public profile.*
 
 ### Reporting a problem
 

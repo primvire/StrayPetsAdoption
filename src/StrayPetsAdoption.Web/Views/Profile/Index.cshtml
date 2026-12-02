@@ -12,10 +12,6 @@
 </dl>
 <p>
     <a asp-action="Edit" class="btn btn-primary">Edit public profile</a>
-    @if (user.EmailConfirmed && !user.IsSuspended)
-    {
-        <a asp-action="Details" asp-route-id="@user.Id" class="btn btn-outline-secondary">View public profile</a>
-    }
 </p>
 
 <h2 class="h4">Valid ID</h2>

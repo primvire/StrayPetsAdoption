@@ -19,6 +19,8 @@ public class ProfileController(IVerificationSubmissionService verification, IUse
     // Above the 10 MB document limit, so a slightly large file gets a message instead of a dropped request.
     private const int MaxRequestBytes = 15 * 1024 * 1024;
 
+    public const string IsOwnProfileKey = "IsOwnProfile";
+
     // Above the 5 MB photo limit, for the same reason.
     private const int MaxAvatarRequestBytes = 10 * 1024 * 1024;
 
@@ -88,7 +90,14 @@ public class ProfileController(IVerificationSubmissionService verification, IUse
     public async Task<IActionResult> Details(string id)
     {
         var profile = await profiles.FindPublicAsync(id);
-        return profile is null ? NotFound() : View(profile);
+        if (profile is null)
+        {
+            return NotFound();
+        }
+
+        // The navbar's name link lands here; the owner gets the way on to their settings.
+        ViewData[IsOwnProfileKey] = User.GetUserId() == id;
+        return View(profile);
     }
 
     private SubmissionResult InvalidForm() =>
