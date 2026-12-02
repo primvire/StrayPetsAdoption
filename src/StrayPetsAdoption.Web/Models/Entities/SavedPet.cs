@@ -10,7 +10,7 @@ public enum SavedPetTag
 
 /// <summary>
 /// A pet a member saved with the heart button, with an optional private tag and note. Only the member sees it;
-/// rescuers see only how many adopters saved their pets.
+/// rescuers see only how many people saved their pets.
 /// </summary>
 public class SavedPet
 {
