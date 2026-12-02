@@ -14,7 +14,7 @@ public record RescuerSummary(int PendingApplications, int UnreadMessages, int Av
 }
 
 /// <summary>What the administrators should look at next.</summary>
-public record AdminSummary(int PendingHappyTails, int SuspendedUsers, int ActiveListings);
+public record AdminSummary(int SuspendedUsers, int ActiveListings);
 
 /// <summary>Counts for the status cards. Read-only queries; nothing is tracked or changed.</summary>
 public interface IDashboardService
@@ -41,7 +41,6 @@ public class DashboardService(ApplicationDbContext db, IChatService chat) : IDas
                 && (p.Status == PetStatus.Available || p.Status == PetStatus.NeedsFoster)));
 
     public async Task<AdminSummary> ForAdminAsync() => new(
-        await db.HappyTailStories.AsNoTracking().CountAsync(s => !s.IsApprovedForPublic && s.ReviewedAt == null),
         await db.Users.AsNoTracking().CountAsync(u => u.IsSuspended),
         await db.Pets
             .AsNoTracking()

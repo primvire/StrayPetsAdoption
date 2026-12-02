@@ -21,7 +21,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
-    public DbSet<HappyTailStory> HappyTailStories => Set<HappyTailStory>();
+    public DbSet<SavedPet> SavedPets => Set<SavedPet>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

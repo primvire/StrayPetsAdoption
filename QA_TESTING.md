@@ -14,33 +14,47 @@ Already set up? [Get updates](#5-get-updates), then follow [How to re-test this 
 
 | Area | What testers see | Checks |
 |---|---|---|
-| Happy Tails | Adopters share a story and an "after" photo about a pet they adopted, from **Share a Happy Tail** in **My applications** or the chat, and can edit it any time | HT-01 to HT-06 *new* |
-| Happy Tails | A public **Happy Tails** gallery: impact numbers, Story of the Week, search, province and city filters, before and after photos, badges, and a page per story with **Copy story link** | HT-07 to HT-12 *new* |
-| Happy Tails | Published stories also appear on the rescuer's public profile; stories of suspended adopters are hidden | HT-13, HT-14 *new* |
-| Admin | A **Stories** page to approve or hide stories with a note to the adopter, and to choose the Story of the Week; an **Admin dashboard** with counters | ADM-01 to ADM-06 *new*, MOD-27 *new* |
-| Emails | The approval email reminds the adopter to share a Happy Tail after about 30 days; adopters are emailed when their story is published or needs changes | EML-07, EML-08 *new* |
-| Guides | **How to adopt** (steps, an "Am I ready to adopt?" checklist and care tips for the Philippines) and **About** pages, in the menu and the footer | GDE-01 to GDE-03 *new* |
-| Rescuers | **My pets** shows counters for pending applications, unread messages and available cats, and a banner when something is waiting | DSH-01, DSH-02 *new* |
-| Navigation | **Happy Tails** and **How to adopt** in the menu; **Privacy** moved to the footer; administrators get **Dashboard** and **Stories** | NAV-06 *new* |
+| Saved pets | A heart (&#9825; / &#9829;) on every pet card (Home, Browse, rescuer profiles) and on the pet's page; it saves the pet at once, without reloading | SAV-01 to SAV-05 *new* |
+| Saved pets | A **&#9829; Saved** link in the menu with a live count, and a **Saved pets** page: tags, private notes, status badges, Same City as You, Apply, Copy Pet Link, and Remove with **Undo** | SAV-06 to SAV-12 *new* |
+| Saved pets | Search, tag filters, **Available only**, sorting, **Remove selected**, **Clear Adopted Pets**, side-by-side **Compare**, **Copy Summary Text** and printing | SAV-13 to SAV-19 *new* |
+| Browse | A **My saved only (&#9829;)** box for signed-in members | BRW-16 *new* |
+| Home | **Recently listed** pets, and **Continue reviewing your saved cats** for members with saved pets | SAV-20 *new* |
+| Rescuers | "Saved by N adopters" on **My pets** and on the pet's page, total saves and the most saved cat on **My pets**, and total saves on the public profile, which now also lists the rescuer's pets | SAV-21, SAV-22 *new* |
+| Safety | Owners, administrators and suspended members cannot save; removed listings disappear from saved pets and come back when restored | SAV-23 to SAV-25 *new* |
+| Saved pets | With nothing saved, the page offers **Explore All Pets**, which opens Browse | SAV-26 *new* |
+| Browse | The location filter is now **Region > Province > City or municipality** dropdowns from the same lists as listings, instead of a text box | BRW-03, BRW-12, PET-20 *changed*, BRW-17, BRW-18 *new* |
+| Removed | **Happy Tails** is gone: the gallery and story pages, **Share a Happy Tail** buttons, the admin **Stories** page and dashboard card, story emails and the 30-day reminder. Stories saved before are deleted when the database updates | RMV-01 to RMV-03 *new*, ADM-01, NAV-06, GDE-03 *changed* |
 
 ### How to re-test this update
 
-Use two browsers (or a normal and a private window): one for **Adopter 1**, one for **Rescuer 1**, and sign in as **Admin** when a step says so. Work through these in order.
+Use two browsers (or a normal and a private window): one for **Adopter 1**, one for **Rescuer 1**, and sign in as **Admin** when a step says so. Rescuer 1 should have at least three cats listed.
 
-1. **Update and start.** Stop the app, run `git pull origin main`, then `dotnet test` (must end with `Failed: 0`) and, if Node.js is installed, `node tests/js/address-cascade.test.js`, `node tests/js/chat.test.js` and `node tests/js/readiness.test.js` (each must end with `all passed`). Start the app; the database is updated on start.
-2. **Guides and menu** (GDE-01 to GDE-03, NAV-06). Signed out, open **How to adopt** and **About**, tick the readiness checklist, and check the footer links.
-3. **Rescuer dashboard** (DSH-01, DSH-02). As Rescuer 1, list a cat, then open **My pets** before and after Adopter 1 applies.
-4. **Share a story** (EML-07, HT-01 to HT-04). Rescuer 1 approves; read the approval email's reminder, then share a Happy Tail as Adopter 1.
-5. **Moderate** (ADM-01 to ADM-06, EML-08, MOD-27). As Admin, open **Dashboard** and **Stories**: approve with a note, make it the Story of the Week, hide it with a note, and check the emails.
-6. **Edit** (HT-05, HT-06). As Adopter 1, read the note in **My applications**, edit the story and see it go back to Pending review.
-7. **Public pages** (HT-07 to HT-14). Approve it again, then, signed out, try the gallery's search and filters, open the story, copy its link, open Rescuer 1's profile, and suspend Adopter 1 to see the story disappear.
+1. **Update and start.** Stop the app, run `git pull origin main`, then `dotnet test` (must end with `Failed: 0`) and, if Node.js is installed, `node tests/js/address-cascade.test.js`, `node tests/js/chat.test.js`, `node tests/js/readiness.test.js` and `node tests/js/saved-pets.test.js` (each must end with `all passed`). Start the app; the database is updated on start.
+2. **Hearts** (SAV-01 to SAV-05, BRW-16, SAV-20). Signed out, tap a heart; then, as Adopter 1, save three cats from Home, Browse and a pet's page, and watch the menu count.
+3. **Saved pets page** (SAV-06 to SAV-12). Open **&#9829; Saved**: tag, write notes, copy a link, remove one and press **Undo Remove**. **Remove** must work without any "That didn't work" message.
+4. **Tools** (SAV-13 to SAV-19, SAV-26). Search, filter, sort, compare two cats, copy the summary text into a chat, print, and clear an adopted pet; then remove everything and use **Explore All Pets**.
+5. **Rescuer view** (SAV-21, SAV-22). As Rescuer 1, open **My pets**, a saved pet's page and your public profile.
+6. **Rules** (SAV-23 to SAV-25). Try to save your own pet as Rescuer 1; as Admin, remove and restore a saved listing.
+7. **Browse by location** (BRW-03, BRW-12, BRW-17, BRW-18, PET-20). Filter by a region, then a province, then a city or municipality.
+8. **Happy Tails removed** (RMV-01 to RMV-03, ADM-01, NAV-06, GDE-03). Check the menu, footer, My applications, the chat, the admin pages and the approval email.
 
 **Expected after updating, not bugs:**
-- **No stories yet:** the gallery says "No Happy Tails yet" until an administrator approves the first one.
-- **Cats only:** "Cats adopted" and "Available cats" count cats, not dogs or other pets.
-- **Search on SQL Server ignores capital letters**, so `mingming` finds "Mingming".
+- **"Saved by N adopters" counts adopters only.** Rescuers and shelters may save other people's pets too, but their saves are not counted there.
+- **"Available cats", "Total saves across your cats" and "Most saved cat" count cats only.**
+- **Older listings without a chosen location** (typed before the lists existed) are found by province or city name, but not by a region alone.
+- **Happy Tails links** from earlier emails now open "Page not found".
+- **No adoption fee is shown:** the site has no fee field, so the summary shows spayed/neutered, vaccinations and health instead.
 
-### Previous update (post-adoption chat)
+### Previous update (guides and dashboards)
+
+| Area | What testers see | Checks |
+|---|---|---|
+| Admin | An **Admin dashboard** with counters | ADM-01 *new* |
+| Guides | **How to adopt** (steps, an "Am I ready to adopt?" checklist and care tips for the Philippines) and **About** pages, in the menu and the footer | GDE-01 to GDE-03 *new* |
+| Rescuers | **My pets** shows counters for pending applications, unread messages and available cats, and a banner when something is waiting | DSH-01, DSH-02 *new* |
+| Navigation | **How to adopt** in the menu; **Privacy** moved to the footer; administrators get **Dashboard** | NAV-06 *new* |
+
+### Earlier update (post-adoption chat)
 
 | Area | What testers see | Checks |
 |---|---|---|
@@ -318,6 +332,7 @@ If Node.js is installed, also check the address dropdown and chat scripts; each 
 node tests/js/address-cascade.test.js
 node tests/js/chat.test.js
 node tests/js/readiness.test.js
+node tests/js/saved-pets.test.js
 ```
 
 ### Troubleshooting
@@ -613,7 +628,7 @@ Check each place once the matching account is verified. Finish these after secti
 - [ ] **PET-17** Delete photos until one is left. *The last photo has no Delete button.*
 - [ ] **PET-18** Tick **Also looking for a foster home** and save. *The pet shows **Needs foster** and a foster notice. After an application is made and withdrawn, it shows Needs foster again.*
 - [ ] **PET-19** Open **List a pet** after saving a city on your profile. *Region, province and city are already chosen. Choosing `Laguna` with `Dasmariñas` is refused: "Choose the region, province and city or municipality where the pet is."*
-- [ ] **PET-20** Save a pet in City of Dasmariñas, Cavite, then browse with the location filter `dasmariñas`. *The pet is found; its location reads "City of Dasmariñas, Cavite".*
+- [ ] **PET-20** Save a pet in City of Dasmariñas, Cavite, then on **Browse** choose CALABARZON > Cavite > City of Dasmariñas. *The pet is found; its location reads "City of Dasmariñas, Cavite".*
 
 #### Ownership
 
@@ -630,7 +645,7 @@ Create at least 13 pets with varied details.
 
 - [ ] **BRW-01** Search by part of a name, a breed and a description. *Only matching pets.*
 - [ ] **BRW-02** Filter by species, size, sex and status, one at a time. *Only matching pets.*
-- [ ] **BRW-03** Filter by part of a location. *Only matching pets.*
+- [ ] **BRW-03** Choose a **Region**, then a **Province**, then a **City or municipality**, searching after each. *The lists fill one after another from the region chosen, each starting with "Any ...". Each level narrows the results to pets listed there.*
 - [ ] **BRW-04** Filter by minimum age, maximum age, and both. *The limits are included.*
 - [ ] **BRW-05** Set a minimum age above the maximum. *"Minimum age cannot be greater than maximum age."*
 - [ ] **BRW-06** Combine search with several filters. *Pets match all of them, and the count is right.*
@@ -639,10 +654,13 @@ Create at least 13 pets with varied details.
 - [ ] **BRW-09** Pagination. *12 pets per page, newest first; Previous and Next work.*
 - [ ] **BRW-10** Filter to more than 12 results and choose **Next**. *The filters are kept.*
 - [ ] **BRW-11** Open `/Pets?PageNumber=999`. *The last page opens without an error.*
-- [ ] **BRW-12** Search and filter by location in lowercase and uppercase. *The same pets both times.*
+- [ ] **BRW-12** Search in lowercase and uppercase. *The same pets both times.*
 - [ ] **BRW-13** Search for `%` and for `_`. *Only pets whose text contains that character.*
 - [ ] **BRW-14** Tick **Spayed or neutered**. *Only spayed or neutered pets are listed, and their cards show a "Spayed/neutered" badge.*
 - [ ] **BRW-15** Filter by status **Needs foster**. *Only pets looking for a foster home.*
+- [ ] **BRW-16** As a member with saved pets, tick **My saved only (&#9829;)** and search. *Only your saved pets that match. The box keeps its tick on the next page. Signed out, the box is not shown.*
+- [ ] **BRW-17** Filter by a city with more than 12 pets (or any location), then choose **Next** or reload. *The chosen region, province and city stay selected. **Clear** resets them to "Any ...".*
+- [ ] **BRW-18** Turn off JavaScript and type `calabarzon`, `cavite` and `dasmarinas` in the three boxes; then type `CALABARZON`, `Laguna`, `Dasmariñas`. *The first finds pets in City of Dasmariñas. The second says "Choose the region, province and city or municipality from the lists, in that order." and finds nothing.*
 
 ### 4. Adoption applications and pet status
 
@@ -680,12 +698,7 @@ Codes and these emails appear in the terminal unless Gmail is set up (Part 1, st
 - [ ] **EML-04** The link in either email. *Opens the site at http://localhost:5172. The rescuer's link opens the applications; the adopter's link opens the adoption chat.*
 - [ ] **EML-05** **Rescuer 1** rejects an application. *One email to that adopter: "Update on your application for [pet]", saying the rescuer decided not to go ahead, thanking them, with a link to browse pets.*
 - [ ] **EML-06** Approve one of several pending applications. *Each other applicant gets "Update on your application for [pet]" saying the pet was adopted by another applicant.*
-- [ ] **EML-07** Read the approval email to the end. *It says "In about 30 days, once [pet] has settled in, share a Happy Tail" with a **Share a Happy Tail** link that opens the story form.*
-- [ ] **EML-08** As Admin, approve a story, then hide it with a note containing `<b>bold</b>`. *Adopter 1 gets "Your Happy Tail about [pet] is published" with a link to the story, then "Your Happy Tail about [pet] needs changes" with the note shown as plain text and a link to edit the story.*
 
-### 5. Admin moderation and audit trail
-
-#### Accounts
 
 - [ ] **MOD-01** **Admin > Users**: search by name and email, and use *Suspended only*. *Correct results.*
 - [ ] **MOD-02** Suspend without a reason. *Refused.*
@@ -721,11 +734,6 @@ Use a new Available pet, with pending applications from Adopter 1 and Adopter 2.
 - [ ] **MOD-24** Suspend Adopter 2 and reject the application. *Rejected; the pet stays Pending because of Adopter 1.*
 - [ ] **MOD-25** Reinstate Adopter 2, who applies again. Suspend Adopter 2, then approve **Adopter 1**. *Adopter 1 is approved, Adopter 2 is rejected automatically, and the pet is Adopted. Reinstate Adopter 2.*
 - [ ] **MOD-26** **Listings > Inspect** an adopted pet and choose **View the adoption chat (read-only)**. *The chat opens with "Read-only administrator view" and no message box. The other members' unread counts do not change.*
-- [ ] **MOD-27** After approving, featuring and hiding a story, **Listings > Inspect** its pet. *The moderation history shows HappyTailApproved, HappyTailFeatured and HappyTailHidden with the administrator, time and note.*
-
-#### Audit log
-
-There is no single log page. Each account and listing has its own **Moderation history**, showing the time, administrator, action and reason.
 
 - [ ] **AUD-01** Account (Users > View): *UserSuspended, UserReinstated, ValidIdApproved, ValidIdRejected, ShelterApproved and ShelterRejected entries match what you did.*
 - [ ] **AUD-02** Listing (Listings > Inspect): *ListingEdited, ListingRemoved and ListingRestored entries match what you did.*
@@ -783,7 +791,7 @@ Use **Rescuer 1** unless a check says otherwise. Click your first name at the to
 - [ ] **NAV-03** Open another member's public profile. *No **Edit profile** or **Account and verification** buttons.*
 - [ ] **NAV-04** Sign in as **Admin**. *The top right shows the admin's first name as plain text; administrators have no public profile.*
 - [ ] **NAV-05** As a member with an adoption chat, look at the menu. *A **Messages** link, with a red count when messages are unread. Administrators have no Messages link.*
-- [ ] **NAV-06** Look at the menu signed out, then as **Admin**. *Everyone sees **Happy Tails** and **How to adopt**; **Privacy** is in the footer, not the menu. Admin also sees **Dashboard** and **Stories**, and the home page button says **Admin dashboard**.*
+- [ ] **NAV-06** Look at the menu signed out, then as **Admin**. *Everyone sees **How to adopt**; **Privacy** is in the footer, not the menu. Admin also sees **Dashboard**, and the home page button says **Admin dashboard**.*
 
 ### 10. Post-adoption chat
 
@@ -805,41 +813,51 @@ Use **Adopter 1** and **Rescuer 1** in two browsers, with a pet of Rescuer 1 tha
 - [ ] **CHT-14** Turn off JavaScript and send a message. *The page reloads with the message.*
 - [ ] **CHT-15** After updating, open the chat of an adoption approved before this update. *It exists, with only the welcome message.*
 
-### 11. Happy Tails
+### 11. Guides and dashboards
 
-Use **Adopter 1** with an approved adoption of a cat listed by **Rescuer 1**, and **Admin**. Prepare a second photo for the "after" picture.
-
-- [ ] **HT-01** In **My applications**, look at the approved row, then open the chat. *Both show **Share a Happy Tail**. Pending, rejected and withdrawn rows do not; Rescuer 1's chat page does not.*
-- [ ] **HT-02** Open **Share a Happy Tail** and send it with no photo, then with `fake.jpg`, then with a date before you applied. *Each is refused with a message; the form keeps what you typed. The date box only offers days from your application to today.*
-- [ ] **HT-03** Send a title, a story of at least 50 characters and a real photo. *"Thank you! Your Happy Tail was sent to the administrators..." In My applications: **Happy Tail: Pending review** and the button now says **Edit Happy Tail**. The story's address shows "Page not found" until it is approved.*
-- [ ] **HT-04** As **Adopter 2**, open Adopter 1's **Share a Happy Tail** address; as Rescuer 1, open it too. *Adopter 2: "Page not found". Rescuer 1: access denied.*
-- [ ] **HT-05** After an administrator hides the story with a note, open **My applications** and the story form. *Status **Needs revision**, with the administrator's note in both places.*
-- [ ] **HT-06** Edit a published story and save. *It goes back to **Pending review**, disappears from the gallery until approved again, and stops being the Story of the Week. Choosing a new photo replaces the old one; leaving it empty keeps it.*
-- [ ] **HT-07** Signed out, open **Happy Tails**. *Three numbers at the top: Cats adopted, Active rescuers and shelters, Published Happy Tails. Each published story has a card with Before and After photos, **Verified Adoption** and a "... in forever home" badge.*
-- [ ] **HT-08** Search for the pet's name in lower case, a word from the title, and a word from the story. *Each finds the story; a word in none shows "No stories match".*
-- [ ] **HT-09** Choose a province, then a city or municipality. *Only stories of pets listed there remain. The city list shows only places with stories. The four Metro Manila districts appear together as **Metro Manila**.*
-- [ ] **HT-10** With a Story of the Week chosen, open the gallery's first page without filters. *A **Story of the Week** card appears above the search. It is not shown when searching.*
-- [ ] **HT-11** Open a story. *Large Before and After photos, the adopter's first name only (no email, phone or address), the city and province of the listing, and the rescuer's name linking to their profile. Markup typed in the title or story shows as plain text.*
-- [ ] **HT-12** Click **Copy story link** and paste it in a new tab; also view the page source. *"Link copied." The link opens the story. The source has `og:title`, `og:description`, `og:image` and `og:url`, with full `http://localhost:5172/...` addresses.*
-- [ ] **HT-13** Open Rescuer 1's public profile. *A **Happy Tails from pets they rescued** section lists the published story.*
-- [ ] **HT-14** As Admin, suspend Adopter 1. *The story disappears from the gallery, the profile and its own address, but stays in **Stories** marked "Adopter suspended: hidden from public". Reinstating brings it back.*
-
-### 12. Admin stories and dashboards
-
-- [ ] **ADM-01** As Admin, open **Dashboard**. *Three cards: Pending Happy Tails, Suspended users and Active listings. Each opens the matching page (Stories, Users with Suspended only ticked, Listings).*
-- [ ] **ADM-02** Open **Stories**. *Tabs **Pending review**, **Published** and **Hidden**, each with a count. Pending stories show the before and after photos, the whole story, the adopter's name and email, and the pet.*
-- [ ] **ADM-03** Approve a story with a note. *"Story published. The adopter was emailed." It moves to **Published** and appears in the public gallery.*
-- [ ] **ADM-04** Open **Stories** in two tabs. In one, approve nothing yet; as Adopter 1, edit the story; then approve it in the other tab. *"This item changed since you opened it. Review it again." Nothing is published until you approve the version you have read.*
-- [ ] **ADM-05** On **Published**, choose **Make Story of the Week** on one story, then on another. *Only the last one is the Story of the Week. **Remove Story of the Week** leaves none.*
-- [ ] **ADM-06** Hide a published story with a note. *It moves to **Hidden**, leaves the gallery and stops being the Story of the Week; the adopter is emailed (EML-08).*
-
-### 13. Guides and rescuer dashboard
-
+- [ ] **ADM-01** As Admin, open **Dashboard**. *Two cards: Suspended users and Active listings. Each opens the matching page (Users with Suspended only ticked, Listings).*
 - [ ] **GDE-01** Open **How to adopt**. *Six numbered steps, an **Am I ready to adopt?** checklist with eight statements and why each matters, and care tips for the Philippines including kapon, vaccinations and indoor safety.*
 - [ ] **GDE-02** Tick the checklist's boxes one by one. *The message below changes from "Tick each statement..." to "... Take some time to prepare", "Almost there: N to go" and, with all ticked, "You look ready to adopt". Nothing is saved after reloading.*
-- [ ] **GDE-03** Open **About** and the footer links. *About shows the mission, what the platform does and where it works. The footer links About, How to adopt, Happy Tails, Terms and Privacy.*
+- [ ] **GDE-03** Open **About** and the footer links. *About shows the mission, what the platform does and where it works. The footer links About, How to adopt, Terms and Privacy.*
 - [ ] **DSH-01** As Rescuer 1, open **My pets**. *Cards for Pending applications, Unread messages and Available cats (cats that are Available or Needs foster). Clicking Unread messages opens the unread chats.*
 - [ ] **DSH-02** With an application pending or a message unread, open **My pets**, dismiss the yellow **Waiting for you** banner and reload. *The banner names what is waiting and stays closed for this browser session until something new arrives.*
+
+### 12. Saved pets
+
+Use **Adopter 1**, and **Rescuer 1** with at least three cats listed. Some checks need **Admin**.
+
+- [ ] **SAV-01** Signed out, tap the &#9825; on a pet card. *The login page opens; after logging in you are back on the same page.*
+- [ ] **SAV-02** As Adopter 1, tap &#9825; on a card in **Browse**. *It turns into a red &#9829; at once, without reloading, and the menu's **&#9829; Saved** count goes up by 1. Tap again: back to &#9825; and the count goes down.*
+- [ ] **SAV-03** Tap a heart four times quickly, then reload. *The heart ends in the same state you left it, and the count matches; only the final choice is saved.*
+- [ ] **SAV-04** Open a saved pet's page and the home page. *The heart is already red on both. A screen reader announces "Remove [pet] from saved pets", pressed.*
+- [ ] **SAV-05** Turn off JavaScript and tap a heart. *The page reloads with "Saved to your saved pets." and the heart is red.*
+- [ ] **SAV-06** Open **&#9829; Saved**. *Saved pets, newest first, each with a photo, a status badge, "Saved today", and a summary such as "Spayed/neutered &bull; Vaccinations up to date &bull; Healthy". The page says "N of 50 saved".*
+- [ ] **SAV-07** With no city on your profile, look at the top; then add your city on **Edit profile** and reload. *First a note suggests adding your city; afterwards pets in your city show **Same City as You**.*
+- [ ] **SAV-08** Tap **Top Choice** on one pet and **Backup** on another, then tap **Top Choice** again. *The pill turns yellow at once; tapping the active pill clears it. Reload: the tags stay.*
+- [ ] **SAV-09** Write `<b>call Friday</b>` as a note and **Save note**; then paste 301 characters. *"Note saved." and after reloading the note shows exactly as typed, not bold. 301 characters: the box stops at 300.*
+- [ ] **SAV-10** Apply for one saved pet, and have **Rescuer 1** approve another adopter for a second one. *Badges **Application submitted** and **Already adopted**; neither has an **Apply to Adopt** button. Open pets do.*
+- [ ] **SAV-11** **Copy Pet Link** and paste it in a new tab. *"Pet link copied."; it opens the pet's page.*
+- [ ] **SAV-12** **Remove** a pet with a tag and a note, then press **Undo Remove** within 5 seconds. Remove another and wait. *The first comes back with its tag, note and "Saved ..." time. The second stays removed once the message disappears. The menu count follows both.*
+- [ ] **SAV-13** Search for part of a name, a breed, a city and a word from a note. *Only matching pets each time.*
+- [ ] **SAV-14** Use the **All / Top Choice / Backup** pills and the **Available only** switch. *Only matching pets; the switch hides Pending and adopted pets.*
+- [ ] **SAV-15** Sort by **Recently saved**, **Available first** and **Youngest first**. *The order changes accordingly and the filters stay.*
+- [ ] **SAV-16** Tick 2 pets and choose **Compare selected**; then try with 1 and with 4. *2 or 3: a table side by side with age, sex, size, spayed/neutered, vaccination, location (and "same city as you"), your tag and note. 1 or 4: "Choose 2 or 3 pets to compare."*
+- [ ] **SAV-17** Tick 2 pets and **Remove selected**, then **Undo Remove**; then **Clear Adopted Pets**. *Both disappear and come back with Undo. Clear removes only adopted pets.*
+- [ ] **SAV-18** **Copy Summary Text** and paste it into a chat. *A plain list of your saved pets open for adoption, each with species, age, sex, location and a link.*
+- [ ] **SAV-19** **Print or save as PDF** on the saved pets page and on a comparison. *The preview shows only the pets (with notes and links), without the menu, filters or buttons.*
+- [ ] **SAV-20** As a member with saved pets, open **Home**. *"Continue reviewing your saved cats" shows up to 4 saved pets and "See all N saved". **Recently listed** shows the newest open pets with hearts. Without saved pets, only **Recently listed** appears.*
+- [ ] **SAV-21** As **Rescuer 1**, open **My pets** after Adopter 1 saved some of your cats. *A card with "Total saves across your cats" and "Most saved cat"; each saved pet shows "Saved by N adopters". The pet's own page shows "Saved by N adopters" to everyone.*
+- [ ] **SAV-22** Open Rescuer 1's public profile signed out. *"Adopters saved this member's pets N times" and **Pets looking for a home** with hearts.*
+- [ ] **SAV-23** As Rescuer 1, open your own pet's page; as Admin, open any pet. *No heart on your own pet; administrators see no hearts and no **&#9829; Saved** link.*
+- [ ] **SAV-24** As Admin, remove a listing Adopter 1 saved, then restore it. *While removed, it disappears from Adopter 1's saved pets and count; restored, it comes back with its note.*
+- [ ] **SAV-25** Save 50 pets, then try a 51st (use a test database). *"You can save up to 50 pets. Remove some to save more." The heart turns back.*
+- [ ] **SAV-26** Remove every saved pet and reload **&#9829; Saved**. *"You haven't saved any pets yet." with an **Explore All Pets** button that opens **Browse** with no filters.*
+
+### 13. Removed: Happy Tails
+
+- [ ] **RMV-01** Look at the menu, footer, How to adopt, About, **My applications** (approved row) and an adoption chat. *No Happy Tails anywhere: no menu or footer link, no **Share a Happy Tail** or **Edit Happy Tail** button, no "Read Happy Tails" button.*
+- [ ] **RMV-02** Open `http://localhost:5172/HappyTails` and `/HappyTails/Share/1`; as Admin, `/Admin/HappyTails`. *"Page not found" each time. The admin menu has no **Stories** link.*
+- [ ] **RMV-03** Approve an application and read the approval email. *Next steps and **Open the chat**, but no "share a Happy Tail" reminder.*
 
 ### Reporting a problem
 

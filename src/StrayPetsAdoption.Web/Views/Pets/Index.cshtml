@@ -6,32 +6,18 @@
 }
 <h1>Browse pets</h1>
 <partial name="_SearchForm" model="Model.Criteria" />
+@section Scripts {
+    <script src="~/js/address-cascade.js" asp-append-version="true"></script>
+}
 <p>@results.TotalCount @(results.TotalCount == 1 ? "pet" : "pets") found</p>
+@if (Model.Criteria.SavedOnly && results.TotalCount == 0)
+{
+    <p>None of your saved pets matches. Tap the &#9825; on a pet to save it.</p>
+}
 <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
     @foreach (var pet in results.Items)
     {
-        <div class="col">
-            <div class="card h-100">
-                @if (pet.PhotoUrl is not null)
-                {
-                    <img src="@pet.PhotoUrl" class="card-img-top object-fit-cover" height="200" alt="Photo of @pet.Name" loading="lazy" />
-                }
-                <div class="card-body">
-                    <h2 class="card-title h5"><a asp-action="Details" asp-route-id="@pet.Id" class="stretched-link">@pet.Name</a></h2>
-                    <span class="badge @PetDisplay.BadgeClass(pet.Status)">@PetDisplay.Name(pet.Status)</span>
-                    <p class="card-text mb-0">@pet.Species@(pet.Breed is null ? "" : $", {pet.Breed}")</p>
-                    <p class="card-text mb-0">@PetDisplay.Age(pet.AgeMonths), @pet.Sex, @pet.Size</p>
-                    <p class="card-text text-muted mb-1">@pet.Location</p>
-                    <div class="mb-1">
-                        @if (pet.IsSpayedNeutered)
-                        {
-                            <span class="badge text-bg-light border">Spayed/neutered</span>
-                        }
-                    </div>
-                    <partial name="_VerifiedBadge" model="@(pet.Rescuer?.VerifiedBadge ?? string.Empty)" />
-                </div>
-            </div>
-        </div>
+        <div class="col"><partial name="_PetCard" model="new StrayPetsAdoption.Web.ViewModels.SavedPets.PetCardModel(pet, Model.Hearts)" /></div>
     }
 </div>
 @if (results.TotalPages > 1)

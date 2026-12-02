@@ -1,0 +1,71 @@
+@using StrayPetsAdoption.Web.ViewModels.Pets
+@using StrayPetsAdoption.Web.ViewModels.SavedPets
+@model SavedCompareViewModel
+@{
+    ViewData["Title"] = "Compare saved pets";
+    var items = Model.Items;
+    var rows = new (string Label, Func<StrayPetsAdoption.Web.Services.SavedPets.SavedPetItem, string> Value)[]
+    {
+        ("Status", i => SavedPetDisplay.Badge(i.Pet, i.MyApplication).Text),
+        ("Species", i => i.Pet.Species.ToString()),
+        ("Age", i => PetDisplay.Age(i.Pet.AgeMonths)),
+        ("Sex", i => i.Pet.Sex.ToString()),
+        ("Size", i => i.Pet.Size.ToString()),
+        ("Spayed/neutered", i => i.Pet.IsSpayedNeutered ? "Yes" : "No"),
+        ("Vaccination", i => PetDisplay.Name(i.Pet.VaccinationStatus)),
+        ("Health", i => i.Pet.HealthStatus),
+        ("Location", i => i.Pet.Location + (i.SameCity ? " (same city as you)" : "")),
+        ("Your tag", i => SavedPetDisplay.TagName(i.Saved.Tag)),
+        ("Your note", i => i.Saved.Note ?? "—"),
+    };
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/saved-pets.css" asp-append-version="true" />
+}
+<p class="no-print"><a asp-action="Index">&larr; Saved pets</a></p>
+<h1>Compare saved pets</h1>
+<div class="table-responsive">
+    <table class="table table-bordered align-middle compare-table">
+        <caption class="visually-hidden">Side-by-side comparison of @items.Count saved pets</caption>
+        <thead>
+            <tr>
+                <th scope="col"><span class="visually-hidden">Detail</span></th>
+                @foreach (var item in items)
+                {
+                    <th scope="col" class="text-center">
+                        @if (item.Pet.PhotoUrl is not null)
+                        {
+                            <img src="@item.Pet.PhotoUrl" alt="" class="rounded object-fit-cover mb-1" width="120" height="90" />
+                        }
+                        <div><a asp-controller="Pets" asp-action="Details" asp-route-id="@item.Pet.Id">@item.Pet.Name</a></div>
+                    </th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var (label, value) in rows)
+            {
+                <tr>
+                    <th scope="row">@label</th>
+                    @foreach (var item in items)
+                    {
+                        <td style="white-space: pre-line">@value(item)</td>
+                    }
+                </tr>
+            }
+            <tr class="no-print">
+                <th scope="row"><span class="visually-hidden">Actions</span></th>
+                @foreach (var item in items)
+                {
+                    <td>
+                        @if (SavedPetDisplay.CanApply(item.Pet, item.MyApplication, User))
+                        {
+                            <a asp-controller="AdoptionApplications" asp-action="Create" asp-route-petId="@item.Pet.Id" class="btn btn-sm btn-primary">Apply to Adopt</a>
+                        }
+                    </td>
+                }
+            </tr>
+        </tbody>
+    </table>
+</div>
+<button type="button" class="btn btn-outline-secondary no-print" onclick="window.print()">Print or save as PDF</button>

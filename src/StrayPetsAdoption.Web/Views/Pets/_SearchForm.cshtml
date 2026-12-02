@@ -3,7 +3,9 @@
 <form asp-action="Index" method="get" class="row g-2 mb-3">
     <div asp-validation-summary="All" class="text-danger" role="alert"></div>
     <div class="col-md-4"><label asp-for="Search" class="form-label"></label><input asp-for="Search" class="form-control" placeholder="Name, breed or story" /></div>
-    <div class="col-md-4"><label asp-for="Location" class="form-label"></label><input asp-for="Location" class="form-control" /></div>
+    <div class="col-md-4"><label asp-for="Region" class="form-label"></label><input asp-for="Region" class="form-control" data-address-level="region" data-address-placeholder="Any region" /></div>
+    <div class="col-md-4"><label asp-for="Province" class="form-label"></label><input asp-for="Province" class="form-control" data-address-level="province" data-address-placeholder="Any province" /></div>
+    <div class="col-md-4"><label asp-for="CityOrMunicipality" class="form-label"></label><input asp-for="CityOrMunicipality" class="form-control" data-address-level="city" data-address-placeholder="Any city or municipality" /></div>
     <div class="col-6 col-md-2"><label asp-for="MinAgeMonths" class="form-label"></label><input asp-for="MinAgeMonths" class="form-control" /></div>
     <div class="col-6 col-md-2"><label asp-for="MaxAgeMonths" class="form-label"></label><input asp-for="MaxAgeMonths" class="form-control" /></div>
     <div class="col-6 col-md-2"><label asp-for="Species" class="form-label"></label><select asp-for="Species" asp-items="Html.GetEnumSelectList<PetSpecies>()" class="form-select"><option value="">Any</option></select></div>
@@ -12,6 +14,10 @@
     <div class="col-6 col-md-2"><label asp-for="Status" class="form-label"></label><select asp-for="Status" asp-items="Html.GetEnumSelectList<PetStatus>()" class="form-select"><option value="">Any</option></select></div>
     <div class="col-12 d-flex flex-wrap gap-3">
         <div class="form-check"><input asp-for="SpayedNeutered" class="form-check-input" /><label asp-for="SpayedNeutered" class="form-check-label"></label></div>
+        @if (User.Identity?.IsAuthenticated == true && !User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Admin))
+        {
+            <div class="form-check"><input asp-for="SavedOnly" class="form-check-input" /><label asp-for="SavedOnly" class="form-check-label"></label></div>
+        }
     </div>
     <div class="col-md-4 d-flex align-items-end gap-2"><button type="submit" class="btn btn-primary">Search</button><a href="@Url.Action("Index")" class="btn btn-link">Clear</a></div>
 </form>

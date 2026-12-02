@@ -1,14 +1,27 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using StrayPetsAdoption.Web.Models;
+using StrayPetsAdoption.Web.Models.Common;
+using StrayPetsAdoption.Web.Services.Pets;
+using StrayPetsAdoption.Web.Services.SavedPets;
+using StrayPetsAdoption.Web.ViewModels.SavedPets;
 
 namespace StrayPetsAdoption.Web.Controllers;
 
-public class HomeController : Controller
+public class HomeController(IPetCatalogService catalog, ISavedPetService saved) : Controller
 {
-    public IActionResult Index()
+    private const int LatestCount = 4;
+    private const int SavedStripCount = 4;
+
+    public async Task<IActionResult> Index()
     {
-        return View();
+        var latest = await catalog.LatestAsync(LatestCount);
+        var userId = User.GetUserId();
+        var savedStrip = userId is not null && !User.IsInRole(AppRoles.Admin)
+            ? await saved.RecentAsync(userId, SavedStripCount)
+            : [];
+        var hearts = await HeartContext.LoadAsync(saved, User, latest.Concat(savedStrip).Select(p => p.Id));
+        return View(new HomeViewModel(latest, savedStrip, userId is null ? 0 : await saved.CountAsync(userId), hearts));
     }
 
     public IActionResult Privacy()

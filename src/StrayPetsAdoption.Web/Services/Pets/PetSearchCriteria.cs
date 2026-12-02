@@ -22,15 +22,44 @@ public class PetSearchCriteria : IValidatableObject
 
     public PetSex? Sex { get; set; }
 
-    [StringLength(200)]
-    public string? Location { get; set; }
+    // Location, from the PSGC lists like listings: any leading levels, such as a region only.
+    [StringLength(100)]
+    public string? Region { get; set; }
+
+    [StringLength(100), Display(Name = "Province or NCR district")]
+    public string? Province { get; set; }
+
+    [StringLength(100), Display(Name = "City or municipality")]
+    public string? CityOrMunicipality { get; set; }
 
     public PetStatus? Status { get; set; }
 
     [Display(Name = "Spayed or neutered")]
     public bool SpayedNeutered { get; set; }
 
+    /// <summary>Only the signed-in member's saved pets; ignored for visitors.</summary>
+    [Display(Name = "My saved only (♥)")]
+    public bool SavedOnly { get; set; }
+
     public int PageNumber { get; set; } = 1;
+
+    public const string LocationMismatch = "Choose the region, province and city or municipality from the lists, in that order.";
+
+    /// <summary>
+    /// Replaces the typed or chosen location with the official PSGC spellings, so the filter matches listings
+    /// exactly. False when the levels skip one or do not belong together.
+    /// </summary>
+    public bool NormalizeLocation(Services.Addresses.IPhilippineAddressDirectory addresses)
+    {
+        var place = addresses.ResolvePlace(Region, Province, CityOrMunicipality, barangay: null);
+        if (place is null)
+        {
+            return false;
+        }
+
+        (Region, Province, CityOrMunicipality) = (place.Region, place.Province, place.CityOrMunicipality);
+        return true;
+    }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -52,9 +81,12 @@ public class PetSearchCriteria : IValidatableObject
             [nameof(MaxAgeMonths)] = MaxAgeMonths?.ToString(),
             [nameof(Size)] = Size?.ToString(),
             [nameof(Sex)] = Sex?.ToString(),
-            [nameof(Location)] = Location,
+            [nameof(Region)] = Region,
+            [nameof(Province)] = Province,
+            [nameof(CityOrMunicipality)] = CityOrMunicipality,
             [nameof(Status)] = Status?.ToString(),
             [nameof(SpayedNeutered)] = SpayedNeutered ? "true" : null,
+            [nameof(SavedOnly)] = SavedOnly ? "true" : null,
             [nameof(PageNumber)] = pageNumber.ToString(),
         };
 

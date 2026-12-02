@@ -11,8 +11,4 @@ public enum ModerationAction
     ValidIdRejected = 7,
     ShelterApproved = 8,
     ShelterRejected = 9,
-    HappyTailApproved = 10,
-    HappyTailHidden = 11,
-    HappyTailFeatured = 12,
-    HappyTailUnfeatured = 13,
 }

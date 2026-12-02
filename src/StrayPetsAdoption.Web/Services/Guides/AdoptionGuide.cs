@@ -24,8 +24,8 @@ public static class AdoptionGuide
             "The rescuer reviews applications and may contact you. You get an email when they decide, and can follow every application under My applications."),
         new("Arrange the handover in the chat",
             "Once approved, a private chat opens with the rescuer. Agree on a day, time and safe public place, and ask about food, vaccinations and medicines."),
-        new("Bring them home and share a Happy Tail",
-            "Give your new pet a quiet room for the first days. After about a month, share a short story and an \"after\" photo to encourage other adopters."),
+        new("Bring them home",
+            "Give your new pet a quiet room for the first days, book a check-up with a vet, and keep the rescuer posted in the chat as your pet settles in."),
     ];
 
     public static IReadOnlyList<ReadinessItem> Readiness { get; } =

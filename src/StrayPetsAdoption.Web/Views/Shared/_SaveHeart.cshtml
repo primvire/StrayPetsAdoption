@@ -1,0 +1,25 @@
+@using StrayPetsAdoption.Web.Models.Entities
+@using StrayPetsAdoption.Web.ViewModels.SavedPets
+@model (Pet Pet, HeartContext Hearts)
+@{
+    var pet = Model.Pet;
+    var state = Model.Hearts.StateFor(pet);
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+}
+@if (state == HeartState.SignIn)
+{
+    <a class="btn btn-light heart-btn shadow-sm" href="/Account/Login?ReturnUrl=@Uri.EscapeDataString(returnUrl)"
+       aria-label="Log in to save @pet.Name" title="Log in to save">&#9825;</a>
+}
+else if (state != HeartState.Hidden)
+{
+    var isSaved = state == HeartState.Saved;
+    @* Without JavaScript the form posts and comes back; with it, saved-pets.js changes the heart at once. *@
+    <form asp-controller="SavedPets" asp-action="Set" asp-route-petId="@pet.Id" method="post" class="d-inline heart-form">
+        <input type="hidden" name="save" value="@(isSaved ? "false" : "true")" />
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+        <button type="submit" class="btn btn-light heart-btn shadow-sm @(isSaved ? "is-saved" : "")" data-heart data-pet-id="@pet.Id" data-pet-name="@pet.Name"
+                aria-pressed="@(isSaved ? "true" : "false")" aria-label="@(isSaved ? $"Remove {pet.Name} from saved pets" : $"Save {pet.Name}")"
+                title="@(isSaved ? "Saved" : "Save")">@(isSaved ? "♥" : "♡")</button>
+    </form>
+}

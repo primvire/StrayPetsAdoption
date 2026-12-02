@@ -62,12 +62,4 @@ public class RecordingNotifier : IAdoptionNotifier
         ChatMessages.Add(messageId);
         return Task.FromResult(true);
     }
-
-    public List<int> HappyTailReviews { get; } = [];
-
-    public Task<bool> HappyTailReviewedAsync(int storyId)
-    {
-        HappyTailReviews.Add(storyId);
-        return Task.FromResult(true);
-    }
 }

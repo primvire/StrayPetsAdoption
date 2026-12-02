@@ -3,4 +3,4 @@ using StrayPetsAdoption.Web.Services.Pets;
 
 namespace StrayPetsAdoption.Web.ViewModels.Pets;
 
-public record PetBrowseViewModel(PetSearchCriteria Criteria, PagedResult<Pet> Results);
+public record PetBrowseViewModel(PetSearchCriteria Criteria, PagedResult<Pet> Results, SavedPets.HeartContext Hearts);

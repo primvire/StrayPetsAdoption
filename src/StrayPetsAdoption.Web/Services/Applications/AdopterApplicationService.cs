@@ -141,7 +141,6 @@ public class AdopterApplicationService(
         .AsNoTracking()
         .Include(a => a.Pet!.Rescuer)
         .Include(a => a.Conversation)
-        .Include(a => a.HappyTail)
         .Where(a => a.AdopterId == adopterId)
         .OrderByDescending(a => a.CreatedAt)
         .ToListAsync();
