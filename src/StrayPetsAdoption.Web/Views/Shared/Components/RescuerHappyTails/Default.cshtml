@@ -1,0 +1,11 @@
+@using StrayPetsAdoption.Web.Services.HappyTails
+@model (IReadOnlyList<HappyTailCard> Cards, DateOnly Today)
+<section class="mt-4" aria-labelledby="happy-tails">
+    <h2 class="h5" id="happy-tails">Happy Tails from pets they rescued</h2>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+        @foreach (var story in Model.Cards)
+        {
+            <div class="col"><partial name="~/Views/HappyTails/_HappyTailCard.cshtml" model="(story, Model.Today)" /></div>
+        }
+    </div>
+</section>

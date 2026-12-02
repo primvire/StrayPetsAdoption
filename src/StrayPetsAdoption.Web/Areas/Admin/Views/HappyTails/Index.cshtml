@@ -1,0 +1,124 @@
+@using StrayPetsAdoption.Web.ViewModels.HappyTails
+@model HappyTailQueueViewModel
+@{
+    ViewData["Title"] = "Happy Tails moderation";
+    var tabs = new[] { HappyTailStatus.PendingReview, HappyTailStatus.Published, HappyTailStatus.Hidden };
+    string TabName(HappyTailStatus s) => s == HappyTailStatus.Hidden ? "Hidden" : HappyTailDisplay.Label(s);
+}
+<h1>Happy Tails moderation</h1>
+<p class="text-muted">Only published stories are public. An adopter's edit sends the story back to Pending review. Stories of suspended adopters stay hidden from the public whatever their status.</p>
+
+<ul class="nav nav-tabs mb-3">
+    @foreach (var tab in tabs)
+    {
+        <li class="nav-item">
+            <a class="nav-link @(tab == Model.Status ? "active" : "")" aria-current="@(tab == Model.Status ? "page" : null)"
+               asp-action="Index" asp-route-status="@tab">@TabName(tab) <span class="badge text-bg-secondary">@Model.Counts[tab]</span></a>
+        </li>
+    }
+</ul>
+
+@if (Model.Results.Items.Count == 0)
+{
+    <p>No stories here.</p>
+}
+@foreach (var story in Model.Results.Items)
+{
+    var pet = story.Pet!;
+    var adopter = story.SubmittedBy!;
+    <div class="card mb-3 @(story.IsFeatured ? "border-warning" : "")">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4 d-flex gap-2">
+                    <figure class="w-50 mb-0">
+                        @if (pet.PhotoUrl is not null)
+                        {
+                            <img src="@pet.PhotoUrl" class="img-fluid rounded object-fit-cover w-100" style="height: 140px" alt="Before" />
+                        }
+                        <figcaption class="small text-muted">Before</figcaption>
+                    </figure>
+                    <figure class="w-50 mb-0">
+                        @if (story.AfterPhotoUrl is not null)
+                        {
+                            <a href="@story.AfterPhotoUrl" target="_blank" rel="noopener"><img src="@story.AfterPhotoUrl" class="img-fluid rounded object-fit-cover w-100" style="height: 140px" alt="After" /></a>
+                        }
+                        <figcaption class="small text-muted">After</figcaption>
+                    </figure>
+                </div>
+                <div class="col-md-8">
+                    <h2 class="h5 mb-1">
+                        @story.Title
+                        <span class="badge @HappyTailDisplay.BadgeClass(story.Status)">@TabName(story.Status)</span>
+                        @if (story.IsFeatured)
+                        {
+                            <span class="badge text-bg-warning">&#9733; Story of the Week</span>
+                        }
+                        @if (adopter.IsSuspended)
+                        {
+                            <span class="badge bg-dark">Adopter suspended: hidden from public</span>
+                        }
+                        @if (pet.IsRemovedByAdmin)
+                        {
+                            <span class="badge bg-dark">Listing removed: hidden from public</span>
+                        }
+                    </h2>
+                    <div class="small text-muted mb-2">
+                        <a asp-controller="Listings" asp-action="Edit" asp-route-id="@pet.Id">@pet.Name</a> ·
+                        by <a asp-controller="Users" asp-action="Details" asp-route-id="@adopter.Id">@adopter.FullName</a> (@adopter.Email) ·
+                        rescued by @pet.Rescuer?.DisplayName ·
+                        home since @story.AdoptedDate.ToString("MMM d, yyyy") ·
+                        updated @story.UpdatedAt.LocalDateTime.ToString("MMM d, yyyy h:mm tt")
+                    </div>
+                    <p class="mb-2" style="white-space: pre-line">@story.StoryBody</p>
+                    @if (story.ModerationNote is not null)
+                    {
+                        <p class="small mb-2"><strong>Note sent to the adopter:</strong> @story.ModerationNote</p>
+                    }
+                    @if (story.Status == HappyTailStatus.Published)
+                    {
+                        <a href="/HappyTails/@story.Id" target="_blank" rel="noopener" class="small">View public page</a>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="card-footer d-flex flex-wrap gap-2 align-items-end">
+            <form method="post" asp-action="Hide" asp-route-id="@story.Id" asp-route-status="@Model.Status" class="d-flex flex-wrap gap-2 align-items-end flex-grow-1">
+                <input type="hidden" name="RowVersion" value="@Convert.ToBase64String(story.RowVersion)" />
+                <div class="flex-grow-1">
+                    <label for="note-@story.Id" class="form-label small mb-0">Note to the adopter (optional, emailed)</label>
+                    <textarea id="note-@story.Id" name="Note" rows="1" maxlength="500" class="form-control form-control-sm"
+                              placeholder="@(story.Status == HappyTailStatus.Published ? "Why it is being hidden" : "Thank you, or what to change")"></textarea>
+                </div>
+                @if (story.Status != HappyTailStatus.Published)
+                {
+                    <button type="submit" asp-action="Approve" asp-route-id="@story.Id" asp-route-status="@Model.Status" class="btn btn-sm btn-success">Approve</button>
+                }
+                @if (story.Status != HappyTailStatus.Hidden)
+                {
+                    <button type="submit" asp-action="Hide" asp-route-id="@story.Id" asp-route-status="@Model.Status" class="btn btn-sm btn-outline-danger">Hide</button>
+                }
+            </form>
+            @if (story.Status == HappyTailStatus.Published)
+            {
+                <form method="post" asp-action="@(story.IsFeatured ? "Unfeature" : "Feature")" asp-route-id="@story.Id">
+                    <button type="submit" class="btn btn-sm btn-outline-warning">@(story.IsFeatured ? "Remove Story of the Week" : "Make Story of the Week")</button>
+                </form>
+            }
+        </div>
+    </div>
+}
+
+@if (Model.Results.TotalPages > 1)
+{
+    <nav class="d-flex gap-3" aria-label="Pages">
+        @if (Model.Results.PageNumber > 1)
+        {
+            <a asp-action="Index" asp-route-status="@Model.Status" asp-route-pageNumber="@(Model.Results.PageNumber - 1)">Previous</a>
+        }
+        <span>Page @Model.Results.PageNumber of @Model.Results.TotalPages</span>
+        @if (Model.Results.PageNumber < Model.Results.TotalPages)
+        {
+            <a asp-action="Index" asp-route-status="@Model.Status" asp-route-pageNumber="@(Model.Results.PageNumber + 1)">Next</a>
+        }
+    </nav>
+}

@@ -28,6 +28,7 @@ public class PhotoStorageTests : IDisposable
     [Theory]
     [InlineData(PhotoCategory.Pets, "/uploads/pets/")]
     [InlineData(PhotoCategory.Avatars, "/uploads/avatars/")]
+    [InlineData(PhotoCategory.Stories, "/uploads/stories/")]
     public async Task Each_category_has_its_own_public_folder(PhotoCategory category, string prefix)
     {
         var result = await _storage.SaveAsync(new FakeFile(Png(), "photo.png"), category);

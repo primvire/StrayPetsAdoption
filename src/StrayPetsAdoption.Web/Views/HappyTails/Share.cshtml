@@ -1,0 +1,70 @@
+@using StrayPetsAdoption.Web.Models.Entities
+@using StrayPetsAdoption.Web.ViewModels.HappyTails
+@model HappyTailFormViewModel
+@{
+    ViewData["Title"] = Model.IsEdit ? $"Edit Happy Tail: {Model.PetName}" : $"Share a Happy Tail: {Model.PetName}";
+}
+<h1>@(Model.IsEdit ? "Edit" : "Share") your Happy Tail about @Model.PetName</h1>
+<p class="text-muted">
+    Tell other adopters how @Model.PetName is doing. An administrator checks every story before it appears in
+    <a asp-action="Index">Happy Tails</a>; only your first name is shown, never your address or contact details.
+</p>
+
+@if (Model.Status is { } status)
+{
+    <div class="alert @(status == HappyTailStatus.Hidden ? "alert-warning" : "alert-light border")" role="status">
+        Status: <span class="badge @HappyTailDisplay.BadgeClass(status)">@HappyTailDisplay.Label(status)</span>
+        @if (status == HappyTailStatus.Hidden && Model.ModerationNote is not null)
+        {
+            <div class="mt-2"><strong>Note from the administrator:</strong> <span style="white-space: pre-line">@Model.ModerationNote</span></div>
+        }
+        <div class="small mt-1">Saving changes sends the story for review again@(status == HappyTailStatus.Published ? "; it is hidden until it is approved" : "").</div>
+    </div>
+}
+
+<form asp-action="Share" method="post" enctype="multipart/form-data" class="col-lg-8">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+    <div class="mb-3">
+        <label asp-for="Title" class="form-label"></label>
+        <input asp-for="Title" class="form-control" maxlength="@HappyTailStory.MaxTitleLength" placeholder="From street kitten to sofa queen" />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="StoryBody" class="form-label"></label>
+        <textarea asp-for="StoryBody" class="form-control" rows="8" maxlength="@HappyTailStory.MaxBodyLength"
+                  placeholder="How were the first days? What does @Model.PetName love now? What would you tell someone thinking about adopting?"></textarea>
+        <div class="form-text">@HappyTailStory.MinBodyLength to @HappyTailStory.MaxBodyLength characters. Please leave out addresses and phone numbers.</div>
+        <span asp-validation-for="StoryBody" class="text-danger"></span>
+    </div>
+    <div class="mb-3 col-sm-6">
+        <label asp-for="AdoptedDate" class="form-label"></label>
+        <input asp-for="AdoptedDate" type="date" class="form-control" min="@Model.EarliestDate.ToString("yyyy-MM-dd")" max="@Model.Today.ToString("yyyy-MM-dd")" />
+        <span asp-validation-for="AdoptedDate" class="text-danger"></span>
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-sm-6">
+            <p class="form-label mb-1">Before</p>
+            @if (Model.BeforePhotoUrl is not null)
+            {
+                <img src="@Model.BeforePhotoUrl" alt="@Model.PetName at the rescue" class="img-fluid rounded object-fit-cover w-100" style="max-height: 220px" />
+            }
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Photo" class="form-label"></label>
+            @if (Model.CurrentPhotoUrl is not null)
+            {
+                <img src="@Model.CurrentPhotoUrl" alt="@Model.PetName now" class="img-fluid rounded object-fit-cover w-100 mb-2" style="max-height: 220px" />
+            }
+            <input asp-for="Photo" class="form-control" accept="image/jpeg,image/png,image/webp" />
+            <div class="form-text">@(Model.CurrentPhotoUrl is null ? "Required." : "Optional: choose a photo only to replace the current one.") JPEG, PNG or WebP, up to 5 MB. Location data is removed.</div>
+            <span asp-validation-for="Photo" class="text-danger"></span>
+        </div>
+    </div>
+    <button type="submit" class="btn btn-primary">@(Model.IsEdit ? "Save and send for review" : "Send for review")</button>
+    <a asp-controller="AdoptionApplications" asp-action="Index" class="btn btn-link">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

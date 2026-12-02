@@ -1,0 +1,36 @@
+@using StrayPetsAdoption.Web.Services.Guides
+@{
+    ViewData["Title"] = "About";
+}
+<h1>About Stray Pets Adoption</h1>
+<p class="lead">We connect stray and rescued pets with safe, permanent homes in the Philippines.</p>
+
+<h2 class="h4">Our mission</h2>
+<p>
+    Countless cats and dogs live on Philippine streets, and the rescuers and shelters caring for them have little time
+    for paperwork. This platform gives them one place to list pets, review applicants and stay in touch after the
+    adoption, and gives adopters an honest picture of each pet before they apply.
+</p>
+
+<h2 class="h4">What we do</h2>
+<ul>
+    <li><strong>Verified people:</strong> administrators check a valid ID for every member and a certificate for every shelter before they can list or adopt.</li>
+    <li><strong>Honest listings:</strong> each pet has photos, a story, health and vaccination details, and personality traits.</li>
+    <li><strong>Careful matching:</strong> rescuers read every application and choose the home; adopters follow each application by email and online.</li>
+    <li><strong>Support after adoption:</strong> a private chat to arrange the handover, and Happy Tails to show how adopted pets are doing.</li>
+    <li><strong>Safety:</strong> administrators moderate listings, stories and accounts, and every action is recorded.</li>
+</ul>
+
+<h2 class="h4">Where we work</h2>
+<ul>
+    @foreach (var area in AdoptionGuide.ServiceAreas)
+    {
+        <li>@area</li>
+    }
+</ul>
+
+<h2 class="h4">Get involved</h2>
+<p>
+    <a asp-action="HowToAdopt">Learn how to adopt</a>, <a asp-controller="Pets" asp-action="Index">browse pets</a>, or
+    <a asp-controller="Account" asp-action="Register">register as a rescuer or shelter</a> to list the pets in your care.
+</p>
