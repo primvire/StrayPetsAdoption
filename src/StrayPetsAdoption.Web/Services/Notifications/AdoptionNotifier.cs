@@ -19,9 +19,6 @@ public interface IAdoptionNotifier
 
     /// <summary>Tells the other participant that a chat message is waiting. The caller limits how often.</summary>
     Task<bool> NewChatMessageAsync(long messageId);
-
-    /// <summary>Tells the adopter their Happy Tail was published or needs changes.</summary>
-    Task<bool> HappyTailReviewedAsync(int storyId);
 }
 
 public class AdoptionNotifier(
@@ -39,10 +36,6 @@ public class AdoptionNotifier(
 
     public static string ChatPath(int conversationId) => $"/Messages/{conversationId}";
 
-    public static string ShareHappyTailPath(int applicationId) => $"/HappyTails/Share/{applicationId}";
-
-    public static string HappyTailPath(int storyId) => $"/HappyTails/{storyId}";
-
     private AdoptionEmailComposer Composer => new(site.Value.BaseUrl);
 
     public async Task<bool> NewApplicationAsync(int applicationId)
@@ -57,9 +50,7 @@ public class AdoptionNotifier(
     {
         var application = await LoadAsync(applicationId);
         return application is not null && await SendAsync(
-            Composer.Approved(
-                application.Pet!, application.Pet!.Rescuer!, application.Adopter!,
-                ApprovedFollowUpPath(application.Conversation?.Id), ShareHappyTailPath(application.Id)),
+            Composer.Approved(application.Pet!, application.Pet!.Rescuer!, application.Adopter!, ApprovedFollowUpPath(application.Conversation?.Id)),
             "Approval", applicationId);
     }
 
@@ -105,24 +96,6 @@ public class AdoptionNotifier(
         return await SendAsync(
             Composer.NewChatMessage(conversation.Pet!, sender, recipient, ChatPath(conversation.Id)),
             "Chat", conversation.AdoptionApplicationId);
-    }
-
-    public async Task<bool> HappyTailReviewedAsync(int storyId)
-    {
-        var story = await db.HappyTailStories
-            .IncludingRemovedPets()
-            .AsNoTracking()
-            .Include(s => s.Pet)
-            .Include(s => s.SubmittedBy)
-            .SingleOrDefaultAsync(s => s.Id == storyId);
-        if (story is null || story.Status == Models.Entities.HappyTailStatus.PendingReview || story.SubmittedBy!.IsSuspended)
-        {
-            return false;
-        }
-
-        var link = story.IsApprovedForPublic ? HappyTailPath(story.Id) : ShareHappyTailPath(story.AdoptionApplicationId);
-        return await SendAsync(
-            Composer.HappyTailReviewed(story, story.Pet!, story.SubmittedBy, link), "Happy Tail", story.AdoptionApplicationId);
     }
 
     private async Task<bool> SendAsync(EmailMessage message, string kind, int applicationId)

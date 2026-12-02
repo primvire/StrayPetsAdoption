@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Entities;
+using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.Services.SavedPets;
 using StrayPetsAdoption.Web.ViewModels.SavedPets;
@@ -9,11 +10,16 @@ using StrayPetsAdoption.Web.ViewModels.Pets;
 namespace StrayPetsAdoption.Web.Controllers;
 
 /// <summary>Public gallery and pet details.</summary>
-public class PetsController(IPetCatalogService catalog, ISavedPetService saved) : Controller
+public class PetsController(IPetCatalogService catalog, ISavedPetService saved, IPhilippineAddressDirectory addresses) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(PetSearchCriteria criteria)
     {
+        if (ModelState.IsValid && !criteria.NormalizeLocation(addresses))
+        {
+            ModelState.AddModelError(nameof(criteria.CityOrMunicipality), PetSearchCriteria.LocationMismatch);
+        }
+
         var results = ModelState.IsValid ? await catalog.SearchAsync(criteria, User.GetUserId()) : PagedResult<Pet>.Empty;
         return View(new PetBrowseViewModel(criteria, results, await HeartContext.LoadAsync(saved, User, results.Items.Select(p => p.Id))));
     }

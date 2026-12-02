@@ -6,6 +6,9 @@
 }
 <h1>Browse pets</h1>
 <partial name="_SearchForm" model="Model.Criteria" />
+@section Scripts {
+    <script src="~/js/address-cascade.js" asp-append-version="true"></script>
+}
 <p>@results.TotalCount @(results.TotalCount == 1 ? "pet" : "pets") found</p>
 @if (Model.Criteria.SavedOnly && results.TotalCount == 0)
 {

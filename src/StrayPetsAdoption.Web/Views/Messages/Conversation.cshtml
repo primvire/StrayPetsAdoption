@@ -27,10 +27,6 @@
                     <div class="small">With <a asp-controller="Profile" asp-action="Details" asp-route-id="@other.Id">@other.DisplayName</a> <partial name="_VerifiedBadge" model="@(other.VerifiedBadge ?? string.Empty)" /></div>
                 }
             </div>
-            @if (!isAdmin && thread.ViewerId == thread.Adopter.Id)
-            {
-                <a asp-controller="HappyTails" asp-action="Share" asp-route-applicationId="@thread.Conversation.AdoptionApplicationId" class="btn btn-sm btn-outline-success">@(thread.Conversation.Application?.HappyTail is null ? "Share a Happy Tail" : "Edit Happy Tail")</a>
-            }
             <a asp-action="Index" class="btn btn-sm btn-outline-secondary">All messages</a>
         </div>
     </div>

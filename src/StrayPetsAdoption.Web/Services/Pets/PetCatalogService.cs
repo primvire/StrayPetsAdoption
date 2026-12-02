@@ -71,10 +71,23 @@ public class PetCatalogService(ApplicationDbContext db) : IPetCatalogService
                 || p.Story.Contains(text));
         }
 
-        if (!string.IsNullOrWhiteSpace(criteria.Location))
+        // The most specific level chosen decides. Listings from before PSGC locations have only free text, which
+        // still matches a chosen province or city by name.
+        if (criteria.CityOrMunicipality is { Length: > 0 } city)
         {
-            var location = criteria.Location.Trim();
-            query = query.Where(p => p.Location.Contains(location));
+            var province = criteria.Province;
+            const string cityOf = "City of ";
+            var bareCity = city.StartsWith(cityOf, StringComparison.Ordinal) ? city[cityOf.Length..] : city;
+            query = query.Where(p => (p.CityOrMunicipality == city && p.Province == province)
+                || (p.Region == null && p.Location.Contains(bareCity)));
+        }
+        else if (criteria.Province is { Length: > 0 } province)
+        {
+            query = query.Where(p => p.Province == province || (p.Region == null && p.Location.Contains(province)));
+        }
+        else if (criteria.Region is { Length: > 0 } region)
+        {
+            query = query.Where(p => p.Region == region);
         }
 
         if (criteria.Species is { } species)

@@ -2,7 +2,7 @@
 // Usage, from the repository folder: node tests/js/saved-pets.test.js
 "use strict";
 const path = require("path");
-const { heartView, badgeText, needsSend, compareError, errorMessage, SEND_DELAY_MS, UNDO_MS } =
+const { heartView, badgeText, needsSend, compareError, errorMessage, submitUrl, readRemoved, SEND_DELAY_MS, UNDO_MS } =
     require(path.resolve(__dirname, "../../src/StrayPetsAdoption.Web/wwwroot/js/saved-pets.js"));
 
 let failures = 0;
@@ -27,6 +27,19 @@ check("compare refuses 4", compareError(4) !== null);
 check("429 explains the limit", errorMessage(429, {}).startsWith("You're doing that too quickly"));
 check("server error text is shown", errorMessage(400, { error: "You can save up to 50 pets." }) === "You can save up to 50 pets.");
 check("unknown failure has a fallback", errorMessage(500, null).startsWith("That didn't work"));
+// The Remove bug: a button's formAction property is the page address (/SavedPets) when it has no formaction
+// attribute, so a single Remove posted to /SavedPets (405) and showed "That didn't work".
+check("single Remove and Clear Adopted Pets post to their form's action", submitUrl("http://localhost:5172/SavedPets/Remove", null) === "http://localhost:5172/SavedPets/Remove"
+    && submitUrl("http://localhost:5172/SavedPets/ClearAdopted", "") === "http://localhost:5172/SavedPets/ClearAdopted");
+check("Remove selected uses its button's formaction", submitUrl("http://localhost:5172/SavedPets/Remove", "/SavedPets/Remove") === "/SavedPets/Remove");
+// Exactly what SavedPetsController.Remove answers (see SavedPetsControllerTests).
+const answer = { removed: [{ petId: 7, tag: 1, note: "Call on Friday", savedAt: "2026-12-01T08:00:00+00:00" }], count: 2 };
+const read = readRemoved(answer);
+check("the Remove answer is read without the error fallback", read.count === 2 && read.petIds.join() === "7" && read.removed === answer.removed, read);
+check("Undo sends back what Remove answered", JSON.stringify(read.removed) === JSON.stringify(answer.removed));
+check("an empty Remove answer is fine", readRemoved({ removed: [], count: 0 }).petIds.length === 0);
+let threw = false; try { readRemoved({ removed: [] }); } catch { threw = true; }
+check("a malformed answer is reported, not ignored", threw);
 check("double taps within the delay cancel out", SEND_DELAY_MS >= 200 && SEND_DELAY_MS <= 1000);
 check("Undo lasts 5 seconds", UNDO_MS === 5000);
 

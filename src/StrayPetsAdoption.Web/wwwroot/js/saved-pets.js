@@ -31,13 +31,30 @@
         return selected >= 2 && selected <= 3 ? null : "Choose 2 or 3 pets to compare.";
     }
 
+    /**
+     * Where a form submits. A button's formAction property is the page's own address when the button has no
+     * formaction attribute, so only the attribute may override the form's action.
+     */
+    function submitUrl(formAction, submitterFormActionAttribute) {
+        return submitterFormActionAttribute || formAction;
+    }
+
+    /** The removed pets and the new count from a Remove or Clear Adopted Pets answer. */
+    function readRemoved(data) {
+        if (!data || !Array.isArray(data.removed) || typeof data.count !== "number") {
+            throw new Error("Unexpected answer from the server.");
+        }
+
+        return { removed: data.removed, petIds: data.removed.map(s => s.petId), count: data.count };
+    }
+
     function errorMessage(status, body) {
         if (status === 429) return "You're doing that too quickly. Wait a moment and try again.";
         return (body && body.error) || "That didn't work. Check your connection and try again.";
     }
 
     if (typeof module !== "undefined" && module.exports) {
-        module.exports = { heartView, badgeText, needsSend, compareError, errorMessage, SEND_DELAY_MS, UNDO_MS };
+        module.exports = { heartView, badgeText, needsSend, compareError, errorMessage, submitUrl, readRemoved, SEND_DELAY_MS, UNDO_MS };
         return;
     }
 
@@ -220,10 +237,10 @@
         }
 
         try {
-            const data = await post(submitter && submitter.formAction ? submitter.formAction : form.action, body, false);
-            const removed = data.removed || [];
-            removed.forEach(s => document.querySelector(`[data-saved-card][data-pet-id='${s.petId}']`)?.remove());
-            serverCount = data.count;
+            const data = await post(submitUrl(form.action, submitter && submitter.getAttribute("formaction")), body, false);
+            const { removed, petIds, count } = readRemoved(data);
+            petIds.forEach(id => document.querySelector(`[data-saved-card][data-pet-id='${id}']`)?.remove());
+            serverCount = count;
             showCount(serverCount);
             if (removed.length === 0) { toast("Nothing to remove."); return; }
             toast(removed.length === 1 ? "Removed 1 pet." : `Removed ${removed.length} pets.`, {

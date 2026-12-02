@@ -1,6 +1,7 @@
 // Turns the address text boxes (data-address-level="region|province|city|barangay") into cascading dropdowns
 // filled from /Address/*. A form may use the first levels only, such as region, province and city for a pet's
-// location. Without JavaScript, or if a lookup fails, the text boxes stay as they are.
+// location. A box's data-address-placeholder replaces the empty choice's text, such as "Any region" on a filter.
+// Without JavaScript, or if a lookup fails, the text boxes stay as they are.
 (function () {
     "use strict";
 
@@ -66,9 +67,10 @@
 
     async function start() {
         const wanted = Object.fromEntries(levels.map(level => [level, inputs[level].value]));
+        const defaults = { region: "Choose a region", province: "Choose a province or NCR district", city: "Choose a city or municipality", barangay: "Choose a barangay" };
+        const placeholders = Object.fromEntries(levels.map(level => [level, inputs[level].getAttribute("data-address-placeholder") || defaults[level]]));
         const regions = await fetchJson("/Address/Regions");
         const selects = Object.fromEntries(levels.map(level => [level, toSelect(inputs[level])]));
-        const placeholders = { region: "Choose a region", province: "Choose a province or NCR district", city: "Choose a city or municipality", barangay: "Choose a barangay" };
 
         async function load(index, keep) {
             const level = levels[index];

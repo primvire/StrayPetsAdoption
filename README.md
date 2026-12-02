@@ -14,10 +14,9 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 ## Features by role
 
 ### Everyone
-- Browse pets with search and filters for species, age, size, sex, location, status and spayed/neutered
+- Browse pets with search and filters for species, age, size, sex, status, spayed/neutered and location, chosen from Region > Province > City or municipality lists
 - See each pet's photos, story, personality and health checklist, and whether it was posted by a Verified Rescuer or Verified Shelter
-- View members' public profiles, including a rescuer's open pets, how often adopters saved them, and the Happy Tails of pets they listed
-- Read **Happy Tails**: adopters' stories with before and after photos, impact numbers, a Story of the Week, search and province and city filters, and a link to copy for each story
+- View members' public profiles, including a rescuer's open pets and how often adopters saved them
 - Register, agreeing to the Terms of Service and Privacy Policy (the version and time are recorded), and confirm the email with a 6-digit code sent at once
 - Log in; an unverified account gets a new code, and an email with no account is offered registration
 - Reset a forgotten password with an emailed code
@@ -29,13 +28,12 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 - Chat privately after an adoption is approved, adopter with rescuer or shelter: text and photos, quick replies, "Seen", new messages without reloading, and one email per batch of unread messages
 - See unread messages in the menu, and every chat in a **Messages** inbox with search and an unread filter
 - Save pets with the heart on any card or pet page (up to 50), and keep them on a **Saved pets** page with private tags and notes, status badges, "Same City as You", search, filters, sorting, Undo, side-by-side comparison, a copyable summary and a print layout
-- Share a **Happy Tail** about an adopted pet, with an "after" photo, and edit it any time; every change is reviewed before it is public
 - Read the **How to adopt** guide, with an "Am I ready to adopt?" checklist and care tips for the Philippines, and the **About** page
 
 ### Adopter
 - Apply for a pet with a reason, living situation, other pets, contact number and home address, chosen from Region > Province > City/Municipality > Barangay lists and pre-filled from the profile or the last application
 - Save the address to the profile from the application form; only the city and province are public
-- Get an email when an application is approved, with a link to the adoption chat and a reminder to share a Happy Tail after about 30 days, or a polite one when it is not
+- Get an email when an application is approved, with a link to the adoption chat, or a polite one when it is not
 - Track every application in **My applications**
 - Cancel a pending application, and apply again later if the pet is still open
 
@@ -59,8 +57,7 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 - Edit, remove and restore listings
 - See the history of every action with administrator, time and reason
 - Read an adoption chat for safety, without sending or marking messages as read
-- Approve or hide Happy Tails with a note emailed to the adopter, and choose the Story of the Week
-- See pending stories, suspended users and active listings on the **Admin dashboard**
+- See suspended users and active listings on the **Admin dashboard**
 
 ## Pet status
 
@@ -106,7 +103,7 @@ The [QA testing guide](QA_TESTING.md) has the exact commands for each step, trou
 dotnet test
 ```
 
-The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 227 tests cover pet status changes, who may apply, optimistic concurrency, the removed-listing filter, password reset codes, the codes sent on registration and login, the terms agreement, profiles and their links, photo storage, pet photos and profile fields, the address list, the address shared between profiles and applications, pet locations, application emails, the first name in the navbar, the adoption chat (access, sending, duplicates, photos, reading, emails, the inbox and safe text), Happy Tails (who may write one, moderation, the one-featured-story rule, what the public sees, the gallery filters, emails and the dashboards), and saved pets (saving and unsaving, the 50-pet limit, who may save, hidden listings, tags and notes, Undo, comparing, badges, filters and the rescuer counts).
+The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 207 tests cover pet status changes, who may apply, optimistic concurrency, the removed-listing filter, password reset codes, the codes sent on registration and login, the terms agreement, profiles and their links, photo storage, pet photos and profile fields, the address list, the address shared between profiles and applications, pet locations, application emails, the first name in the navbar, the adoption chat (access, sending, duplicates, photos, reading, emails, the inbox and safe text), the dashboards and guide, the Browse location filter, and saved pets (saving and unsaving, the 50-pet limit, who may save, hidden listings, tags and notes, Undo, comparing, badges, filters, the rescuer counts, and the exact JSON the page's script exchanges with the server).
 
 The address dropdown, chat, readiness and saved-pets scripts have their own checks, which need only Node.js:
 
@@ -139,7 +136,6 @@ To update them after a new PSGC release, download the JSON files listed in `tool
 - **Emails are HTML-encoded:** every value a member typed is encoded in the HTML part, and subjects are kept on one line. Links use the configured `Site:BaseUrl`, never the request's Host header.
 - **Private chats:** only the adopter and rescuer of an approved adoption can read and send; administrators can only read. Messages are encoded everywhere, and only `https://` addresses become links. Chat photos are stored outside the public folder and served only to the chat's participants and administrators. Sending is rate-limited, and a retried send is stored once.
 - **Private saved pets:** saves, tags and notes are visible only to the member; rescuers see only counts. Saving is rate-limited, idempotent and capped at 50, checked inside a transaction so quick taps cannot pass the limit. Owners, administrators and suspended members cannot save, and saves of removed listings are hidden by the same global query filter as the listings.
-- **Moderated stories:** a Happy Tail is public only after an administrator approves it, and every edit sends it back for review. An approval carries the version the administrator read, so an edit made meanwhile is never published unseen. Stories of suspended adopters are hidden without being deleted, and story pages show only the adopter's first name.
 - **Friendly error pages** for 400, 403, 404, 413, 429 and unexpected errors, without technical details.
 - **Database constraints** back up the rules in code, such as one approved application per pet.
 
@@ -154,20 +150,20 @@ To update them after a new PSGC release, download the JSON files listed in `tool
 
 ```
 src/StrayPetsAdoption.Web
-├── Areas/Admin      Dashboard, verification queue, users, listings and stories
+├── Areas/Admin      Dashboard, verification queue, users and listings
 ├── Controllers      Public and member pages
 ├── Data             DbContext, entity configuration, migrations, seeding
 ├── Data/Psgc        Philippine address list (PSGC)
 ├── Identity         Sign-in rules, first-name and badge claims
 ├── Models           Entities, enums and shared base types
 ├── Services         Accounts, addresses, applications, chat, dashboards, documents, email,
-│                    guides, Happy Tails, moderation, notifications, pets, photos, profiles,
+│                    guides, moderation, notifications, pets, photos, profiles,
 │                    saved pets, verification
 ├── Validation       Form rules, such as the terms box and profile links
-├── ViewComponents   The menu's Messages and Saved links, and a rescuer's pets and Happy Tails on profiles
+├── ViewComponents   The menu's Messages and Saved links, and a rescuer's pets on profiles
 ├── ViewModels       Form and page models
 ├── Views            Razor pages
-└── wwwroot/js       Address dropdowns, chat, readiness checklist, Copy story link and saved pets
+└── wwwroot/js       Address dropdowns, chat, readiness checklist and saved pets
 
 tests
 ├── StrayPetsAdoption.Tests   xUnit tests on in-memory SQLite, with a test clock and fakes

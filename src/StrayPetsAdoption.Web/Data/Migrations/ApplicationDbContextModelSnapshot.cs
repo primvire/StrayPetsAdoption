@@ -532,88 +532,6 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.HappyTailStory", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateOnly>("AdoptedDate")
-                        .HasColumnType("date");
-
-                    b.Property<int>("AdoptionApplicationId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("AfterPhotoUrl")
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<bool>("IsApprovedForPublic")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsFeatured")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("ModerationNote")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<int>("PetId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTimeOffset?>("ReviewedAt")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("ReviewedByAdminId")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.Property<string>("StoryBody")
-                        .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)");
-
-                    b.Property<string>("SubmittedByUserId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("nvarchar(120)");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetimeoffset");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AdoptionApplicationId")
-                        .IsUnique();
-
-                    b.HasIndex("IsFeatured")
-                        .IsUnique()
-                        .HasFilter("[IsFeatured] = 1");
-
-                    b.HasIndex("PetId");
-
-                    b.HasIndex("SubmittedByUserId");
-
-                    b.HasIndex("IsApprovedForPublic", "ReviewedAt");
-
-                    b.ToTable("HappyTailStories", (string)null);
-                });
-
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.ModerationLog", b =>
                 {
                     b.Property<int>("Id")
@@ -655,7 +573,7 @@ namespace StrayPetsAdoption.Web.Data.Migrations
 
                     b.ToTable("ModerationLogs", null, t =>
                         {
-                            t.HasCheckConstraint("CK_ModerationLogs_Action", "[Action] IN (N'UserSuspended', N'UserReinstated', N'ListingEdited', N'ListingRemoved', N'ListingRestored', N'ValidIdApproved', N'ValidIdRejected', N'ShelterApproved', N'ShelterRejected', N'HappyTailApproved', N'HappyTailHidden', N'HappyTailFeatured', N'HappyTailUnfeatured')");
+                            t.HasCheckConstraint("CK_ModerationLogs_Action", "[Action] IN (N'UserSuspended', N'UserReinstated', N'ListingEdited', N'ListingRemoved', N'ListingRestored', N'ValidIdApproved', N'ValidIdRejected', N'ShelterApproved', N'ShelterRejected')");
                         });
                 });
 
@@ -1102,33 +1020,6 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.HappyTailStory", b =>
-                {
-                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.AdoptionApplication", "Application")
-                        .WithOne("HappyTail")
-                        .HasForeignKey("StrayPetsAdoption.Web.Models.Entities.HappyTailStory", "AdoptionApplicationId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.Pet", "Pet")
-                        .WithMany()
-                        .HasForeignKey("PetId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", "SubmittedBy")
-                        .WithMany()
-                        .HasForeignKey("SubmittedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Application");
-
-                    b.Navigation("Pet");
-
-                    b.Navigation("SubmittedBy");
-                });
-
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.ModerationLog", b =>
                 {
                     b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", "Admin")
@@ -1203,8 +1094,6 @@ namespace StrayPetsAdoption.Web.Data.Migrations
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.AdoptionApplication", b =>
                 {
                     b.Navigation("Conversation");
-
-                    b.Navigation("HappyTail");
                 });
 
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.AdoptionConversation", b =>
