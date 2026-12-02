@@ -37,7 +37,8 @@ public sealed class AccountTestHost : IDisposable
                 options.SignIn.RequireConfirmedEmail = true;
             })
             .AddEntityFrameworkStores<ApplicationDbContext>()
-            .AddSignInManager<ApplicationSignInManager>();
+            .AddSignInManager<ApplicationSignInManager>()
+            .AddClaimsPrincipalFactory<ApplicationUserClaimsPrincipalFactory>();
         _services = services.BuildServiceProvider();
 
         using var scope = _services.CreateScope();
@@ -69,10 +70,10 @@ public sealed class AccountTestHost : IDisposable
             Database.Clock);
     }
 
-    public async Task<ApplicationUser> CreateUserAsync(string email, bool suspended = false)
+    public async Task<ApplicationUser> CreateUserAsync(string email, bool suspended = false, string fullName = "Member")
     {
         using var scope = _services.CreateScope();
-        var user = new ApplicationUser { UserName = email, Email = email, FullName = "Member", Role = UserRole.Adopter };
+        var user = new ApplicationUser { UserName = email, Email = email, FullName = fullName, Role = UserRole.Adopter };
         if (suspended)
         {
             user.TrySuspend("Test");
@@ -81,6 +82,15 @@ public sealed class AccountTestHost : IDisposable
         var result = await scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>().CreateAsync(user, Password);
         Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Description)));
         return user;
+    }
+
+    /// <summary>The claims a sign-in would put in the cookie.</summary>
+    public async Task<System.Security.Claims.ClaimsPrincipal> PrincipalForAsync(string userId)
+    {
+        using var scope = _services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var factory = scope.ServiceProvider.GetRequiredService<IUserClaimsPrincipalFactory<ApplicationUser>>();
+        return await factory.CreateAsync((await users.FindByIdAsync(userId))!);
     }
 
     public static RegistrationRequest Registration(string email, bool acceptedTerms = true) => new(

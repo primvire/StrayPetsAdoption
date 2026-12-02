@@ -19,6 +19,7 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 - Log in; an unverified account gets a new code, and an email with no account is offered registration
 - Agree to the Terms of Service and Privacy Policy when registering; the version and time are recorded
 - Keep a public profile with a photo, bio, city, service area and social links; it never shows the email address
+- See their first name at the top right; it opens their own public profile, which leads on to **Edit profile** and **Account and verification**
 - Browse pets with search and filters for species, age, size, sex, location and status
 - See whether a pet was posted by a Verified Rescuer or Verified Shelter
 - Reset a forgotten password with an emailed code
@@ -92,7 +93,7 @@ The [QA testing guide](QA_TESTING.md) has the exact commands for each step, trou
 dotnet test
 ```
 
-The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 130 tests cover pet status changes, who may apply, optimistic concurrency, the removed-listing filter, password reset codes, the codes sent on registration and login, the terms agreement, profiles and their links, photo storage, pet photos and profile fields, the address list, the address shared between profiles and applications, pet locations and application emails.
+The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 140 tests cover pet status changes, who may apply, optimistic concurrency, the removed-listing filter, password reset codes, the codes sent on registration and login, the terms agreement, profiles and their links, photo storage, pet photos and profile fields, the address list, the address shared between profiles and applications, pet locations, application emails and the first name in the navbar.
 
 The address dropdown script has its own check, which needs only Node.js:
 

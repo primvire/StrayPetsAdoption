@@ -102,10 +102,6 @@
     </fieldset>
 
     <button type="submit" class="btn btn-primary">Save profile</button>
-    @if (Model.HasPublicPage)
-    {
-        <a asp-action="Details" asp-route-id="@Model.UserId" class="btn btn-link">View public profile</a>
-    }
     <a asp-action="Index" class="btn btn-link">Back to my profile</a>
 </form>
 @section Scripts {
