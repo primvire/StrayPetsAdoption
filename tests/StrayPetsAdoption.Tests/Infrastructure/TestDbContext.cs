@@ -39,6 +39,7 @@ public class TestDbContext(DbContextOptions<ApplicationDbContext> options) : App
 
         // SQLite has no rowversion; SaveChanges below plays SQL Server's part.
         builder.Entity<Pet>().Property(p => p.RowVersion).ValueGeneratedNever();
+        builder.Entity<HappyTailStory>().Property(s => s.RowVersion).ValueGeneratedNever();
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -57,9 +58,9 @@ public class TestDbContext(DbContextOptions<ApplicationDbContext> options) : App
     private void StampRowVersions()
     {
         ChangeTracker.DetectChanges();
-        foreach (var entry in ChangeTracker.Entries<Pet>().Where(e => e.State is EntityState.Added or EntityState.Modified))
+        foreach (var entry in ChangeTracker.Entries().Where(e => e.Entity is Pet or HappyTailStory && e.State is EntityState.Added or EntityState.Modified))
         {
-            entry.Property(p => p.RowVersion).CurrentValue = RandomNumberGenerator.GetBytes(8);
+            entry.Property(nameof(Pet.RowVersion)).CurrentValue = RandomNumberGenerator.GetBytes(8);
         }
     }
 

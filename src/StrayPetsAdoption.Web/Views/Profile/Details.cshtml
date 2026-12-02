@@ -56,3 +56,7 @@
 {
     <p class="text-muted">This member has not added profile details yet.</p>
 }
+@if (Model.Role is StrayPetsAdoption.Web.Models.Enums.UserRole.Rescuer or StrayPetsAdoption.Web.Models.Enums.UserRole.Shelter)
+{
+    @await Component.InvokeAsync("RescuerHappyTails", new { rescuerId = Model.UserId })
+}

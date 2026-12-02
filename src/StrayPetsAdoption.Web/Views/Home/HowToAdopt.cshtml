@@ -1,0 +1,57 @@
+@using StrayPetsAdoption.Web.Services.Guides
+@{
+    ViewData["Title"] = "How to adopt";
+}
+<h1>How to adopt</h1>
+<p class="lead">Adopting through Stray Pets Adoption takes six steps. Every rescuer, shelter and adopter is identity-checked first.</p>
+
+<ol class="list-group list-group-numbered mb-5">
+    @foreach (var step in AdoptionGuide.Steps)
+    {
+        <li class="list-group-item">
+            <span class="fw-semibold">@step.Title</span>
+            <div>@step.Text</div>
+        </li>
+    }
+</ol>
+
+<section class="mb-5" aria-labelledby="ready">
+    <h2 id="ready" class="h3">Am I ready to adopt?</h2>
+    <p>Tick what is true for you. Your answers stay in this browser; nothing is sent or saved.</p>
+    <form id="readiness" onsubmit="return false">
+        @foreach (var item in AdoptionGuide.Readiness)
+        {
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="ready-@item.Id" aria-describedby="why-@item.Id" />
+                <label class="form-check-label" for="ready-@item.Id">@item.Question</label>
+                <div class="form-text" id="why-@item.Id">@item.WhyItMatters</div>
+            </div>
+        }
+        <div id="readiness-result" class="alert alert-light" role="status" aria-live="polite">Tick each statement that is true for you.</div>
+    </form>
+</section>
+
+<section class="mb-5" aria-labelledby="care">
+    <h2 id="care" class="h3">Caring for your pet in the Philippines</h2>
+    <div class="row row-cols-1 row-cols-md-2 g-3">
+        @foreach (var tip in AdoptionGuide.CareTips)
+        {
+            <div class="col">
+                <div class="card h-100"><div class="card-body">
+                    <h3 class="h6">@tip.Topic</h3>
+                    <p class="mb-0">@tip.Text</p>
+                </div></div>
+            </div>
+        }
+    </div>
+    <p class="small text-muted mt-2">General guidance only; your veterinarian knows your pet best.</p>
+</section>
+
+<p class="d-flex flex-wrap gap-2">
+    <a asp-controller="Pets" asp-action="Index" class="btn btn-primary">Browse pets</a>
+    <a asp-controller="HappyTails" asp-action="Index" class="btn btn-outline-primary">Read Happy Tails</a>
+</p>
+
+@section Scripts {
+    <script src="~/js/readiness.js" asp-append-version="true"></script>
+}

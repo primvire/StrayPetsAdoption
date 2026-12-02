@@ -14,6 +14,36 @@ Already set up? [Get updates](#5-get-updates), then follow [How to re-test this 
 
 | Area | What testers see | Checks |
 |---|---|---|
+| Happy Tails | Adopters share a story and an "after" photo about a pet they adopted, from **Share a Happy Tail** in **My applications** or the chat, and can edit it any time | HT-01 to HT-06 *new* |
+| Happy Tails | A public **Happy Tails** gallery: impact numbers, Story of the Week, search, province and city filters, before and after photos, badges, and a page per story with **Copy story link** | HT-07 to HT-12 *new* |
+| Happy Tails | Published stories also appear on the rescuer's public profile; stories of suspended adopters are hidden | HT-13, HT-14 *new* |
+| Admin | A **Stories** page to approve or hide stories with a note to the adopter, and to choose the Story of the Week; an **Admin dashboard** with counters | ADM-01 to ADM-06 *new*, MOD-27 *new* |
+| Emails | The approval email reminds the adopter to share a Happy Tail after about 30 days; adopters are emailed when their story is published or needs changes | EML-07, EML-08 *new* |
+| Guides | **How to adopt** (steps, an "Am I ready to adopt?" checklist and care tips for the Philippines) and **About** pages, in the menu and the footer | GDE-01 to GDE-03 *new* |
+| Rescuers | **My pets** shows counters for pending applications, unread messages and available cats, and a banner when something is waiting | DSH-01, DSH-02 *new* |
+| Navigation | **Happy Tails** and **How to adopt** in the menu; **Privacy** moved to the footer; administrators get **Dashboard** and **Stories** | NAV-06 *new* |
+
+### How to re-test this update
+
+Use two browsers (or a normal and a private window): one for **Adopter 1**, one for **Rescuer 1**, and sign in as **Admin** when a step says so. Work through these in order.
+
+1. **Update and start.** Stop the app, run `git pull origin main`, then `dotnet test` (must end with `Failed: 0`) and, if Node.js is installed, `node tests/js/address-cascade.test.js`, `node tests/js/chat.test.js` and `node tests/js/readiness.test.js` (each must end with `all passed`). Start the app; the database is updated on start.
+2. **Guides and menu** (GDE-01 to GDE-03, NAV-06). Signed out, open **How to adopt** and **About**, tick the readiness checklist, and check the footer links.
+3. **Rescuer dashboard** (DSH-01, DSH-02). As Rescuer 1, list a cat, then open **My pets** before and after Adopter 1 applies.
+4. **Share a story** (EML-07, HT-01 to HT-04). Rescuer 1 approves; read the approval email's reminder, then share a Happy Tail as Adopter 1.
+5. **Moderate** (ADM-01 to ADM-06, EML-08, MOD-27). As Admin, open **Dashboard** and **Stories**: approve with a note, make it the Story of the Week, hide it with a note, and check the emails.
+6. **Edit** (HT-05, HT-06). As Adopter 1, read the note in **My applications**, edit the story and see it go back to Pending review.
+7. **Public pages** (HT-07 to HT-14). Approve it again, then, signed out, try the gallery's search and filters, open the story, copy its link, open Rescuer 1's profile, and suspend Adopter 1 to see the story disappear.
+
+**Expected after updating, not bugs:**
+- **No stories yet:** the gallery says "No Happy Tails yet" until an administrator approves the first one.
+- **Cats only:** "Cats adopted" and "Available cats" count cats, not dogs or other pets.
+- **Search on SQL Server ignores capital letters**, so `mingming` finds "Mingming".
+
+### Previous update (post-adoption chat)
+
+| Area | What testers see | Checks |
+|---|---|---|
 | Chat | Approving an application opens a private chat between the adopter and the rescuer or shelter, with a welcome message | CHT-01, CHT-02 *new* |
 | Chat | **Open chat** on approved applications in **My applications** and on the owner's **Applications** page; the approval email links to the chat | CHT-01 *new*, EML-04 *changed* |
 | Chat | Text and photos, quick replies, Enter to send, "Seen", a safe-handover tip, and new messages appearing without reloading | CHT-03 to CHT-11 *new* |
@@ -21,24 +51,7 @@ Already set up? [Get updates](#5-get-updates), then follow [How to re-test this 
 | Messages | A **Messages** link with an unread count in the menu, and an inbox with search and an **All / Unread** switch | CHT-12, NAV-05 *new* |
 | Safety | Messaging pauses when the other member is suspended; administrators can read a chat but not send or mark it read | CHT-13 to CHT-15, MOD-26 *new* |
 
-### How to re-test this update
-
-Use two browsers (or a normal and a private window): one for **Adopter 1**, one for **Rescuer 1**. Work through these in order.
-
-1. **Update and start.** Stop the app, run `git pull origin main`, then `dotnet test` (must end with `Failed: 0`) and, if Node.js is installed, `node tests/js/address-cascade.test.js` and `node tests/js/chat.test.js` (each must end with `all passed`). Start the app; the database is updated on start.
-2. **Open a chat** (CHT-01, CHT-02). Adopter 1 applies for a pet of Rescuer 1, and Rescuer 1 approves. Check the approval email's link, **Open chat** in **My applications** and on the owner's **Applications** page. An adoption approved before this update also has a chat.
-3. **Talk** (CHT-03 to CHT-07). Use the quick replies, Enter and Shift+Enter, a message with markup and links, and watch the other browser: the message appears within about 5 seconds, the **Messages** badge counts it, and the sender sees **Seen** once it is opened.
-4. **Email** (CHT-08). Without Gmail set up, the email appears in the terminal as an `===== EMAIL NOT SENT =====` block titled "New message about [pet]".
-5. **Photos** (CHT-09, CHT-10). Send a photo with the preview, try `fake.jpg`, and check the photo's address cannot be opened by anyone else.
-6. **Limits** (CHT-11). Send messages quickly until "You're sending messages too quickly" appears.
-7. **Inbox** (CHT-12, NAV-05). Open **Messages**: try search and **All / Unread**.
-8. **Safety** (CHT-13 to CHT-15, MOD-26). Suspend Rescuer 1 and look at the chat as Adopter 1; then, as Admin, open the chat from **Listings > Inspect**.
-
-**Expected after updating, not bugs:**
-- **Older adoptions** get a chat with only the welcome message; nothing was said in it before.
-- **Every 5 seconds** the chat page checks for new messages, and only while the tab is visible.
-
-### Previous update (profiles, cat profiles, addresses and emails)
+### Earlier update (profiles, cat profiles, addresses and emails)
 
 | Area | What testers see | Checks |
 |---|---|---|
@@ -304,6 +317,7 @@ If Node.js is installed, also check the address dropdown and chat scripts; each 
 ```text
 node tests/js/address-cascade.test.js
 node tests/js/chat.test.js
+node tests/js/readiness.test.js
 ```
 
 ### Troubleshooting
@@ -666,6 +680,8 @@ Codes and these emails appear in the terminal unless Gmail is set up (Part 1, st
 - [ ] **EML-04** The link in either email. *Opens the site at http://localhost:5172. The rescuer's link opens the applications; the adopter's link opens the adoption chat.*
 - [ ] **EML-05** **Rescuer 1** rejects an application. *One email to that adopter: "Update on your application for [pet]", saying the rescuer decided not to go ahead, thanking them, with a link to browse pets.*
 - [ ] **EML-06** Approve one of several pending applications. *Each other applicant gets "Update on your application for [pet]" saying the pet was adopted by another applicant.*
+- [ ] **EML-07** Read the approval email to the end. *It says "In about 30 days, once [pet] has settled in, share a Happy Tail" with a **Share a Happy Tail** link that opens the story form.*
+- [ ] **EML-08** As Admin, approve a story, then hide it with a note containing `<b>bold</b>`. *Adopter 1 gets "Your Happy Tail about [pet] is published" with a link to the story, then "Your Happy Tail about [pet] needs changes" with the note shown as plain text and a link to edit the story.*
 
 ### 5. Admin moderation and audit trail
 
@@ -705,6 +721,7 @@ Use a new Available pet, with pending applications from Adopter 1 and Adopter 2.
 - [ ] **MOD-24** Suspend Adopter 2 and reject the application. *Rejected; the pet stays Pending because of Adopter 1.*
 - [ ] **MOD-25** Reinstate Adopter 2, who applies again. Suspend Adopter 2, then approve **Adopter 1**. *Adopter 1 is approved, Adopter 2 is rejected automatically, and the pet is Adopted. Reinstate Adopter 2.*
 - [ ] **MOD-26** **Listings > Inspect** an adopted pet and choose **View the adoption chat (read-only)**. *The chat opens with "Read-only administrator view" and no message box. The other members' unread counts do not change.*
+- [ ] **MOD-27** After approving, featuring and hiding a story, **Listings > Inspect** its pet. *The moderation history shows HappyTailApproved, HappyTailFeatured and HappyTailHidden with the administrator, time and note.*
 
 #### Audit log
 
@@ -766,6 +783,7 @@ Use **Rescuer 1** unless a check says otherwise. Click your first name at the to
 - [ ] **NAV-03** Open another member's public profile. *No **Edit profile** or **Account and verification** buttons.*
 - [ ] **NAV-04** Sign in as **Admin**. *The top right shows the admin's first name as plain text; administrators have no public profile.*
 - [ ] **NAV-05** As a member with an adoption chat, look at the menu. *A **Messages** link, with a red count when messages are unread. Administrators have no Messages link.*
+- [ ] **NAV-06** Look at the menu signed out, then as **Admin**. *Everyone sees **Happy Tails** and **How to adopt**; **Privacy** is in the footer, not the menu. Admin also sees **Dashboard** and **Stories**, and the home page button says **Admin dashboard**.*
 
 ### 10. Post-adoption chat
 
@@ -786,6 +804,42 @@ Use **Adopter 1** and **Rescuer 1** in two browsers, with a pet of Rescuer 1 tha
 - [ ] **CHT-13** As Admin, suspend Rescuer 1; Adopter 1 opens the chat. *"Messaging is paused because the other member's account is suspended." Earlier messages stay; there is no message box. Reinstate Rescuer 1: sending works again.*
 - [ ] **CHT-14** Turn off JavaScript and send a message. *The page reloads with the message.*
 - [ ] **CHT-15** After updating, open the chat of an adoption approved before this update. *It exists, with only the welcome message.*
+
+### 11. Happy Tails
+
+Use **Adopter 1** with an approved adoption of a cat listed by **Rescuer 1**, and **Admin**. Prepare a second photo for the "after" picture.
+
+- [ ] **HT-01** In **My applications**, look at the approved row, then open the chat. *Both show **Share a Happy Tail**. Pending, rejected and withdrawn rows do not; Rescuer 1's chat page does not.*
+- [ ] **HT-02** Open **Share a Happy Tail** and send it with no photo, then with `fake.jpg`, then with a date before you applied. *Each is refused with a message; the form keeps what you typed. The date box only offers days from your application to today.*
+- [ ] **HT-03** Send a title, a story of at least 50 characters and a real photo. *"Thank you! Your Happy Tail was sent to the administrators..." In My applications: **Happy Tail: Pending review** and the button now says **Edit Happy Tail**. The story's address shows "Page not found" until it is approved.*
+- [ ] **HT-04** As **Adopter 2**, open Adopter 1's **Share a Happy Tail** address; as Rescuer 1, open it too. *Adopter 2: "Page not found". Rescuer 1: access denied.*
+- [ ] **HT-05** After an administrator hides the story with a note, open **My applications** and the story form. *Status **Needs revision**, with the administrator's note in both places.*
+- [ ] **HT-06** Edit a published story and save. *It goes back to **Pending review**, disappears from the gallery until approved again, and stops being the Story of the Week. Choosing a new photo replaces the old one; leaving it empty keeps it.*
+- [ ] **HT-07** Signed out, open **Happy Tails**. *Three numbers at the top: Cats adopted, Active rescuers and shelters, Published Happy Tails. Each published story has a card with Before and After photos, **Verified Adoption** and a "... in forever home" badge.*
+- [ ] **HT-08** Search for the pet's name in lower case, a word from the title, and a word from the story. *Each finds the story; a word in none shows "No stories match".*
+- [ ] **HT-09** Choose a province, then a city or municipality. *Only stories of pets listed there remain. The city list shows only places with stories. The four Metro Manila districts appear together as **Metro Manila**.*
+- [ ] **HT-10** With a Story of the Week chosen, open the gallery's first page without filters. *A **Story of the Week** card appears above the search. It is not shown when searching.*
+- [ ] **HT-11** Open a story. *Large Before and After photos, the adopter's first name only (no email, phone or address), the city and province of the listing, and the rescuer's name linking to their profile. Markup typed in the title or story shows as plain text.*
+- [ ] **HT-12** Click **Copy story link** and paste it in a new tab; also view the page source. *"Link copied." The link opens the story. The source has `og:title`, `og:description`, `og:image` and `og:url`, with full `http://localhost:5172/...` addresses.*
+- [ ] **HT-13** Open Rescuer 1's public profile. *A **Happy Tails from pets they rescued** section lists the published story.*
+- [ ] **HT-14** As Admin, suspend Adopter 1. *The story disappears from the gallery, the profile and its own address, but stays in **Stories** marked "Adopter suspended: hidden from public". Reinstating brings it back.*
+
+### 12. Admin stories and dashboards
+
+- [ ] **ADM-01** As Admin, open **Dashboard**. *Three cards: Pending Happy Tails, Suspended users and Active listings. Each opens the matching page (Stories, Users with Suspended only ticked, Listings).*
+- [ ] **ADM-02** Open **Stories**. *Tabs **Pending review**, **Published** and **Hidden**, each with a count. Pending stories show the before and after photos, the whole story, the adopter's name and email, and the pet.*
+- [ ] **ADM-03** Approve a story with a note. *"Story published. The adopter was emailed." It moves to **Published** and appears in the public gallery.*
+- [ ] **ADM-04** Open **Stories** in two tabs. In one, approve nothing yet; as Adopter 1, edit the story; then approve it in the other tab. *"This item changed since you opened it. Review it again." Nothing is published until you approve the version you have read.*
+- [ ] **ADM-05** On **Published**, choose **Make Story of the Week** on one story, then on another. *Only the last one is the Story of the Week. **Remove Story of the Week** leaves none.*
+- [ ] **ADM-06** Hide a published story with a note. *It moves to **Hidden**, leaves the gallery and stops being the Story of the Week; the adopter is emailed (EML-08).*
+
+### 13. Guides and rescuer dashboard
+
+- [ ] **GDE-01** Open **How to adopt**. *Six numbered steps, an **Am I ready to adopt?** checklist with eight statements and why each matters, and care tips for the Philippines including kapon, vaccinations and indoor safety.*
+- [ ] **GDE-02** Tick the checklist's boxes one by one. *The message below changes from "Tick each statement..." to "... Take some time to prepare", "Almost there: N to go" and, with all ticked, "You look ready to adopt". Nothing is saved after reloading.*
+- [ ] **GDE-03** Open **About** and the footer links. *About shows the mission, what the platform does and where it works. The footer links About, How to adopt, Happy Tails, Terms and Privacy.*
+- [ ] **DSH-01** As Rescuer 1, open **My pets**. *Cards for Pending applications, Unread messages and Available cats (cats that are Available or Needs foster). Clicking Unread messages opens the unread chats.*
+- [ ] **DSH-02** With an application pending or a message unread, open **My pets**, dismiss the yellow **Waiting for you** banner and reload. *The banner names what is waiting and stays closed for this browser session until something new arrives.*
 
 ### Reporting a problem
 

@@ -1,0 +1,51 @@
+@model StrayPetsAdoption.Web.Services.Dashboards.RescuerSummary
+@{
+    var cards = new (string Label, int Count, string Url, bool Attention)[]
+    {
+        ("Pending applications", Model.PendingApplications, "#my-pets", Model.PendingApplications > 0),
+        ("Unread messages", Model.UnreadMessages, Url.Action("Index", "Messages", new { show = "unread" })!, Model.UnreadMessages > 0),
+        ("Available cats", Model.AvailableCats, "#my-pets", false),
+    };
+}
+@if (Model.NeedsAction)
+{
+    @* The key holds the counts, so the banner comes back when something new arrives. *@
+    <div class="alert alert-warning alert-dismissible" role="status" id="pending-banner"
+         data-dismiss-key="rescuer-banner-@Model.PendingApplications-@Model.UnreadMessages">
+        <strong>Waiting for you:</strong>
+        @if (Model.PendingApplications > 0)
+        {
+            <span>@Model.PendingApplications pending @(Model.PendingApplications == 1 ? "application" : "applications") to review</span>
+        }
+        @if (Model.PendingApplications > 0 && Model.UnreadMessages > 0)
+        {
+            <span> and </span>
+        }
+        @if (Model.UnreadMessages > 0)
+        {
+            <a href="@Url.Action("Index", "Messages", new { show = "unread" })">@Model.UnreadMessages unread @(Model.UnreadMessages == 1 ? "message" : "messages")</a>
+        }.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
+    </div>
+    <script>
+        (function () {
+            var banner = document.getElementById("pending-banner");
+            var key = banner.dataset.dismissKey;
+            if (sessionStorage.getItem(key) === "1") { banner.remove(); return; }
+            banner.addEventListener("closed.bs.alert", function () { sessionStorage.setItem(key, "1"); });
+        })();
+    </script>
+}
+<div class="row row-cols-1 row-cols-sm-3 g-3 mb-3">
+    @foreach (var card in cards)
+    {
+        <div class="col">
+            <a href="@card.Url" class="card h-100 text-decoration-none text-reset @(card.Attention ? "border-warning" : "")">
+                <div class="card-body py-2">
+                    <div class="fs-3 fw-bold">@card.Count</div>
+                    <div class="small">@card.Label</div>
+                </div>
+            </a>
+        </div>
+    }
+</div>

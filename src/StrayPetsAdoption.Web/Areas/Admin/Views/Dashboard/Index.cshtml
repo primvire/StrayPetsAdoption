@@ -1,0 +1,31 @@
+@model StrayPetsAdoption.Web.Services.Dashboards.AdminSummary
+@{
+    ViewData["Title"] = "Admin dashboard";
+    var cards = new (string Label, int Count, string Url, string Hint, bool Attention)[]
+    {
+        ("Pending Happy Tails", Model.PendingHappyTails, Url.Action("Index", "HappyTails", new { status = HappyTailStatus.PendingReview })!, "Stories waiting for review", Model.PendingHappyTails > 0),
+        ("Suspended users", Model.SuspendedUsers, Url.Action("Index", "Users", new { suspendedOnly = true })!, "Accounts currently suspended", false),
+        ("Active listings", Model.ActiveListings, Url.Action("Index", "Listings")!, "Public pets not yet adopted", false),
+    };
+}
+<h1>Admin dashboard</h1>
+<div class="row row-cols-1 row-cols-md-3 g-3 mb-4">
+    @foreach (var card in cards)
+    {
+        <div class="col">
+            <a href="@card.Url" class="card h-100 text-decoration-none text-reset @(card.Attention ? "border-warning" : "")">
+                <div class="card-body">
+                    <div class="display-6 fw-bold">@card.Count</div>
+                    <div class="fw-semibold">@card.Label</div>
+                    <div class="small text-muted">@card.Hint</div>
+                </div>
+            </a>
+        </div>
+    }
+</div>
+<p class="d-flex flex-wrap gap-2">
+    <a asp-controller="Verifications" asp-action="Index" class="btn btn-outline-primary">Verification queue</a>
+    <a asp-controller="Users" asp-action="Index" class="btn btn-outline-primary">Users</a>
+    <a asp-controller="Listings" asp-action="Index" class="btn btn-outline-primary">Listings</a>
+    <a asp-controller="HappyTails" asp-action="Index" class="btn btn-outline-primary">Happy Tails</a>
+</p>
