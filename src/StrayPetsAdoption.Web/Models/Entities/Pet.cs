@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Enums;
 
@@ -37,6 +38,10 @@ public class Pet : AuditableEntity
 
     /// <summary>Withdrawn by its rescuer but kept because it has history.</summary>
     public bool IsArchived { get; private set; }
+
+    /// <summary>Changed by SQL Server on every update; a save based on an older value fails instead of overwriting.</summary>
+    [Timestamp]
+    public byte[] RowVersion { get; private set; } = [];
 
     public ICollection<AdoptionApplication> Applications { get; } = new List<AdoptionApplication>();
 

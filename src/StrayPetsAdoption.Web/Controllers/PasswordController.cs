@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using StrayPetsAdoption.Web.Hosting;
 using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Services.Accounts;
 using StrayPetsAdoption.Web.ViewModels.Password;
@@ -16,7 +18,7 @@ public class PasswordController(IPasswordResetService passwordReset) : Controlle
     [HttpGet]
     public IActionResult Forgot() => View(new ForgotPasswordViewModel());
 
-    [HttpPost]
+    [HttpPost, EnableRateLimiting(AuthRateLimiting.PolicyName)]
     public async Task<IActionResult> Forgot(ForgotPasswordViewModel model)
     {
         if (!ModelState.IsValid)
@@ -38,7 +40,7 @@ public class PasswordController(IPasswordResetService passwordReset) : Controlle
         Email = TempData.Peek(EmailKey) as string ?? string.Empty,
     });
 
-    [HttpPost]
+    [HttpPost, EnableRateLimiting(AuthRateLimiting.PolicyName)]
     public async Task<IActionResult> VerifyCode(VerifyResetCodeViewModel model)
     {
         if (!ModelState.IsValid)
@@ -63,7 +65,7 @@ public class PasswordController(IPasswordResetService passwordReset) : Controlle
         ? View(new ResetPasswordViewModel())
         : RedirectToAction(nameof(Forgot));
 
-    [HttpPost]
+    [HttpPost, EnableRateLimiting(AuthRateLimiting.PolicyName)]
     public async Task<IActionResult> Reset(ResetPasswordViewModel model)
     {
         if (TempData.Peek(TokenKey) is not string token || TempData.Peek(EmailKey) is not string email)

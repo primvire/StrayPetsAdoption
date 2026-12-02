@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/StrayPetsAdoption.Web/StrayPetsAdoption.Web.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StrayPetsAdoption.Tests/StrayPetsAdoption.Tests.csproj" />
+  </Folder>
 </Solution>

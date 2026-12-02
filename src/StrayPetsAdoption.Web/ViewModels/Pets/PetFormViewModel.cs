@@ -34,6 +34,9 @@ public class PetFormViewModel
     [Required, StringLength(200)]
     public string Location { get; set; } = string.Empty;
 
+    /// <summary>The listing's version when the form was opened, in Base64; empty for a new listing.</summary>
+    public string? RowVersion { get; set; }
+
     public void CopyFrom(Pet pet)
     {
         Name = pet.Name;
@@ -45,6 +48,20 @@ public class PetFormViewModel
         HealthStatus = pet.HealthStatus;
         Description = pet.Description;
         Location = pet.Location;
+        RowVersion = Convert.ToBase64String(pet.RowVersion);
+    }
+
+    /// <summary>A missing or altered value never matches, so the save is refused as a conflict.</summary>
+    public byte[] GetRowVersion()
+    {
+        try
+        {
+            return Convert.FromBase64String(RowVersion ?? string.Empty);
+        }
+        catch (FormatException)
+        {
+            return [];
+        }
     }
 
     /// <summary>Call only when model validation has passed.</summary>

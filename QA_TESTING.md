@@ -1,11 +1,28 @@
 # QA testing guide
 
+- [What changed in this update](#what-changed-in-this-update)
 - [Part 1: Local setup (Windows and Mac)](#part-1-local-setup-windows-and-mac)
 - [Part 2: Test case checklist](#part-2-test-case-checklist)
 
 > **Use sample images only.** Never upload a real government ID, a real certificate or anyone's personal details. Draw a picture with the word SAMPLE on it instead.
 
 Each tester runs the app on their own computer, with their own SQL Server database, administrator and uploads. Verification and reset codes are printed in the terminal unless you configure SMTP.
+
+## What changed in this update
+
+Already set up? [Get updates](#5-get-updates), then re-run the checks marked *new* or *changed*. Your database is updated automatically when the app starts.
+
+| Area | What testers see | Checks |
+|---|---|---|
+| Login | An email with no account opens an "Account does not exist" popup with a **Register** button | LOG-01 *changed*, LOG-04 *new* |
+| Login | Logging in to an unverified account with the right password sends a new code and opens the code page | OTP-01 *changed*, OTP-11 and OTP-12 *new* |
+| Login | There is no **Verify email** link; the code page opens after registering or logging in | LOG-05 *new* |
+| Listings | Saving an edit form after someone else changed the listing is refused with a message | SAF-04, SAF-05 *new* |
+| Listings | Photos also need a `.jpg`, `.jpeg`, `.png` or `.webp` file name | PET-03 *changed*, SAF-06 *new* |
+| Security | Login, code and password reset forms accept 20 submissions a minute each | SAF-03 *new* |
+| Errors | Friendly "Page not found", "Access denied" and "Too many attempts" pages | SAF-01, SAF-02 *new* |
+| Moderation | A removed listing stays visible to its owner and in the adopter's applications | SAF-07 *new* |
+| Setup | Automated tests: `dotnet test` | [Step 6](#6-run-the-automated-tests-optional) |
 
 ## Part 1: Local setup (Windows and Mac)
 
@@ -226,7 +243,17 @@ git pull origin main
 dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
 ```
 
-Your secrets, accounts and uploads are kept.
+Your secrets, accounts and uploads are kept. Database changes, such as new columns, are applied automatically when the app starts. Reopen any form that was open before the update.
+
+### 6. Run the automated tests (optional)
+
+Windows and Mac, from the cloned folder:
+
+```text
+dotnet test
+```
+
+The last line must say `Failed: 0`. The tests use their own in-memory databases; your accounts and uploads are not touched.
 
 ### Troubleshooting
 
@@ -242,6 +269,8 @@ Your secrets, accounts and uploads are kept.
 | LocalDB does not start on a newer SSD | See Microsoft's [disk sector size fix](https://learn.microsoft.com/troubleshoot/sql/database-engine/database-file-operations/troubleshoot-os-4kb-disk-sector-size) |
 | `Keyword not supported: 'host'` | Your saved connection string is for PostgreSQL. On Windows with LocalDB, run `dotnet user-secrets remove "ConnectionStrings:DefaultConnection" --project src/StrayPetsAdoption.Web`; otherwise set it again as in step 3 |
 | Port 5172 is in use | Stop the other copy of the app |
+| "Too many attempts" | Wait a minute. Each login, code and password reset form accepts 20 submissions a minute from one computer |
+| "This listing changed after you opened it" | Someone, or an application, changed the listing after you opened the form. Check the values shown and save again |
 | No code received | Wait a minute, then resend. If Gmail is set up, check your inbox and spam folder, then the terminal for an error; otherwise check the terminal |
 | Codes are still printed after setting up Gmail | One of the three `Smtp` values is missing, `--Smtp:Host=` is in the command, or an older `Smtp:Host` secret is empty. Restart the app after every change |
 | `535`, "Username and Password not accepted" or "unexpectedly disconnected" in the terminal | Use an app password without spaces, not the normal password, and check the username. If the Google password changed, create a new app password |
@@ -387,6 +416,8 @@ dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
   - **SMTP not configured (the setup in Part 1):** use any address, real or made up, such as `adopter1@example.com`. Codes appear in the terminal and nothing is emailed.
 - Each account needs its own address. With Gmail, one inbox is enough: `yourname+adopter1@gmail.com` and `yourname+rescuer1@gmail.com` count as different accounts here, but both deliver to `yourname@gmail.com`.
 - In the test cases, a code is *sent* when it arrives by email or appears in the terminal.
+- There is no **Verify email** link. To reach the code page, register, or log in to the unverified account with its password.
+- Login, code and password reset forms accept 20 submissions a minute each from one computer. If you see "Too many attempts", wait a minute; only SAF-03 needs it on purpose.
 - The checklist is cumulative. Run the sections in order.
 
 **Accounts**
@@ -424,7 +455,7 @@ Mark a box only when the result matches exactly.
 - [ ] **REG-10** Register with an email already in use. *Refused: "An account with this email already exists."*
 - [ ] **REG-11** Try mismatched passwords, a password of 7 characters, and `password`. *Each is refused with an explanation.*
 - [ ] **REG-12** The account type list. *Offers Adopter, Rescuer and Shelter only; never Admin.*
-- [ ] **OTP-01** Before verifying, log in as **Adopter 1** with the correct password. *Not signed in; the Verify email page opens with a message.*
+- [ ] **OTP-01** Within a minute of registering, log in as **Adopter 1** with the correct password. *Not signed in; the Verify email page opens with "Your email is not verified yet. Use the latest code we sent you." No new code is sent, and the code from registration still works.*
 - [ ] **OTP-02** Enter a wrong 6-digit code. *"The code is invalid or has expired."*
 - [ ] **OTP-03** Enter the correct code. *"Your email is verified." and login works.*
 - [ ] **OTP-04** Submit the same code again. *Refused; a code works once.*
@@ -434,7 +465,11 @@ Mark a box only when the result matches exactly.
 - [ ] **OTP-08** Wait more than 10 minutes before entering a code. *Refused as expired.*
 - [ ] **OTP-09** Request codes until 5 were issued within an hour, counting the one from registration. *No sixth code is sent.*
 - [ ] **OTP-10** Resend for an email that is not registered. *Same message; no code is sent.*
-- [ ] **LOG-01** Log in with a wrong password, then with an unknown email. *Both: "Invalid email or password."*
+- [ ] **OTP-11** With another unverified account, wait a minute after its last code, then log in with the correct password. *"Your email is not verified yet. We sent a new 6-digit verification code to your email." The earlier code is refused; the new one works.*
+- [ ] **OTP-12** Log in to an unverified account with a wrong password. *"Invalid email or password." No code is sent.*
+- [ ] **LOG-01** Log in with a wrong password. *"Invalid email or password."*
+- [ ] **LOG-04** Log in with an email that has no account. *A popup: "Account does not exist". **Close** returns to the login page; **Register** opens registration with that email filled in.*
+- [ ] **LOG-05** Look for a **Verify email** link on the login page, the registration page and the menu. *There is none; the code page opens only after registering or logging in to an unverified account.*
 - [ ] **LOG-02** Enter a wrong password 5 times, then the correct one. *"Too many failed attempts. Try again later." Login works after 5 minutes.*
 - [ ] **LOG-03** Log out, then open `/Profile`. *The login page opens; after login you return to the profile.*
 
@@ -492,7 +527,7 @@ Check each place once the matching account is verified. Finish these after secti
 
 - [ ] **PET-01** **Rescuer 1**: list a pet with `pet.jpg`. *"Pet listed." The pet is Available, and visible when signed out.*
 - [ ] **PET-02** Submit an empty form, then one without a photo. *Refused; required fields are named, and "Choose a photo."*
-- [ ] **PET-03** Use `fake.jpg`, then `cert.pdf`, as the photo. *Both refused: "The photo must be a valid JPEG, PNG or WebP image of up to 40 megapixels."*
+- [ ] **PET-03** Use `fake.jpg`, then `cert.pdf`, as the photo. *`fake.jpg`: "The photo must be a valid JPEG, PNG or WebP image of up to 40 megapixels." `cert.pdf`: "The photo must be a .jpg, .jpeg, .png or .webp file."*
 - [ ] **PET-04** Use `big6.jpg`. *Refused: "The photo must be 5 MB or smaller."*
 - [ ] **PET-05** Enter an age of -1, then 361. *Both refused.*
 - [ ] **PET-06** Enter `<script>alert(1)</script>` as the story. *Shown as plain text; nothing runs.*
@@ -609,6 +644,16 @@ There is no single log page. Each account and listing has its own **Moderation h
 - [ ] **PWD-10** Lock an account with 5 wrong passwords, then reset its password. *Login works immediately.*
 - [ ] **PWD-11** Resend cooldown, 5 wrong attempts, 10-minute expiry and 5 codes per hour. *Same limits as OTP-05 to OTP-09.*
 - [ ] **PWD-12** Request a reset for a suspended account. *Same message; no code is sent.*
+
+### 7. Error pages and safeguards
+
+- [ ] **SAF-01** Open `/no-such-page` and `/Pets/Details/999999`. *A "Page not found" page with a link home, not a technical error.*
+- [ ] **SAF-02** Signed in as **Adopter 1**, open `/Admin/Users`. *An access denied page.*
+- [ ] **SAF-03** On the login page, submit a wrong password 21 times within a minute. *From the 21st attempt: "Too many attempts". After a minute, logging in works again.*
+- [ ] **SAF-04** As **Rescuer 1**, open the same listing's **Edit** page in two tabs. Save a change in the first tab, then in the second. *Second tab: "This listing changed after you opened it, so your changes were not saved." The form shows the first tab's values.*
+- [ ] **SAF-05** While Adopter 1 applies to a pet, keep its **Edit** page open as the owner, then save. *The same message; the pet's status is unchanged.*
+- [ ] **SAF-06** Copy `pet.jpg` to `pet.gif` and use it as a listing photo. *Refused: "The photo must be a .jpg, .jpeg, .png or .webp file."*
+- [ ] **SAF-07** As Admin, remove a listing that **Adopter 1** has applied to. *The public gets "Page not found"; the owner still sees it in My pets; Adopter 1 still sees the application in My applications.*
 
 ### Reporting a problem
 

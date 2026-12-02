@@ -16,9 +16,21 @@ public class HomeController : Controller
         return View();
     }
 
+    /// <summary>
+    /// Unhandled errors (no <paramref name="id"/>) and error status codes, re-executed from any method. Antiforgery
+    /// is skipped because a failed form post is re-executed here too.
+    /// </summary>
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error()
+    [IgnoreAntiforgeryToken]
+    public IActionResult Error(int? id)
     {
-        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        if (id is null or < 400 or > 599)
+        {
+            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        }
+
+        // Opened directly, the page still answers with the status it describes.
+        Response.StatusCode = id.Value;
+        return View("StatusCode", StatusCodeViewModel.For(id.Value));
     }
 }

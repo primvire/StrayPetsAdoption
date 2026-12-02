@@ -26,5 +26,5 @@ public class ListingEditViewModel : PetFormViewModel
     public IReadOnlyList<ModerationLog> History { get; set; } = [];
 
     public ListingEdit ToEdit() => new(
-        ToDetails(), string.IsNullOrWhiteSpace(ModerationNote) ? null : ModerationNote.Trim(), RemovePhoto);
+        ToDetails(), string.IsNullOrWhiteSpace(ModerationNote) ? null : ModerationNote.Trim(), RemovePhoto, GetRowVersion());
 }
