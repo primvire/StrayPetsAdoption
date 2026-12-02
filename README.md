@@ -14,15 +14,17 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 ## Features by role
 
 ### Everyone
-- See each pet's photos, story, personality and health checklist
-- Register and confirm the email with a 6-digit code, sent as soon as the form is submitted
+- Browse pets with search and filters for species, age, size, sex, location, status and spayed/neutered
+- See each pet's photos, story, personality and health checklist, and whether it was posted by a Verified Rescuer or Verified Shelter
+- View members' public profiles
+- Register, agreeing to the Terms of Service and Privacy Policy (the version and time are recorded), and confirm the email with a 6-digit code sent at once
 - Log in; an unverified account gets a new code, and an email with no account is offered registration
-- Agree to the Terms of Service and Privacy Policy when registering; the version and time are recorded
-- Keep a public profile with a photo, bio, city, service area and social links; it never shows the email address
-- See their first name at the top right; it opens their own public profile, which leads on to **Edit profile** and **Account and verification**
-- Browse pets with search and filters for species, age, size, sex, location and status
-- See whether a pet was posted by a Verified Rescuer or Verified Shelter
 - Reset a forgotten password with an emailed code
+
+### All members
+- See their first name at the top right; it opens their own public profile, which leads on to **Edit profile** and **Account and verification**
+- Keep a public profile with a photo, bio, service area and social links; it shows only the city and province, never the email address
+- Save a private address and contact number, which fill in adoption applications and new listings
 
 ### Adopter
 - Apply for a pet with a reason, living situation, other pets, contact number and home address, chosen from Region > Province > City/Municipality > Barangay lists and pre-filled from the profile or the last application
@@ -59,7 +61,7 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 | Adopted | An application was approved; final |
 | Reunited | Returned to its owner; final |
 
-Withdrawing or rejecting the last pending application returns the pet to Available.
+Withdrawing or rejecting the last pending application returns the pet to Available, or to Needs foster if the rescuer asked for a foster home.
 
 ## Tech stack
 
@@ -99,7 +101,9 @@ The address dropdown script has its own check, which needs only Node.js:
 
 ```text
 node tests/js/address-cascade.test.js
-``` Row locks are SQL Server only, so concurrent requests are not covered there.
+```
+
+Row locks are SQL Server only, so concurrent requests are not covered by these tests.
 
 ## Address data
 
@@ -136,15 +140,21 @@ src/StrayPetsAdoption.Web
 ├── Areas/Admin      Verification queue, users and listings
 ├── Controllers      Public and member pages
 ├── Data             DbContext, entity configuration, migrations, seeding
-├── Identity         Sign-in rules and badge claims
+├── Data/Psgc        Philippine address list (PSGC)
+├── Identity         Sign-in rules, first-name and badge claims
 ├── Models           Entities, enums and shared base types
-├── Services         Accounts, applications, documents, email, moderation, pets, photos, verification
+├── Services         Accounts, addresses, applications, documents, email, moderation,
+│                    notifications, pets, photos, profiles, verification
+├── Validation       Form rules, such as the terms box and profile links
 ├── ViewModels       Form and page models
-└── Views            Razor pages
+├── Views            Razor pages
+└── wwwroot/js       Address dropdowns
 
-tests/StrayPetsAdoption.Tests
-├── Infrastructure   In-memory SQLite database, test clock and fakes
-└── *Tests.cs        Status lifecycle, eligibility, concurrency, visibility, reset and login codes
+tests
+├── StrayPetsAdoption.Tests   xUnit tests on in-memory SQLite, with a test clock and fakes
+└── js                        Node.js check of the address dropdown script
+
+tools/psgc           Rebuilds the address list from a new PSGC release
 ```
 
 ## Project status

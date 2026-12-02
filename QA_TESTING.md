@@ -10,62 +10,57 @@ Each tester runs the app on their own computer, with their own SQL Server databa
 
 ## What changed in this update
 
-Already set up? [Get updates](#5-get-updates), then re-run the checks marked *new* or *changed*. Your database is updated automatically when the app starts.
+Already set up? [Get updates](#5-get-updates), then follow [How to re-test this update](#how-to-re-test-this-update). Every check marked *new* or *changed* below is in Part 2. Your database is updated automatically when the app starts.
 
 | Area | What testers see | Checks |
 |---|---|---|
+| Registration | A required **I agree to the Terms of Service and Privacy Policy** box, with links to both pages; a **Terms** link in the footer | REG-13, REG-14 *new* |
+| Navigation | Your first name at the top right, instead of your email, opens your public profile. Only your own profile has **Edit profile** and **Account and verification** | NAV-01 to NAV-04 *new* |
+| Profiles | **Edit profile**: photo, bio, address (region to barangay, street, postal code), contact number, service area (rescuers and shelters) and social links. The public page shows only the city and province | PRF-01 to PRF-14 *new* |
 | Listings | Personality, spayed/neutered, vaccinations, FIV/FeLV and medical notes | PET-13, PET-14 *new* |
 | Listings | Up to 8 photos per pet, with captions and a main photo, on a new **Photos** page; **Edit** no longer changes photos | PET-07, PET-08 *changed*, PET-15 to PET-17 *new* |
-| Listings | The pet's location is chosen from Region > Province > City/Municipality lists, starting with your profile's location | PET-19, PET-20 *new* |
 | Listings | **Also looking for a foster home** shows the pet as **Needs foster** | PET-18 *new* |
+| Listings | The pet's location is chosen from Region > Province > City/Municipality lists, starting with your profile's location | PET-19, PET-20 *new* |
 | Browse | A **Spayed or neutered** filter and a **Needs foster** status | BRW-14, BRW-15 *new* |
-| Applications | Home address with Region > Province > City/Municipality > Barangay lists, pre-filled from your profile or last application | APP-04 *changed*, APP-16 to APP-23 *new* |
-| Profiles | Your address and contact number on **Edit public profile**; only the city and province are public. **Save this address to my profile** on the application form | PRF-01 *changed*, PRF-11 to PRF-14 *new* |
-| Navigation | Your first name at the top right opens your public profile, with **Edit profile** and **Account and verification**; no other "View public profile" buttons | NAV-01 to NAV-04 *new* |
+| Applications | Home address from Region > Province > City/Municipality > Barangay lists, pre-filled from your profile or last application, with **Save this address to my profile** | APP-04 *changed*, APP-16 to APP-23 *new* |
 | Emails | The rescuer gets an email for each new application; the adopter gets one when approved, and a polite one when rejected or when the pet goes to someone else | EML-01 to EML-06 *new* |
 | Moderation | Admins tick the photos to delete | MOD-13 *changed* |
-| Removed | The "Good with kids / cats / dogs" fields, browse filters and the "Gets along with" section on pet pages | PET-13, BRW-14 *changed* |
 
 ### How to re-test this update
 
 Work through these in order; each step names the checks to tick in Part 2. Use the accounts from [Before you start](#before-you-start).
 
 1. **Update and start.** Stop the app, run `git pull origin main`, then `dotnet test` (must end with `Failed: 0`) and `node tests/js/address-cascade.test.js` (must end with `all passed`; skip it if Node.js is not installed). Start the app; the database is updated on start.
-2. **Navigation** (NAV-01 to NAV-04). The top right shows your first name, not your email. Clicking it opens your public profile; only your own has **Edit profile** and **Account and verification**. **My profile** in the checks below means **Account and verification**.
-3. **Profile address** (PRF-01, PRF-11 to PRF-14). On **Edit profile**, choose a region, then province, city and barangay from the lists. Check that the lists fill one after another, that a mismatched place is refused, and that your public profile shows only "City, Province", never the barangay, street, postal code or number.
-4. **Listings** (PET-07, PET-08, PET-13 to PET-20). As **Rescuer 1**:
+2. **Registration** (REG-13, REG-14). Register a new account without ticking the terms box, then with it. Open the **Terms of Service** and **Privacy Policy** links.
+3. **Navigation** (NAV-01 to NAV-04). The top right shows your first name, not your email. Clicking it opens your public profile; only your own has **Edit profile** and **Account and verification**. **My profile** in the checks means **Account and verification**.
+4. **Profiles** (PRF-01 to PRF-14). On **Edit profile**:
+   - Add a photo, bio, service area and https:// links; try the refused links and photos.
+   - Choose a region, then province, city and barangay from the lists, and add a street, postal code and contact number. A mismatched place is refused.
+   - Open your public profile signed out: it shows only "City, Province", never the barangay, street, postal code, number or email. A suspended member's profile is "Page not found".
+5. **Listings** (PET-07, PET-08, PET-13 to PET-20). As **Rescuer 1**:
    - Open **List a pet**: the location lists already hold your profile's region, province and city.
    - Tick a few personality traits, fill in the health section (spayed/neutered, vaccinations, FIV/FeLV, medical notes) and tick **Also looking for a foster home**.
    - On **Photos**, add photos, captions and a main photo; delete one.
    - On the pet's page, check the photo carousel and captions, the personality badges and the health checklist. The status reads **Needs foster**.
-5. **Browse** (BRW-14, BRW-15, PET-20). Try the **Spayed or neutered** filter, the **Needs foster** status, and the location filter with your city's name.
-6. **Applications** (APP-04, APP-16 to APP-23). As **Adopter 1** with an empty profile address:
+6. **Browse** (BRW-14, BRW-15, PET-20). Try the **Spayed or neutered** filter, the **Needs foster** status, and the location filter with your city's name.
+7. **Applications** (APP-04, APP-16 to APP-23). As **Adopter 1** with an empty profile address:
    - Apply with the lists, and leave **Save this address to my profile** ticked. Your profile then shows the address.
    - Change your profile address and start another application: the form shows the profile's address, and the box is unticked.
    - Turn JavaScript off once to try the typed fallback (APP-18).
-7. **Emails** (EML-01 to EML-06). Without Gmail set up, each email appears in the terminal as an `===== EMAIL NOT SENT =====` block:
+8. **Emails** (EML-01 to EML-06). Without Gmail set up, each email appears in the terminal as an `===== EMAIL NOT SENT =====` block:
    - The rescuer gets one per application.
    - The approved adopter gets "…was approved".
    - A rejected adopter gets "Update on your application…".
    - Everyone else still pending when one is approved also gets that update, saying the pet went to another applicant.
-8. **Admin** (MOD-13). On **Listings > Inspect**, tick **Delete** under one photo; when the main photo goes, the next becomes main.
+9. **Admin** (MOD-13). On **Listings > Inspect**, tick **Delete** under one photo; when the main photo goes, the next becomes main.
 
 **Expected after updating, not bugs:**
 - **Older listings** keep their typed location until edited; saving then asks for the region, province and city.
-- **Profile city:** a city typed before this update is kept, but must be chosen from the lists the next time the profile is saved.
 - **Older applications** have no address, so the owner's page shows none for them.
+- **Older accounts** have no terms agreement recorded; only accounts registered from now on do.
 - **Approval email link** opens **My applications** for now; the post-adoption chat comes in a later update.
 
-### Previous update (terms and profiles)
-
-| Area | What testers see | Checks |
-|---|---|---|
-| Registration | A required **I agree to the Terms of Service and Privacy Policy** box, with links to both pages | REG-13, REG-14 *new* |
-| Profiles | **Edit public profile**: photo, bio, city, service area (rescuers and shelters) and social links | PRF-01 to PRF-06 *new* |
-| Profiles | Public profile pages, linked from listings and from applications | PRF-07 to PRF-10 *new* |
-| Footer | A **Terms** link next to **Privacy** | REG-14 *new* |
-
-### Earlier update (login and safeguards)
+### Previous update (login and safeguards)
 
 | Area | What testers see | Checks |
 |---|---|---|
@@ -310,6 +305,12 @@ dotnet test
 
 The last line must say `Failed: 0`. The tests use their own in-memory databases; your accounts and uploads are not touched.
 
+If Node.js is installed, also check the address dropdown script; the last line must say `all passed`:
+
+```text
+node tests/js/address-cascade.test.js
+```
+
 ### Troubleshooting
 
 | Problem | Fix |
@@ -527,10 +528,10 @@ Mark a box only when the result matches exactly.
 - [ ] **OTP-11** With another unverified account, wait a minute after its last code, then log in with the correct password. *"Your email is not verified yet. We sent a new 6-digit verification code to your email." The earlier code is refused; the new one works.*
 - [ ] **OTP-12** Log in to an unverified account with a wrong password. *"Invalid email or password." No code is sent.*
 - [ ] **LOG-01** Log in with a wrong password. *"Invalid email or password."*
-- [ ] **LOG-04** Log in with an email that has no account. *A popup: "Account does not exist". **Close** returns to the login page; **Register** opens registration with that email filled in.*
-- [ ] **LOG-05** Look for a **Verify email** link on the login page, the registration page and the menu. *There is none; the code page opens only after registering or logging in to an unverified account.*
 - [ ] **LOG-02** Enter a wrong password 5 times, then the correct one. *"Too many failed attempts. Try again later." Login works after 5 minutes.*
 - [ ] **LOG-03** Log out, then open `/Profile`. *The login page opens; after login you return to the profile.*
+- [ ] **LOG-04** Log in with an email that has no account. *A popup: "Account does not exist". **Close** returns to the login page; **Register** opens registration with that email filled in.*
+- [ ] **LOG-05** Look for a **Verify email** link on the login page, the registration page and the menu. *There is none; the code page opens only after registering or logging in to an unverified account.*
 
 Verify the email of every account in the table, and register **Adopter 2** and **Rescuer 2**, before continuing.
 
@@ -685,16 +686,6 @@ Codes and these emails appear in the terminal unless Gmail is set up (Part 1, st
 - [ ] **MOD-08** Open the Admin's own account in Users. *No Suspend form.*
 - [ ] **MOD-09** Open `/Admin/Users`, `/Admin/Listings` and `/Admin/Verifications` as a member. *Access denied.*
 
-#### Applications from suspended adopters
-
-Use a new Available pet, with pending applications from Adopter 1 and Adopter 2. Keep the owner signed in.
-
-- [ ] **MOD-17** Suspend **Adopter 2**, then open the owner's Applications page. *Adopter 2's application shows that the account is suspended, with Reject but no Approve button and no badge. Adopter 1's still has both buttons.*
-- [ ] **MOD-18** Reinstate Adopter 2, open the owner's page, then suspend Adopter 2 again and choose **Approve** on the page that is still open. *Refused: "This applicant's account is suspended, so the application cannot be approved. You can still reject it." The pet stays Pending and nothing is rejected.*
-- [ ] **MOD-19** Reinstate Adopter 2 and refresh the owner's page. *The Approve button is back.*
-- [ ] **MOD-20** Suspend Adopter 2 and reject the application. *Rejected; the pet stays Pending because of Adopter 1.*
-- [ ] **MOD-21** Reinstate Adopter 2, who applies again. Suspend Adopter 2, then approve **Adopter 1**. *Adopter 1 is approved, Adopter 2 is rejected automatically, and the pet is Adopted. Reinstate Adopter 2.*
-
 #### Listings
 
 - [ ] **MOD-10** **Admin > Listings**: search, and use *Removed only*. *Correct results.*
@@ -704,10 +695,20 @@ Use a new Available pet, with pending applications from Adopter 1 and Adopter 2.
 - [ ] **MOD-14** **Remove listing** with a reason. *Hidden from the gallery and 404 for the public. The owner sees "Removed by admin" and the reason.*
 - [ ] **MOD-15** Remove a listing that has a pending application. *The owner can reject the application but not approve it.*
 - [ ] **MOD-16** **Restore listing** with a reason. *Public again with the same status.*
-- [ ] **MOD-22** Inspect a public listing. *The note field is labeled "Moderation note (the owner sees it only while the listing is removed)", with help text below it.*
-- [ ] **MOD-23** Save a moderation note on a public listing. *The owner does not see it in My pets.*
-- [ ] **MOD-24** Remove that listing with a different reason. *The removal reason replaces the note, and the owner sees it.*
-- [ ] **MOD-25** Edit the note while the listing is removed, then restore the listing. *The owner sees the edited note while it is removed; after restoring, the note is empty.*
+- [ ] **MOD-17** Inspect a public listing. *The note field is labeled "Moderation note (the owner sees it only while the listing is removed)", with help text below it.*
+- [ ] **MOD-18** Save a moderation note on a public listing. *The owner does not see it in My pets.*
+- [ ] **MOD-19** Remove that listing with a different reason. *The removal reason replaces the note, and the owner sees it.*
+- [ ] **MOD-20** Edit the note while the listing is removed, then restore the listing. *The owner sees the edited note while it is removed; after restoring, the note is empty.*
+
+#### Applications from suspended adopters
+
+Use a new Available pet, with pending applications from Adopter 1 and Adopter 2. Keep the owner signed in.
+
+- [ ] **MOD-21** Suspend **Adopter 2**, then open the owner's Applications page. *Adopter 2's application shows that the account is suspended, with Reject but no Approve button and no badge. Adopter 1's still has both buttons.*
+- [ ] **MOD-22** Reinstate Adopter 2, open the owner's page, then suspend Adopter 2 again and choose **Approve** on the page that is still open. *Refused: "This applicant's account is suspended, so the application cannot be approved. You can still reject it." The pet stays Pending and nothing is rejected.*
+- [ ] **MOD-23** Reinstate Adopter 2 and refresh the owner's page. *The Approve button is back.*
+- [ ] **MOD-24** Suspend Adopter 2 and reject the application. *Rejected; the pet stays Pending because of Adopter 1.*
+- [ ] **MOD-25** Reinstate Adopter 2, who applies again. Suspend Adopter 2, then approve **Adopter 1**. *Adopter 1 is approved, Adopter 2 is rejected automatically, and the pet is Adopted. Reinstate Adopter 2.*
 
 #### Audit log
 
