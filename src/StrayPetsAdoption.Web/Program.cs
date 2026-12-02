@@ -124,6 +124,13 @@ app.PrepareStorage();
 await app.MigrateDatabaseAsync();
 await app.SeedDataAsync();
 
+// Demo accounts and listings for local development; skipped once the database has real accounts.
+if (app.Environment.IsDevelopment())
+{
+    await using var seedScope = app.Services.CreateAsyncScope();
+    await DbInitializer.SeedAsync(seedScope.ServiceProvider);
+}
+
 // Configure the HTTP request pipeline. Forwarded headers come first so everything after sees the real scheme.
 app.UseForwardedHeaders();
 

@@ -14,7 +14,9 @@ public record RescuerSummary(int PendingApplications, int UnreadMessages, int Av
 }
 
 /// <summary>What the administrators should look at next.</summary>
-public record AdminSummary(int SuspendedUsers, int ActiveListings);
+/// <param name="PendingVerifications">Members with an ID or shelter certificate waiting for review.</param>
+/// <param name="PendingApplications">Applications waiting for a rescuer's decision, across the platform.</param>
+public record AdminSummary(int SuspendedUsers, int ActiveListings, int PendingVerifications, int PendingApplications);
 
 /// <summary>Counts for the status cards. Read-only queries; nothing is tracked or changed.</summary>
 public interface IDashboardService
@@ -45,5 +47,14 @@ public class DashboardService(ApplicationDbContext db, IChatService chat) : IDas
         await db.Pets
             .AsNoTracking()
             .PubliclyVisible()
-            .CountAsync(p => p.Status != PetStatus.Adopted && p.Status != PetStatus.Reunited));
+            .CountAsync(p => p.Status != PetStatus.Adopted && p.Status != PetStatus.Reunited),
+        // The same rule as the verification queue.
+        await db.Users
+            .AsNoTracking()
+            .CountAsync(u => (u.IdVerificationStatus == IdVerificationStatus.Pending && u.ValidIdFileName != null)
+                || u.ShelterVerificationStatus == ShelterVerificationStatus.Pending),
+        await db.AdoptionApplications
+            .IncludingRemovedPets()
+            .AsNoTracking()
+            .CountAsync(a => a.Status == ApplicationStatus.Pending));
 }

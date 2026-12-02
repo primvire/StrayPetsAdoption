@@ -57,7 +57,8 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 - Edit, remove and restore listings
 - See the history of every action with administrator, time and reason
 - Read an adoption chat for safety, without sending or marking messages as read
-- See suspended users and active listings on the **Admin dashboard**
+- See pending verifications, pending applications, suspended users and active listings on the **Admin dashboard**
+- Search and filter every moderation action on the read-only **Audit log**
 
 ## Pet status
 
@@ -97,13 +98,25 @@ You need the .NET 10 SDK and SQL Server: LocalDB or Express on Windows, or a Doc
 
 The [QA testing guide](QA_TESTING.md) has the exact commands for each step, troubleshooting and the test checklist.
 
+### Demo data (Development only)
+
+When the app runs in Development (the `http` profile) and the database has nothing but the administrator, it adds demo data once. A database that already has other accounts is never touched, and the `qa` profile and Production never seed.
+
+| Account | Email | Password |
+|---|---|---|
+| Adopter (verified, lives in City of Dasmariñas) | `adopter@test.local` | `DevPass123!` |
+| Rescuer (verified) | `rescuer@test.local` | `DevPass123!` |
+| Shelter "Pasig Paws Rescue Shelter" (verified) | `shelter@test.local` | `DevPass123!` |
+
+It also lists five Puspin cats with generated placeholder photos, in City of Dasmariñas, Cavite and Quezon City (Available, Needs foster, and Pending with one application from the demo adopter). These are development-only credentials; the administrator still comes from `AdminSeed` in user secrets. The demo accounts' ID documents were never uploaded, so they cannot be opened.
+
 ## Automated tests
 
 ```text
 dotnet test
 ```
 
-The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 207 tests cover pet status changes, who may apply, optimistic concurrency, the removed-listing filter, password reset codes, the codes sent on registration and login, the terms agreement, profiles and their links, photo storage, pet photos and profile fields, the address list, the address shared between profiles and applications, pet locations, application emails, the first name in the navbar, the adoption chat (access, sending, duplicates, photos, reading, emails, the inbox and safe text), the dashboards and guide, the Browse location filter, and saved pets (saving and unsaving, the 50-pet limit, who may save, hidden listings, tags and notes, Undo, comparing, badges, filters, the rescuer counts, and the exact JSON the page's script exchanges with the server).
+The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 215 tests cover pet status changes, who may apply, optimistic concurrency, the removed-listing filter, password reset codes, the codes sent on registration and login, the terms agreement, profiles and their links, photo storage, pet photos and profile fields, the address list, the address shared between profiles and applications, pet locations, application emails, the first name in the navbar, the adoption chat (access, sending, duplicates, photos, reading, emails, the inbox and safe text), the dashboards and guide, the audit log, the Development demo data, history that stays reachable after a listing is removed or archived, the Browse location filter, and saved pets (saving and unsaving, the 50-pet limit, who may save, hidden listings, tags and notes, Undo, comparing, badges, filters, the rescuer counts, and the exact JSON the page's script exchanges with the server).
 
 The address dropdown, chat, readiness and saved-pets scripts have their own checks, which need only Node.js:
 

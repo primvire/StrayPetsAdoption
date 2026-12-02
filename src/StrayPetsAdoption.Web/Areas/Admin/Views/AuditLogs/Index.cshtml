@@ -1,0 +1,73 @@
+@model AuditLogViewModel
+@{
+    ViewData["Title"] = "Audit log";
+    var results = Model.Results;
+}
+<h1>Audit log</h1>
+<p class="text-muted">Every moderation action, newest first. Entries cannot be changed or deleted.</p>
+<form method="get" class="row g-2 align-items-end mb-3" role="search">
+    <div class="col-sm-4">
+        <label for="type" class="form-label">Action</label>
+        <select id="type" name="type" class="form-select">
+            <option value="">All actions</option>
+            @foreach (var action in Enum.GetValues<ModerationAction>())
+            {
+                <option value="@action" selected="@(Model.Action == action)">@action</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-5">
+        <label for="search" class="form-label">Search</label>
+        <input id="search" name="search" value="@Model.Search" class="form-control" maxlength="100" placeholder="Reason, email or pet name" />
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a asp-action="Index" class="btn btn-link">Clear</a>
+    </div>
+</form>
+<p>@results.TotalCount @(results.TotalCount == 1 ? "entry" : "entries")</p>
+@if (results.Items.Count > 0)
+{
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Member</th><th>Listing</th><th>Reason</th></tr></thead>
+            <tbody>
+            @foreach (var entry in results.Items)
+            {
+                <tr>
+                    <td class="text-nowrap">@entry.CreatedAt.LocalDateTime.ToString("MMM d, yyyy h:mm tt")</td>
+                    <td>@entry.AdminEmail</td>
+                    <td><span class="badge text-bg-light border">@entry.Action</span></td>
+                    <td>
+                        @if (entry.TargetUserId is not null)
+                        {
+                            <a asp-controller="Users" asp-action="Details" asp-route-id="@entry.TargetUserId">@(entry.TargetEmail ?? "Account")</a>
+                        }
+                    </td>
+                    <td>
+                        @if (entry.PetId is { } petId)
+                        {
+                            <a asp-controller="Listings" asp-action="Edit" asp-route-id="@petId">@(entry.PetName ?? $"#{petId}")</a>
+                        }
+                    </td>
+                    <td style="white-space: pre-line">@entry.Reason</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+@if (results.TotalPages > 1)
+{
+    <nav class="d-flex gap-3" aria-label="Pages">
+        @if (results.PageNumber > 1)
+        {
+            <a asp-action="Index" asp-all-route-data="Model.RouteFor(results.PageNumber - 1)">Previous</a>
+        }
+        <span>Page @results.PageNumber of @results.TotalPages</span>
+        @if (results.PageNumber < results.TotalPages)
+        {
+            <a asp-action="Index" asp-all-route-data="Model.RouteFor(results.PageNumber + 1)">Next</a>
+        }
+    </nav>
+}

@@ -14,6 +14,26 @@ Already set up? [Get updates](#5-get-updates), then follow [How to re-test this 
 
 | Area | What testers see | Checks |
 |---|---|---|
+| Admin | An **Audit log** page (menu and dashboard) listing every moderation action, newest first, 25 a page, with an action filter and search | ALG-01 to ALG-04 *new* |
+| Admin | Two more dashboard cards: **Pending verifications** and **Pending applications** | ADM-01 *changed*, ADM-02 *new* |
+| Demo data | With the `http` profile, a new, empty database gets three demo accounts and five Puspin listings with photos; existing databases are never touched | DEV-01 to DEV-03 *new* |
+| History | Applications and adoption chats stay open after their listing is removed by an administrator or archived by its owner | HIS-01, HIS-02 *new* |
+
+### How to re-test this update
+
+1. **Update and start.** Stop the app, run `git pull origin main`, then `dotnet test` (must end with `Failed: 0`) and, if Node.js is installed, the four `node tests/js/...` checks in [Run the automated tests](#6-run-the-automated-tests-optional). Start the app with the `http` profile.
+2. **Admin pages** (ADM-01, ADM-02, ALG-01 to ALG-04). As Admin, open **Dashboard**, then **Audit log**: page through, filter by an action and search.
+3. **History** (HIS-01, HIS-02). Using an approved adoption, remove its listing as Admin, then archive another one as its rescuer, and open the application and chat as each member.
+4. **Demo data** (DEV-01 to DEV-03). Only on a database you can throw away: follow DEV-01 with an empty database, restart, then try the `qa` profile.
+
+**Expected after updating, not bugs:**
+- **Your existing database gets no demo accounts.** Demo data is added only when the database has nothing but the administrator.
+- **Demo accounts' ID documents cannot be opened.** They were never uploaded; the accounts are marked verified so they can be used straight away.
+
+### Previous update (saved pets, Browse locations, Happy Tails removed)
+
+| Area | What testers see | Checks |
+|---|---|---|
 | Saved pets | A heart (&#9825; / &#9829;) on every pet card (Home, Browse, rescuer profiles) and on the pet's page; it saves the pet at once, without reloading | SAV-01 to SAV-05 *new* |
 | Saved pets | A **&#9829; Saved** link in the menu with a live count, and a **Saved pets** page: tags, private notes, status badges, Same City as You, Apply, Copy Pet Link, and Remove with **Undo** | SAV-06 to SAV-12 *new* |
 | Saved pets | Search, tag filters, **Available only**, sorting, **Remove selected**, **Clear Adopted Pets**, side-by-side **Compare**, **Copy Summary Text** and printing | SAV-13 to SAV-19 *new* |
@@ -25,27 +45,7 @@ Already set up? [Get updates](#5-get-updates), then follow [How to re-test this 
 | Browse | The location filter is now **Region > Province > City or municipality** dropdowns from the same lists as listings, instead of a text box | BRW-03, BRW-12, PET-20 *changed*, BRW-17, BRW-18 *new* |
 | Removed | **Happy Tails** is gone: the gallery and story pages, **Share a Happy Tail** buttons, the admin **Stories** page and dashboard card, story emails and the 30-day reminder. Stories saved before are deleted when the database updates | RMV-01 to RMV-03 *new*, ADM-01, NAV-06, GDE-03 *changed* |
 
-### How to re-test this update
-
-Use two browsers (or a normal and a private window): one for **Adopter 1**, one for **Rescuer 1**, and sign in as **Admin** when a step says so. Rescuer 1 should have at least three cats listed.
-
-1. **Update and start.** Stop the app, run `git pull origin main`, then `dotnet test` (must end with `Failed: 0`) and, if Node.js is installed, `node tests/js/address-cascade.test.js`, `node tests/js/chat.test.js`, `node tests/js/readiness.test.js` and `node tests/js/saved-pets.test.js` (each must end with `all passed`). Start the app; the database is updated on start.
-2. **Hearts** (SAV-01 to SAV-05, BRW-16, SAV-20). Signed out, tap a heart; then, as Adopter 1, save three cats from Home, Browse and a pet's page, and watch the menu count.
-3. **Saved pets page** (SAV-06 to SAV-12). Open **&#9829; Saved**: tag, write notes, copy a link, remove one and press **Undo Remove**. **Remove** must work without any "That didn't work" message.
-4. **Tools** (SAV-13 to SAV-19, SAV-26). Search, filter, sort, compare two cats, copy the summary text into a chat, print, and clear an adopted pet; then remove everything and use **Explore All Pets**.
-5. **Rescuer view** (SAV-21, SAV-22). As Rescuer 1, open **My pets**, a saved pet's page and your public profile.
-6. **Rules** (SAV-23 to SAV-25). Try to save your own pet as Rescuer 1; as Admin, remove and restore a saved listing.
-7. **Browse by location** (BRW-03, BRW-12, BRW-17, BRW-18, PET-20). Filter by a region, then a province, then a city or municipality.
-8. **Happy Tails removed** (RMV-01 to RMV-03, ADM-01, NAV-06, GDE-03). Check the menu, footer, My applications, the chat, the admin pages and the approval email.
-
-**Expected after updating, not bugs:**
-- **"Saved by N adopters" counts adopters only.** Rescuers and shelters may save other people's pets too, but their saves are not counted there.
-- **"Available cats", "Total saves across your cats" and "Most saved cat" count cats only.**
-- **Older listings without a chosen location** (typed before the lists existed) are found by province or city name, but not by a region alone.
-- **Happy Tails links** from earlier emails now open "Page not found".
-- **No adoption fee is shown:** the site has no fee field, so the summary shows spayed/neutered, vaccinations and health instead.
-
-### Previous update (guides and dashboards)
+### Earlier update (guides and dashboards)
 
 | Area | What testers see | Checks |
 |---|---|---|
@@ -815,7 +815,8 @@ Use **Adopter 1** and **Rescuer 1** in two browsers, with a pet of Rescuer 1 tha
 
 ### 11. Guides and dashboards
 
-- [ ] **ADM-01** As Admin, open **Dashboard**. *Two cards: Suspended users and Active listings. Each opens the matching page (Users with Suspended only ticked, Listings).*
+- [ ] **ADM-01** As Admin, open **Dashboard**. *Four cards: Pending verifications, Pending applications, Suspended users and Active listings. Pending verifications opens the verification queue, Suspended users opens Users with Suspended only ticked, Active listings opens Listings; Pending applications is a count only. Buttons below lead to every admin page, including **Audit log**.*
+- [ ] **ADM-02** Note the counts; then register a new member and upload an ID, and have **Adopter 1** apply for an open pet. *Pending verifications and Pending applications each go up by 1. After the ID is reviewed and the application decided, they go back down.*
 - [ ] **GDE-01** Open **How to adopt**. *Six numbered steps, an **Am I ready to adopt?** checklist with eight statements and why each matters, and care tips for the Philippines including kapon, vaccinations and indoor safety.*
 - [ ] **GDE-02** Tick the checklist's boxes one by one. *The message below changes from "Tick each statement..." to "... Take some time to prepare", "Almost there: N to go" and, with all ticked, "You look ready to adopt". Nothing is saved after reloading.*
 - [ ] **GDE-03** Open **About** and the footer links. *About shows the mission, what the platform does and where it works. The footer links About, How to adopt, Terms and Privacy.*
@@ -858,6 +859,18 @@ Use **Adopter 1**, and **Rescuer 1** with at least three cats listed. Some check
 - [ ] **RMV-01** Look at the menu, footer, How to adopt, About, **My applications** (approved row) and an adoption chat. *No Happy Tails anywhere: no menu or footer link, no **Share a Happy Tail** or **Edit Happy Tail** button, no "Read Happy Tails" button.*
 - [ ] **RMV-02** Open `http://localhost:5172/HappyTails` and `/HappyTails/Share/1`; as Admin, `/Admin/HappyTails`. *"Page not found" each time. The admin menu has no **Stories** link.*
 - [ ] **RMV-03** Approve an application and read the approval email. *Next steps and **Open the chat**, but no "share a Happy Tail" reminder.*
+
+### 14. Audit log, history and demo data
+
+- [ ] **ALG-01** As Admin, open **Audit log** from the menu. *Every moderation action (suspensions, ID and shelter reviews, listing edits, removals and restores), newest first, with time, administrator, action, member, listing and reason. 25 a page, with Previous and Next. There is no way to edit or delete an entry.*
+- [ ] **ALG-02** Choose an action, such as **ListingRemoved**, and **Filter**; then go to the next page if there is one. *Only that action is listed, the dropdown keeps it, and paging keeps the filter. **Clear** shows everything again.*
+- [ ] **ALG-03** Search for part of a reason, a member's email, an administrator's email and a pet's name, including a removed listing. *Each finds the matching entries. A removed listing is still shown by name. A reason containing `<b>bold</b>` shows as plain text.*
+- [ ] **ALG-04** Open `http://localhost:5172/Admin/AuditLogs` as **Adopter 1**. *Access denied.*
+- [ ] **HIS-01** With an approved adoption between **Adopter 1** and **Rescuer 1**, remove the listing as **Admin**. *The listing disappears from Browse, but Adopter 1 still sees the application and **Open chat** in **My applications**, the chat still opens for both, it stays in **Messages**, and Rescuer 1 can still open the pet's **Applications** page.*
+- [ ] **HIS-02** Restore it, then as **Rescuer 1** choose **Delete** on a listing with an application (it is archived instead). *The same: applications and the chat stay reachable for both members, while the public cannot see the listing.*
+- [ ] **DEV-01** **Throw-away database only.** Point the app at a new database (or delete yours), keep **AdminSeed** set, and start with `--launch-profile http`. *Three demo accounts appear, all verified: `adopter@test.local` (Adopter), `rescuer@test.local` (Rescuer) and `shelter@test.local` (Shelter "Pasig Paws Rescue Shelter"), each with the password `DevPass123!`. Browse shows five Puspin cats with coloured placeholder photos: three in City of Dasmariñas, Cavite (Available, Needs foster, and Pending with an application from the demo adopter) and two in Quezon City (Available). No emails are sent.*
+- [ ] **DEV-02** Stop and start the app again; then start it on your normal database. *Nothing is added a second time. A database that already has any account besides the administrator gets no demo data.*
+- [ ] **DEV-03** Start a new, empty database with `--launch-profile qa`. *No demo accounts or listings: demo data is for the `http` (Development) profile only.*
 
 ### Reporting a problem
 
