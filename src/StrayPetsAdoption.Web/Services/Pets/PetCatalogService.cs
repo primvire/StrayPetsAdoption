@@ -24,7 +24,7 @@ public class PetCatalogService(ApplicationDbContext db) : IPetCatalogService
         var visible = db.Pets.PubliclyVisible();
         var query = viewerId is null
             ? visible
-            : visible.Union(db.Pets.Where(p => p.RescuerId == viewerId));
+            : visible.Union(db.Pets.IncludingRemovedPets().Where(p => p.RescuerId == viewerId)); // owners see their removed listings
 
         return query.AsNoTracking().Include(p => p.Rescuer).SingleOrDefaultAsync(p => p.Id == petId);
     }

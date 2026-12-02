@@ -8,7 +8,9 @@ namespace StrayPetsAdoption.Web.Services.Pets;
 
 public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos) : IPetManagementService
 {
+    // Owners keep seeing listings an administrator removed, with the moderator's note.
     public async Task<IReadOnlyList<Pet>> ListAsync(string rescuerId) => await db.Pets
+        .IncludingRemovedPets()
         .AsNoTracking()
         .Where(p => p.RescuerId == rescuerId)
         .OrderBy(p => p.IsArchived)
@@ -16,6 +18,7 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos)
         .ToListAsync();
 
     public Task<Pet?> FindEditableAsync(int petId, string rescuerId) => db.Pets
+        .IncludingRemovedPets()
         .SingleOrDefaultAsync(p => p.Id == petId && p.RescuerId == rescuerId && !p.IsArchived);
 
     public async Task<bool> CanPublishAsync(string rescuerId) =>
@@ -55,7 +58,8 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos)
         return new PetSaveResult(pet.Id);
     }
 
-    public async Task<PetSaveResult> UpdateAsync(int petId, string rescuerId, PetDetails details, IFormFile? photo)
+    public async Task<PetSaveResult> UpdateAsync(
+        int petId, string rescuerId, PetDetails details, IFormFile? photo, byte[] rowVersion)
     {
         var pet = await FindEditableAsync(petId, rescuerId);
         if (pet is null)
@@ -83,7 +87,17 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos)
         var previousUrl = pet.PhotoUrl;
         details.ApplyTo(pet);
         pet.PhotoUrl = newUrl ?? previousUrl;
-        await SaveOrDiscardPhotoAsync(newUrl);
+
+        // The save succeeds only if nobody changed the listing since the form was opened.
+        db.Entry(pet).Property(p => p.RowVersion).OriginalValue = rowVersion;
+        try
+        {
+            await SaveOrDiscardPhotoAsync(newUrl);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return PetSaveResult.Conflict;
+        }
 
         if (newUrl is not null)
         {

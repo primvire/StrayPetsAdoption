@@ -32,6 +32,7 @@ public class AdoptionApplicationConfiguration : IEntityTypeConfiguration<Adoptio
             .HasFilter($"[Status] = N'{nameof(ApplicationStatus.Approved)}'");
 
         // Restrict both sides: preserves history and avoids SQL Server's multiple cascade paths.
+        // Pets have a query filter, so queries that include Pet must opt out where removed listings matter.
         builder.HasOne(a => a.Pet)
             .WithMany(p => p.Applications)
             .HasForeignKey(a => a.PetId)

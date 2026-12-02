@@ -33,7 +33,16 @@ public class AdopterApplicationService(ApplicationDbContext db) : IAdopterApplic
         });
         pet!.SyncStatusWithApplications(hasPendingApplications: true);
 
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            // The database's one-pending-application rule decided; the lock makes this a last line of defense.
+            return ApplyResult.AlreadyPending;
+        }
+
         await transaction.CommitAsync();
         return ApplyResult.Success;
     }
@@ -60,7 +69,9 @@ public class AdopterApplicationService(ApplicationDbContext db) : IAdopterApplic
         return ApplicationChangeResult.Success;
     }
 
+    /// <summary>Includes applications for listings removed since, so the adopter keeps their history.</summary>
     public async Task<IReadOnlyList<AdoptionApplication>> ListAsync(string adopterId) => await db.AdoptionApplications
+        .IncludingRemovedPets()
         .AsNoTracking()
         .Include(a => a.Pet!.Rescuer)
         .Where(a => a.AdopterId == adopterId)

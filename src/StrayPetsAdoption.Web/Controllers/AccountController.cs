@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using StrayPetsAdoption.Web.Hosting;
 using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Services.Accounts;
 using StrayPetsAdoption.Web.ViewModels.Account;
@@ -46,7 +48,7 @@ public class AccountController(IAccountService accounts) : Controller
         Email = TempData.Peek(VerificationEmailKey) as string ?? string.Empty,
     });
 
-    [HttpPost]
+    [HttpPost, EnableRateLimiting(AuthRateLimiting.PolicyName)]
     public async Task<IActionResult> VerifyEmail(VerifyEmailViewModel model)
     {
         if (!ModelState.IsValid)
@@ -65,7 +67,7 @@ public class AccountController(IAccountService accounts) : Controller
         return RedirectToAction(nameof(Login));
     }
 
-    [HttpPost]
+    [HttpPost, EnableRateLimiting(AuthRateLimiting.PolicyName)]
     public async Task<IActionResult> ResendCode(ResendCodeViewModel model)
     {
         if (!ModelState.IsValid)
@@ -84,7 +86,7 @@ public class AccountController(IAccountService accounts) : Controller
     public IActionResult Login(string? returnUrl = null) =>
         IsSignedIn ? RedirectHome() : View(new LoginViewModel { ReturnUrl = returnUrl });
 
-    [HttpPost]
+    [HttpPost, EnableRateLimiting(AuthRateLimiting.PolicyName)]
     public async Task<IActionResult> Login(LoginViewModel model)
     {
         if (!ModelState.IsValid)

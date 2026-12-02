@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.FileProviders;
 using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Data.Interceptors;
@@ -39,7 +40,10 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<AuditTimestampInterceptor>();
 builder.Services.AddDbContext<ApplicationDbContext>((services, options) => options
     .UseSqlServer(connectionString)
-    .AddInterceptors(services.GetRequiredService<AuditTimestampInterceptor>()));
+    .AddInterceptors(services.GetRequiredService<AuditTimestampInterceptor>())
+    // Pets have a query filter; the queries that load applications with their pet opt out where it matters.
+    .ConfigureWarnings(warnings => warnings.Ignore(
+        CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning)));
 
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
@@ -96,6 +100,7 @@ builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 
 builder.Services.AddReverseProxySupport(builder.Configuration);
+builder.Services.AddAuthRateLimiting(builder.Configuration);
 
 var app = builder.Build();
 
@@ -112,6 +117,9 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Friendly pages for 403, 404, 429 and other error codes that have no body of their own.
+app.UseStatusCodePagesWithReExecute("/Home/Error/{0}");
+
 app.UseHttpsRedirection();
 
 // Uploads live outside the app folder; only the public uploads folder is served, never the storage root.
@@ -126,6 +134,8 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.UseRateLimiter();
 
 app.MapStaticAssets();
 

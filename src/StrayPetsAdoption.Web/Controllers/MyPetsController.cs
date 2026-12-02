@@ -82,7 +82,7 @@ public class MyPetsController(IPetManagementService pets) : Controller
             return View(model);
         }
 
-        var result = await pets.UpdateAsync(id, RescuerId, model.ToDetails(), model.Photo);
+        var result = await pets.UpdateAsync(id, RescuerId, model.ToDetails(), model.Photo, model.GetRowVersion());
         if (result.IsUnverified)
         {
             return RedirectToVerification();
@@ -92,6 +92,14 @@ public class MyPetsController(IPetManagementService pets) : Controller
         {
             ModelState.AddModelError(nameof(model.Photo), result.PhotoError);
             return View(model);
+        }
+
+        if (result.IsConflict)
+        {
+            // Reopen the form with the current values instead of overwriting the other change.
+            TempData[TempDataKeys.StatusMessage] =
+                "This listing changed after you opened it, so your changes were not saved. Review it and save again.";
+            return RedirectToAction(nameof(Edit), new { id });
         }
 
         return result.PetId is null ? NotFound() : RedirectWithMessage("Listing updated.");

@@ -7,7 +7,9 @@ namespace StrayPetsAdoption.Web.Services.Applications;
 
 public class ApplicationReviewService(ApplicationDbContext db) : IApplicationReviewService
 {
+    // Owners still review applications for a listing an administrator removed.
     public Task<Pet?> FindPetWithApplicationsAsync(int petId, string rescuerId) => db.Pets
+        .IncludingRemovedPets()
         .AsNoTracking()
         .Include(p => p.Applications.OrderByDescending(a => a.CreatedAt))
         .ThenInclude(a => a.Adopter)
@@ -48,7 +50,16 @@ public class ApplicationReviewService(ApplicationDbContext db) : IApplicationRev
         }
 
         pet.MarkAdopted();
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            // The database's one-approval-per-pet rule decided.
+            return ApplicationChangeResult.NotPending;
+        }
+
         await transaction.CommitAsync();
         return ApplicationChangeResult.Success;
     }
