@@ -58,5 +58,6 @@
 }
 @if (Model.Role is StrayPetsAdoption.Web.Models.Enums.UserRole.Rescuer or StrayPetsAdoption.Web.Models.Enums.UserRole.Shelter)
 {
+    @await Component.InvokeAsync("RescuerPets", new { rescuerId = Model.UserId })
     @await Component.InvokeAsync("RescuerHappyTails", new { rescuerId = Model.UserId })
 }

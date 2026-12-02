@@ -15,6 +15,9 @@ public class AuthRateLimitOptions
 
     /// <summary>Chat messages one member may send per minute, across all conversations.</summary>
     public int ChatMessagesPerMinute { get; set; } = 30;
+
+    /// <summary>Saved-pet changes (hearts, tags, notes, removals) one member may make per minute.</summary>
+    public int SavesPerMinute { get; set; } = 60;
 }
 
 public static class AuthRateLimiting
@@ -25,6 +28,9 @@ public static class AuthRateLimiting
     /// <summary>For sending chat messages; counted per signed-in member.</summary>
     public const string ChatPolicyName = "chat";
 
+    /// <summary>For saved-pet changes; counted per signed-in member.</summary>
+    public const string SavesPolicyName = "saves";
+
     /// <summary>
     /// Limits guessing of passwords and 6-digit codes. Each address and form has its own fixed window; identity
     /// lockout and the per-code attempt limit still apply. Rejected requests get 429 and the friendly status page.
@@ -32,10 +38,10 @@ public static class AuthRateLimiting
     public static IServiceCollection AddAuthRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         var limits = configuration.GetSection(AuthRateLimitOptions.SectionName).Get<AuthRateLimitOptions>() ?? new();
-        if (limits.PermitLimit < 1 || limits.WindowSeconds < 1 || limits.ChatMessagesPerMinute < 1)
+        if (limits.PermitLimit < 1 || limits.WindowSeconds < 1 || limits.ChatMessagesPerMinute < 1 || limits.SavesPerMinute < 1)
         {
             throw new InvalidOperationException(
-                "RateLimiting:PermitLimit, RateLimiting:WindowSeconds and RateLimiting:ChatMessagesPerMinute must be at least 1.");
+                "RateLimiting:PermitLimit, WindowSeconds, ChatMessagesPerMinute and SavesPerMinute must be at least 1.");
         }
 
         return services.AddRateLimiter(options =>
@@ -66,6 +72,15 @@ public static class AuthRateLimiting
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = limits.ChatMessagesPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                }));
+
+            options.AddPolicy(SavesPolicyName, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? $"ip|{context.Connection.RemoteIpAddress}",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = limits.SavesPerMinute,
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0,
                 }));

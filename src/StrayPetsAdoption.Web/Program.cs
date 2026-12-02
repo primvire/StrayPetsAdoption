@@ -15,6 +15,7 @@ using StrayPetsAdoption.Web.Services.Applications;
 using StrayPetsAdoption.Web.Services.Chat;
 using StrayPetsAdoption.Web.Services.Dashboards;
 using StrayPetsAdoption.Web.Services.HappyTails;
+using StrayPetsAdoption.Web.Services.SavedPets;
 using StrayPetsAdoption.Web.Services.Email;
 using StrayPetsAdoption.Web.Services.Moderation;
 using StrayPetsAdoption.Web.Services.Notifications;
@@ -92,6 +93,7 @@ builder.Services.AddScoped<IUserProfileService, UserProfileService>();
 builder.Services.AddScoped<IChatService, ChatService>();
 builder.Services.AddScoped<IHappyTailService, HappyTailService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<ISavedPetService, SavedPetService>();
 builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 
 builder.Services.AddScoped<IPetCatalogService, PetCatalogService>();

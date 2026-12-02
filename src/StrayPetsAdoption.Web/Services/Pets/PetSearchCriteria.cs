@@ -30,6 +30,10 @@ public class PetSearchCriteria : IValidatableObject
     [Display(Name = "Spayed or neutered")]
     public bool SpayedNeutered { get; set; }
 
+    /// <summary>Only the signed-in member's saved pets; ignored for visitors.</summary>
+    [Display(Name = "My saved only (♥)")]
+    public bool SavedOnly { get; set; }
+
     public int PageNumber { get; set; } = 1;
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
@@ -55,6 +59,7 @@ public class PetSearchCriteria : IValidatableObject
             [nameof(Location)] = Location,
             [nameof(Status)] = Status?.ToString(),
             [nameof(SpayedNeutered)] = SpayedNeutered ? "true" : null,
+            [nameof(SavedOnly)] = SavedOnly ? "true" : null,
             [nameof(PageNumber)] = pageNumber.ToString(),
         };
 

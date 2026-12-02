@@ -1,0 +1,30 @@
+@using StrayPetsAdoption.Web.ViewModels.Pets
+@model StrayPetsAdoption.Web.ViewModels.SavedPets.PetCardModel
+@{
+    var pet = Model.Pet;
+}
+<div class="card h-100 pet-card">
+    <div class="position-relative">
+        @if (pet.PhotoUrl is not null)
+        {
+            <img src="@pet.PhotoUrl" class="card-img-top object-fit-cover" height="200" alt="Photo of @pet.Name" loading="lazy" />
+        }
+        <div class="heart-slot">
+            <partial name="_SaveHeart" model="(pet, Model.Hearts)" />
+        </div>
+    </div>
+    <div class="card-body">
+        <h2 class="card-title h5"><a asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id" class="stretched-link">@pet.Name</a></h2>
+        <span class="badge @PetDisplay.BadgeClass(pet.Status)">@PetDisplay.Name(pet.Status)</span>
+        <p class="card-text mb-0">@pet.Species@(pet.Breed is null ? "" : $", {pet.Breed}")</p>
+        <p class="card-text mb-0">@PetDisplay.Age(pet.AgeMonths), @pet.Sex, @pet.Size</p>
+        <p class="card-text text-muted mb-1">@pet.Location</p>
+        <div class="mb-1">
+            @if (pet.IsSpayedNeutered)
+            {
+                <span class="badge text-bg-light border">Spayed/neutered</span>
+            }
+        </div>
+        <partial name="_VerifiedBadge" model="@(pet.Rescuer?.VerifiedBadge ?? string.Empty)" />
+    </div>
+</div>

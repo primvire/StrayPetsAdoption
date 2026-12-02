@@ -12,6 +12,10 @@
     <div class="col-6 col-md-2"><label asp-for="Status" class="form-label"></label><select asp-for="Status" asp-items="Html.GetEnumSelectList<PetStatus>()" class="form-select"><option value="">Any</option></select></div>
     <div class="col-12 d-flex flex-wrap gap-3">
         <div class="form-check"><input asp-for="SpayedNeutered" class="form-check-input" /><label asp-for="SpayedNeutered" class="form-check-label"></label></div>
+        @if (User.Identity?.IsAuthenticated == true && !User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Admin))
+        {
+            <div class="form-check"><input asp-for="SavedOnly" class="form-check-input" /><label asp-for="SavedOnly" class="form-check-label"></label></div>
+        }
     </div>
     <div class="col-md-4 d-flex align-items-end gap-2"><button type="submit" class="btn btn-primary">Search</button><a href="@Url.Action("Index")" class="btn btn-link">Clear</a></div>
 </form>

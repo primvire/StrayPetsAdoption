@@ -14,6 +14,34 @@ Already set up? [Get updates](#5-get-updates), then follow [How to re-test this 
 
 | Area | What testers see | Checks |
 |---|---|---|
+| Saved pets | A heart (&#9825; / &#9829;) on every pet card (Home, Browse, rescuer profiles) and on the pet's page; it saves the pet at once, without reloading | SAV-01 to SAV-05 *new* |
+| Saved pets | A **&#9829; Saved** link in the menu with a live count, and a **Saved pets** page: tags, private notes, status badges, Same City as You, Apply, Copy Pet Link, and Remove with **Undo** | SAV-06 to SAV-12 *new* |
+| Saved pets | Search, tag filters, **Available only**, sorting, **Remove selected**, **Clear Adopted Pets**, side-by-side **Compare**, **Copy Summary Text** and printing | SAV-13 to SAV-19 *new* |
+| Browse | A **My saved only (&#9829;)** box for signed-in members | BRW-16 *new* |
+| Home | **Recently listed** pets, and **Continue reviewing your saved cats** for members with saved pets | SAV-20 *new* |
+| Rescuers | "Saved by N adopters" on **My pets** and on the pet's page, total saves and the most saved cat on **My pets**, and total saves on the public profile, which now also lists the rescuer's pets | SAV-21, SAV-22 *new* |
+| Safety | Owners, administrators and suspended members cannot save; removed listings disappear from saved pets and come back when restored | SAV-23 to SAV-25 *new* |
+
+### How to re-test this update
+
+Use two browsers (or a normal and a private window): one for **Adopter 1**, one for **Rescuer 1**, and sign in as **Admin** when a step says so. Rescuer 1 should have at least three cats listed.
+
+1. **Update and start.** Stop the app, run `git pull origin main`, then `dotnet test` (must end with `Failed: 0`) and, if Node.js is installed, `node tests/js/address-cascade.test.js`, `node tests/js/chat.test.js`, `node tests/js/readiness.test.js` and `node tests/js/saved-pets.test.js` (each must end with `all passed`). Start the app; the database is updated on start.
+2. **Hearts** (SAV-01 to SAV-05, BRW-16, SAV-20). Signed out, tap a heart; then, as Adopter 1, save three cats from Home, Browse and a pet's page, and watch the menu count.
+3. **Saved pets page** (SAV-06 to SAV-12). Open **&#9829; Saved**: tag, write notes, copy a link, remove one and press **Undo Remove**.
+4. **Tools** (SAV-13 to SAV-19). Search, filter, sort, compare two cats, copy the summary text into a chat, print, and clear an adopted pet.
+5. **Rescuer view** (SAV-21, SAV-22). As Rescuer 1, open **My pets**, a saved pet's page and your public profile.
+6. **Rules** (SAV-23 to SAV-25). Try to save your own pet as Rescuer 1; as Admin, remove and restore a saved listing.
+
+**Expected after updating, not bugs:**
+- **"Saved by N adopters" counts adopters only.** Rescuers and shelters may save other people's pets too, but their saves are not counted there.
+- **"Available cats", "Total saves across your cats" and "Most saved cat" count cats only**, like the Happy Tails numbers.
+- **No adoption fee is shown:** the site has no fee field, so the summary shows spayed/neutered, vaccinations and health instead.
+
+### Previous update (Happy Tails, guides and dashboards)
+
+| Area | What testers see | Checks |
+|---|---|---|
 | Happy Tails | Adopters share a story and an "after" photo about a pet they adopted, from **Share a Happy Tail** in **My applications** or the chat, and can edit it any time | HT-01 to HT-06 *new* |
 | Happy Tails | A public **Happy Tails** gallery: impact numbers, Story of the Week, search, province and city filters, before and after photos, badges, and a page per story with **Copy story link** | HT-07 to HT-12 *new* |
 | Happy Tails | Published stories also appear on the rescuer's public profile; stories of suspended adopters are hidden | HT-13, HT-14 *new* |
@@ -23,24 +51,7 @@ Already set up? [Get updates](#5-get-updates), then follow [How to re-test this 
 | Rescuers | **My pets** shows counters for pending applications, unread messages and available cats, and a banner when something is waiting | DSH-01, DSH-02 *new* |
 | Navigation | **Happy Tails** and **How to adopt** in the menu; **Privacy** moved to the footer; administrators get **Dashboard** and **Stories** | NAV-06 *new* |
 
-### How to re-test this update
-
-Use two browsers (or a normal and a private window): one for **Adopter 1**, one for **Rescuer 1**, and sign in as **Admin** when a step says so. Work through these in order.
-
-1. **Update and start.** Stop the app, run `git pull origin main`, then `dotnet test` (must end with `Failed: 0`) and, if Node.js is installed, `node tests/js/address-cascade.test.js`, `node tests/js/chat.test.js` and `node tests/js/readiness.test.js` (each must end with `all passed`). Start the app; the database is updated on start.
-2. **Guides and menu** (GDE-01 to GDE-03, NAV-06). Signed out, open **How to adopt** and **About**, tick the readiness checklist, and check the footer links.
-3. **Rescuer dashboard** (DSH-01, DSH-02). As Rescuer 1, list a cat, then open **My pets** before and after Adopter 1 applies.
-4. **Share a story** (EML-07, HT-01 to HT-04). Rescuer 1 approves; read the approval email's reminder, then share a Happy Tail as Adopter 1.
-5. **Moderate** (ADM-01 to ADM-06, EML-08, MOD-27). As Admin, open **Dashboard** and **Stories**: approve with a note, make it the Story of the Week, hide it with a note, and check the emails.
-6. **Edit** (HT-05, HT-06). As Adopter 1, read the note in **My applications**, edit the story and see it go back to Pending review.
-7. **Public pages** (HT-07 to HT-14). Approve it again, then, signed out, try the gallery's search and filters, open the story, copy its link, open Rescuer 1's profile, and suspend Adopter 1 to see the story disappear.
-
-**Expected after updating, not bugs:**
-- **No stories yet:** the gallery says "No Happy Tails yet" until an administrator approves the first one.
-- **Cats only:** "Cats adopted" and "Available cats" count cats, not dogs or other pets.
-- **Search on SQL Server ignores capital letters**, so `mingming` finds "Mingming".
-
-### Previous update (post-adoption chat)
+### Earlier update (post-adoption chat)
 
 | Area | What testers see | Checks |
 |---|---|---|
@@ -318,6 +329,7 @@ If Node.js is installed, also check the address dropdown and chat scripts; each 
 node tests/js/address-cascade.test.js
 node tests/js/chat.test.js
 node tests/js/readiness.test.js
+node tests/js/saved-pets.test.js
 ```
 
 ### Troubleshooting
@@ -643,6 +655,7 @@ Create at least 13 pets with varied details.
 - [ ] **BRW-13** Search for `%` and for `_`. *Only pets whose text contains that character.*
 - [ ] **BRW-14** Tick **Spayed or neutered**. *Only spayed or neutered pets are listed, and their cards show a "Spayed/neutered" badge.*
 - [ ] **BRW-15** Filter by status **Needs foster**. *Only pets looking for a foster home.*
+- [ ] **BRW-16** As a member with saved pets, tick **My saved only (&#9829;)** and search. *Only your saved pets that match. The box keeps its tick on the next page. Signed out, the box is not shown.*
 
 ### 4. Adoption applications and pet status
 
@@ -840,6 +853,36 @@ Use **Adopter 1** with an approved adoption of a cat listed by **Rescuer 1**, an
 - [ ] **GDE-03** Open **About** and the footer links. *About shows the mission, what the platform does and where it works. The footer links About, How to adopt, Happy Tails, Terms and Privacy.*
 - [ ] **DSH-01** As Rescuer 1, open **My pets**. *Cards for Pending applications, Unread messages and Available cats (cats that are Available or Needs foster). Clicking Unread messages opens the unread chats.*
 - [ ] **DSH-02** With an application pending or a message unread, open **My pets**, dismiss the yellow **Waiting for you** banner and reload. *The banner names what is waiting and stays closed for this browser session until something new arrives.*
+
+### 14. Saved pets
+
+Use **Adopter 1**, and **Rescuer 1** with at least three cats listed. Some checks need **Admin**.
+
+- [ ] **SAV-01** Signed out, tap the &#9825; on a pet card. *The login page opens; after logging in you are back on the same page.*
+- [ ] **SAV-02** As Adopter 1, tap &#9825; on a card in **Browse**. *It turns into a red &#9829; at once, without reloading, and the menu's **&#9829; Saved** count goes up by 1. Tap again: back to &#9825; and the count goes down.*
+- [ ] **SAV-03** Tap a heart four times quickly, then reload. *The heart ends in the same state you left it, and the count matches; only the final choice is saved.*
+- [ ] **SAV-04** Open a saved pet's page and the home page. *The heart is already red on both. A screen reader announces "Remove [pet] from saved pets", pressed.*
+- [ ] **SAV-05** Turn off JavaScript and tap a heart. *The page reloads with "Saved to your saved pets." and the heart is red.*
+- [ ] **SAV-06** Open **&#9829; Saved**. *Saved pets, newest first, each with a photo, a status badge, "Saved today", and a summary such as "Spayed/neutered &bull; Vaccinations up to date &bull; Healthy". The page says "N of 50 saved".*
+- [ ] **SAV-07** With no city on your profile, look at the top; then add your city on **Edit profile** and reload. *First a note suggests adding your city; afterwards pets in your city show **Same City as You**.*
+- [ ] **SAV-08** Tap **Top Choice** on one pet and **Backup** on another, then tap **Top Choice** again. *The pill turns yellow at once; tapping the active pill clears it. Reload: the tags stay.*
+- [ ] **SAV-09** Write `<b>call Friday</b>` as a note and **Save note**; then paste 301 characters. *"Note saved." and after reloading the note shows exactly as typed, not bold. 301 characters: the box stops at 300.*
+- [ ] **SAV-10** Apply for one saved pet, and have **Rescuer 1** approve another adopter for a second one. *Badges **Application submitted** and **Already adopted**; neither has an **Apply to Adopt** button. Open pets do.*
+- [ ] **SAV-11** **Copy Pet Link** and paste it in a new tab. *"Pet link copied."; it opens the pet's page.*
+- [ ] **SAV-12** **Remove** a pet with a tag and a note, then press **Undo Remove** within 5 seconds. Remove another and wait. *The first comes back with its tag, note and "Saved ..." time. The second stays removed once the message disappears. The menu count follows both.*
+- [ ] **SAV-13** Search for part of a name, a breed, a city and a word from a note. *Only matching pets each time.*
+- [ ] **SAV-14** Use the **All / Top Choice / Backup** pills and the **Available only** switch. *Only matching pets; the switch hides Pending and adopted pets.*
+- [ ] **SAV-15** Sort by **Recently saved**, **Available first** and **Youngest first**. *The order changes accordingly and the filters stay.*
+- [ ] **SAV-16** Tick 2 pets and choose **Compare selected**; then try with 1 and with 4. *2 or 3: a table side by side with age, sex, size, spayed/neutered, vaccination, location (and "same city as you"), your tag and note. 1 or 4: "Choose 2 or 3 pets to compare."*
+- [ ] **SAV-17** Tick 2 pets and **Remove selected**, then **Undo Remove**; then **Clear Adopted Pets**. *Both disappear and come back with Undo. Clear removes only adopted pets.*
+- [ ] **SAV-18** **Copy Summary Text** and paste it into a chat. *A plain list of your saved pets open for adoption, each with species, age, sex, location and a link.*
+- [ ] **SAV-19** **Print or save as PDF** on the saved pets page and on a comparison. *The preview shows only the pets (with notes and links), without the menu, filters or buttons.*
+- [ ] **SAV-20** As a member with saved pets, open **Home**. *"Continue reviewing your saved cats" shows up to 4 saved pets and "See all N saved". **Recently listed** shows the newest open pets with hearts. Without saved pets, only **Recently listed** appears.*
+- [ ] **SAV-21** As **Rescuer 1**, open **My pets** after Adopter 1 saved some of your cats. *A card with "Total saves across your cats" and "Most saved cat"; each saved pet shows "Saved by N adopters". The pet's own page shows "Saved by N adopters" to everyone.*
+- [ ] **SAV-22** Open Rescuer 1's public profile signed out. *"Adopters saved this member's pets N times" and **Pets looking for a home** with hearts.*
+- [ ] **SAV-23** As Rescuer 1, open your own pet's page; as Admin, open any pet. *No heart on your own pet; administrators see no hearts and no **&#9829; Saved** link.*
+- [ ] **SAV-24** As Admin, remove a listing Adopter 1 saved, then restore it. *While removed, it disappears from Adopter 1's saved pets and count; restored, it comes back with its note.*
+- [ ] **SAV-25** Save 50 pets, then try a 51st (use a test database). *"You can save up to 50 pets. Remove some to save more." The heart turns back.*
 
 ### Reporting a problem
 

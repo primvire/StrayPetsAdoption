@@ -9,9 +9,13 @@ public class PetCatalogService(ApplicationDbContext db) : IPetCatalogService
 {
     public const int PageSize = 12;
 
-    public async Task<PagedResult<Pet>> SearchAsync(PetSearchCriteria criteria)
+    public async Task<PagedResult<Pet>> SearchAsync(PetSearchCriteria criteria, string? viewerId = null)
     {
         var query = ApplyFilters(db.Pets.AsNoTracking().PubliclyVisible(), criteria);
+        if (criteria.SavedOnly && viewerId is not null)
+        {
+            query = query.Where(p => db.SavedPets.Any(s => s.PetId == p.Id && s.UserId == viewerId));
+        }
 
         return await query
             .Include(p => p.Rescuer)
@@ -19,6 +23,24 @@ public class PetCatalogService(ApplicationDbContext db) : IPetCatalogService
             .ThenByDescending(p => p.Id)
             .ToPagedResultAsync(criteria.PageNumber, PageSize);
     }
+
+    public async Task<IReadOnlyList<Pet>> LatestAsync(int count) => await Open(db.Pets.AsNoTracking().PubliclyVisible())
+        .Include(p => p.Rescuer)
+        .OrderByDescending(p => p.CreatedAt)
+        .ThenByDescending(p => p.Id)
+        .Take(count)
+        .ToListAsync();
+
+    public async Task<IReadOnlyList<Pet>> OpenByRescuerAsync(string rescuerId, int count) =>
+        await Open(db.Pets.AsNoTracking().PubliclyVisible().Where(p => p.RescuerId == rescuerId))
+            .Include(p => p.Rescuer)
+            .OrderByDescending(p => p.CreatedAt)
+            .ThenByDescending(p => p.Id)
+            .Take(count)
+            .ToListAsync();
+
+    private static IQueryable<Pet> Open(IQueryable<Pet> pets) =>
+        pets.Where(p => p.Status == PetStatus.Available || p.Status == PetStatus.NeedsFoster || p.Status == PetStatus.Pending);
 
     /// <summary>Public listings for everyone; owners also see their own hidden ones (removed, archived or suspended).</summary>
     public async Task<Pet?> FindAsync(int petId, string? viewerId)

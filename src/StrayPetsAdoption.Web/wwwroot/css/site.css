@@ -29,3 +29,33 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+/* Save (heart) buttons: on top of a card's stretched link so they stay clickable. */
+.heart-slot {
+  position: absolute;
+  top: .5rem;
+  right: .5rem;
+  z-index: 3;
+}
+
+.heart-btn {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.35rem;
+  line-height: 1;
+  color: #6c757d;
+}
+
+.heart-btn.is-saved {
+  color: #dc3545;
+}
+
+.toast-area {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1080;
+  min-width: min(90vw, 360px);
+}

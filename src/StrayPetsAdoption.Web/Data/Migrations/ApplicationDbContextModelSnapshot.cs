@@ -847,6 +847,48 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.ToTable("PetPhotos", (string)null);
                 });
 
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.SavedPet", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("PetId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Tag")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PetId");
+
+                    b.HasIndex("UserId", "PetId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "SavedAt");
+
+                    b.ToTable("SavedPets", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SavedPets_Tag", "[Tag] IN (N'None', N'TopChoice', N'Backup')");
+                        });
+                });
+
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.UserProfile", b =>
                 {
                     b.Property<string>("UserId")
@@ -1126,6 +1168,25 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         .HasForeignKey("PetId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.SavedPet", b =>
+                {
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.Pet", "Pet")
+                        .WithMany()
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Pet");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.UserProfile", b =>
