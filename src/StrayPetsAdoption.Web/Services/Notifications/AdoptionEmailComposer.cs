@@ -64,6 +64,7 @@ public class AdoptionEmailComposer(string baseUrl)
         string[] steps =
         [
             $"{rescuer.DisplayName} will contact you to arrange the handover. Keep your phone nearby.",
+            "Use the chat to agree on a day, time and safe place for the handover.",
             "Prepare food, water, a litter box or sleeping area, and a quiet room for the first days.",
             "Ask about vaccinations, deworming and any medicines your new pet needs.",
             "Bring a carrier or leash when you pick them up.",
@@ -80,7 +81,7 @@ public class AdoptionEmailComposer(string baseUrl)
             text.AppendLine($"- {step}");
         }
 
-        text.AppendLine().AppendLine($"Open your adoption: {url}");
+        text.AppendLine().AppendLine($"Open the chat: {url}");
 
         var html = new StringBuilder()
             .Append($"<p>Congratulations, {Encode(adopter.FullName)}!</p>")
@@ -91,7 +92,7 @@ public class AdoptionEmailComposer(string baseUrl)
             html.Append($"<li>{Encode(step)}</li>");
         }
 
-        html.Append("</ul>").Append($"<p><a href=\"{Encode(url)}\">Open your adoption</a></p>");
+        html.Append("</ul>").Append($"<p><a href=\"{Encode(url)}\">Open the chat</a></p>");
 
         return new EmailMessage(adopter.Email!, OneLine($"Your application to adopt {pet.Name} was approved"), text.ToString(), html.ToString());
     }
@@ -122,6 +123,34 @@ public class AdoptionEmailComposer(string baseUrl)
             .Append($"<p><a href=\"{Encode(browseUrl)}\">Browse pets</a></p>");
 
         return new EmailMessage(adopter.Email!, OneLine($"Update on your application for {pet.Name}"), text.ToString(), html.ToString());
+    }
+
+    /// <summary>
+    /// To a chat participant: a message is waiting. The text itself is not included, so it stays on the site,
+    /// where the conversation's access rules apply.
+    /// </summary>
+    public EmailMessage NewChatMessage(Pet pet, ApplicationUser sender, ApplicationUser recipient, string chatPath)
+    {
+        var url = $"{_baseUrl}{chatPath}";
+        var line = $"{sender.DisplayName} sent you a message about {pet.Name}.";
+        const string note = "You will not get another email until you have read it.";
+
+        var text = new StringBuilder()
+            .AppendLine($"Hello {recipient.FullName},")
+            .AppendLine()
+            .AppendLine(line)
+            .AppendLine()
+            .AppendLine($"Read and reply: {url}")
+            .AppendLine()
+            .AppendLine(note);
+
+        var html = new StringBuilder()
+            .Append($"<p>Hello {Encode(recipient.FullName)},</p>")
+            .Append($"<p>{Encode(line)}</p>")
+            .Append($"<p><a href=\"{Encode(url)}\">Read and reply</a></p>")
+            .Append($"<p>{Encode(note)}</p>");
+
+        return new EmailMessage(recipient.Email!, OneLine($"New message about {pet.Name}"), text.ToString(), html.ToString());
     }
 
     public static string FullAddress(AdoptionApplication application) => string.Join(", ", new[]

@@ -15,6 +15,8 @@ public class NoPhotoStorage : IPhotoStorage
     public void Delete(string? url)
     {
     }
+
+    public string? PrivateFilePath(string? url) => null;
 }
 
 public static class Samples
@@ -50,6 +52,14 @@ public class RecordingNotifier : IAdoptionNotifier
     public Task<bool> RejectedAsync(int applicationId, bool adoptedByAnother)
     {
         Rejections.Add((applicationId, adoptedByAnother));
+        return Task.FromResult(true);
+    }
+
+    public List<long> ChatMessages { get; } = [];
+
+    public Task<bool> NewChatMessageAsync(long messageId)
+    {
+        ChatMessages.Add(messageId);
         return Task.FromResult(true);
     }
 }

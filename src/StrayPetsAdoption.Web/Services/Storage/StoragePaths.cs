@@ -22,8 +22,10 @@ public class StoragePaths
 
     public string PetPhotos { get; }
 
-    /// <summary>The public folder for a photo category, inside <see cref="Uploads"/>.</summary>
-    public string PhotoFolder(PhotoCategory category) => Path.Combine(Uploads, FolderName(category));
+    /// <summary>The folder for a photo category: inside <see cref="Uploads"/> for public ones, beside it for chat.</summary>
+    public string PhotoFolder(PhotoCategory category) => category == PhotoCategory.Chat
+        ? Path.Combine(Root, "ChatPhotos")
+        : Path.Combine(Uploads, FolderName(category));
 
     public static string FolderName(PhotoCategory category) => category.ToString().ToLowerInvariant();
 

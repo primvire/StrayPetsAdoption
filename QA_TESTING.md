@@ -14,6 +14,34 @@ Already set up? [Get updates](#5-get-updates), then follow [How to re-test this 
 
 | Area | What testers see | Checks |
 |---|---|---|
+| Chat | Approving an application opens a private chat between the adopter and the rescuer or shelter, with a welcome message | CHT-01, CHT-02 *new* |
+| Chat | **Open chat** on approved applications in **My applications** and on the owner's **Applications** page; the approval email links to the chat | CHT-01 *new*, EML-04 *changed* |
+| Chat | Text and photos, quick replies, Enter to send, "Seen", a safe-handover tip, and new messages appearing without reloading | CHT-03 to CHT-11 *new* |
+| Chat | One email when a new message arrives, until you read it | CHT-08 *new* |
+| Messages | A **Messages** link with an unread count in the menu, and an inbox with search and an **All / Unread** switch | CHT-12, NAV-05 *new* |
+| Safety | Messaging pauses when the other member is suspended; administrators can read a chat but not send or mark it read | CHT-13 to CHT-15, MOD-26 *new* |
+
+### How to re-test this update
+
+Use two browsers (or a normal and a private window): one for **Adopter 1**, one for **Rescuer 1**. Work through these in order.
+
+1. **Update and start.** Stop the app, run `git pull origin main`, then `dotnet test` (must end with `Failed: 0`) and, if Node.js is installed, `node tests/js/address-cascade.test.js` and `node tests/js/chat.test.js` (each must end with `all passed`). Start the app; the database is updated on start.
+2. **Open a chat** (CHT-01, CHT-02). Adopter 1 applies for a pet of Rescuer 1, and Rescuer 1 approves. Check the approval email's link, **Open chat** in **My applications** and on the owner's **Applications** page. An adoption approved before this update also has a chat.
+3. **Talk** (CHT-03 to CHT-07). Use the quick replies, Enter and Shift+Enter, a message with markup and links, and watch the other browser: the message appears within about 5 seconds, the **Messages** badge counts it, and the sender sees **Seen** once it is opened.
+4. **Email** (CHT-08). Without Gmail set up, the email appears in the terminal as an `===== EMAIL NOT SENT =====` block titled "New message about [pet]".
+5. **Photos** (CHT-09, CHT-10). Send a photo with the preview, try `fake.jpg`, and check the photo's address cannot be opened by anyone else.
+6. **Limits** (CHT-11). Send messages quickly until "You're sending messages too quickly" appears.
+7. **Inbox** (CHT-12, NAV-05). Open **Messages**: try search and **All / Unread**.
+8. **Safety** (CHT-13 to CHT-15, MOD-26). Suspend Rescuer 1 and look at the chat as Adopter 1; then, as Admin, open the chat from **Listings > Inspect**.
+
+**Expected after updating, not bugs:**
+- **Older adoptions** get a chat with only the welcome message; nothing was said in it before.
+- **Every 5 seconds** the chat page checks for new messages, and only while the tab is visible.
+
+### Previous update (profiles, cat profiles, addresses and emails)
+
+| Area | What testers see | Checks |
+|---|---|---|
 | Registration | A required **I agree to the Terms of Service and Privacy Policy** box, with links to both pages; a **Terms** link in the footer | REG-13, REG-14 *new* |
 | Navigation | Your first name at the top right, instead of your email, opens your public profile. Only your own profile has **Edit profile** and **Account and verification** | NAV-01 to NAV-04 *new* |
 | Profiles | **Edit profile**: photo, bio, address (region to barangay, street, postal code), contact number, service area (rescuers and shelters) and social links. The public page shows only the city and province | PRF-01 to PRF-14 *new* |
@@ -26,41 +54,7 @@ Already set up? [Get updates](#5-get-updates), then follow [How to re-test this 
 | Emails | The rescuer gets an email for each new application; the adopter gets one when approved, and a polite one when rejected or when the pet goes to someone else | EML-01 to EML-06 *new* |
 | Moderation | Admins tick the photos to delete | MOD-13 *changed* |
 
-### How to re-test this update
-
-Work through these in order; each step names the checks to tick in Part 2. Use the accounts from [Before you start](#before-you-start).
-
-1. **Update and start.** Stop the app, run `git pull origin main`, then `dotnet test` (must end with `Failed: 0`) and `node tests/js/address-cascade.test.js` (must end with `all passed`; skip it if Node.js is not installed). Start the app; the database is updated on start.
-2. **Registration** (REG-13, REG-14). Register a new account without ticking the terms box, then with it. Open the **Terms of Service** and **Privacy Policy** links.
-3. **Navigation** (NAV-01 to NAV-04). The top right shows your first name, not your email. Clicking it opens your public profile; only your own has **Edit profile** and **Account and verification**. **My profile** in the checks means **Account and verification**.
-4. **Profiles** (PRF-01 to PRF-14). On **Edit profile**:
-   - Add a photo, bio, service area and https:// links; try the refused links and photos.
-   - Choose a region, then province, city and barangay from the lists, and add a street, postal code and contact number. A mismatched place is refused.
-   - Open your public profile signed out: it shows only "City, Province", never the barangay, street, postal code, number or email. A suspended member's profile is "Page not found".
-5. **Listings** (PET-07, PET-08, PET-13 to PET-20). As **Rescuer 1**:
-   - Open **List a pet**: the location lists already hold your profile's region, province and city.
-   - Tick a few personality traits, fill in the health section (spayed/neutered, vaccinations, FIV/FeLV, medical notes) and tick **Also looking for a foster home**.
-   - On **Photos**, add photos, captions and a main photo; delete one.
-   - On the pet's page, check the photo carousel and captions, the personality badges and the health checklist. The status reads **Needs foster**.
-6. **Browse** (BRW-14, BRW-15, PET-20). Try the **Spayed or neutered** filter, the **Needs foster** status, and the location filter with your city's name.
-7. **Applications** (APP-04, APP-16 to APP-23). As **Adopter 1** with an empty profile address:
-   - Apply with the lists, and leave **Save this address to my profile** ticked. Your profile then shows the address.
-   - Change your profile address and start another application: the form shows the profile's address, and the box is unticked.
-   - Turn JavaScript off once to try the typed fallback (APP-18).
-8. **Emails** (EML-01 to EML-06). Without Gmail set up, each email appears in the terminal as an `===== EMAIL NOT SENT =====` block:
-   - The rescuer gets one per application.
-   - The approved adopter gets "…was approved".
-   - A rejected adopter gets "Update on your application…".
-   - Everyone else still pending when one is approved also gets that update, saying the pet went to another applicant.
-9. **Admin** (MOD-13). On **Listings > Inspect**, tick **Delete** under one photo; when the main photo goes, the next becomes main.
-
-**Expected after updating, not bugs:**
-- **Older listings** keep their typed location until edited; saving then asks for the region, province and city.
-- **Older applications** have no address, so the owner's page shows none for them.
-- **Older accounts** have no terms agreement recorded; only accounts registered from now on do.
-- **Approval email link** opens **My applications** for now; the post-adoption chat comes in a later update.
-
-### Previous update (login and safeguards)
+### Earlier update (login and safeguards)
 
 | Area | What testers see | Checks |
 |---|---|---|
@@ -305,10 +299,11 @@ dotnet test
 
 The last line must say `Failed: 0`. The tests use their own in-memory databases; your accounts and uploads are not touched.
 
-If Node.js is installed, also check the address dropdown script; the last line must say `all passed`:
+If Node.js is installed, also check the address dropdown and chat scripts; each must end with `all passed`:
 
 ```text
 node tests/js/address-cascade.test.js
+node tests/js/chat.test.js
 ```
 
 ### Troubleshooting
@@ -668,7 +663,7 @@ Codes and these emails appear in the terminal unless Gmail is set up (Part 1, st
 - [ ] **EML-01** **Adopter 1** applies for a pet of **Rescuer 1**. *One email to Rescuer 1: "New adoption application for [pet]", with the listing number, the applicant's name, email, contact number, full address, living situation, other pets, reason and a link to review it.*
 - [ ] **EML-02** Apply with `<b>bold</b>` in the reason (Gmail set up). *The email shows the text `<b>bold</b>`; nothing is bold.*
 - [ ] **EML-03** **Rescuer 1** approves the application. *One email to Adopter 1: "Your application to adopt [pet] was approved", with next steps and a link. Other applicants get no approval email.*
-- [ ] **EML-04** The link in either email. *Opens the site at http://localhost:5172. The adopter's link opens My applications until post-adoption chat exists.*
+- [ ] **EML-04** The link in either email. *Opens the site at http://localhost:5172. The rescuer's link opens the applications; the adopter's link opens the adoption chat.*
 - [ ] **EML-05** **Rescuer 1** rejects an application. *One email to that adopter: "Update on your application for [pet]", saying the rescuer decided not to go ahead, thanking them, with a link to browse pets.*
 - [ ] **EML-06** Approve one of several pending applications. *Each other applicant gets "Update on your application for [pet]" saying the pet was adopted by another applicant.*
 
@@ -709,6 +704,7 @@ Use a new Available pet, with pending applications from Adopter 1 and Adopter 2.
 - [ ] **MOD-23** Reinstate Adopter 2 and refresh the owner's page. *The Approve button is back.*
 - [ ] **MOD-24** Suspend Adopter 2 and reject the application. *Rejected; the pet stays Pending because of Adopter 1.*
 - [ ] **MOD-25** Reinstate Adopter 2, who applies again. Suspend Adopter 2, then approve **Adopter 1**. *Adopter 1 is approved, Adopter 2 is rejected automatically, and the pet is Adopted. Reinstate Adopter 2.*
+- [ ] **MOD-26** **Listings > Inspect** an adopted pet and choose **View the adoption chat (read-only)**. *The chat opens with "Read-only administrator view" and no message box. The other members' unread counts do not change.*
 
 #### Audit log
 
@@ -769,6 +765,27 @@ Use **Rescuer 1** unless a check says otherwise. Click your first name at the to
 - [ ] **NAV-02** Click the first name. *Your public profile opens, with **Edit profile** and **Account and verification** buttons. There is no separate "View profile" link anywhere in the menu, on My profile or on Edit profile.*
 - [ ] **NAV-03** Open another member's public profile. *No **Edit profile** or **Account and verification** buttons.*
 - [ ] **NAV-04** Sign in as **Admin**. *The top right shows the admin's first name as plain text; administrators have no public profile.*
+- [ ] **NAV-05** As a member with an adoption chat, look at the menu. *A **Messages** link, with a red count when messages are unread. Administrators have no Messages link.*
+
+### 10. Post-adoption chat
+
+Use **Adopter 1** and **Rescuer 1** in two browsers, with a pet of Rescuer 1 that Adopter 1 applied for.
+
+- [ ] **CHT-01** Rescuer 1 approves the application. *Adopter 1's approval email says "Open the chat" and links to it. **Open chat** appears on the approved row in My applications and on the owner's Applications page. Both open the same chat.*
+- [ ] **CHT-02** Look at a pending, rejected or withdrawn application, then open the chat's address as **Adopter 2**. *No **Open chat** button; Adopter 2 gets "Page not found".*
+- [ ] **CHT-03** Open the chat. *A card at the top shows the pet's photo and name and the other member's name, which opens their profile. The welcome message and a **Safe handover** tip are shown. After closing the tip and reloading, it stays closed.*
+- [ ] **CHT-04** Click each of the three quick replies, then type in the box. *Each fills the box; the counter shows up to 1000 characters.*
+- [ ] **CHT-05** Press Enter, then type two lines with Shift+Enter and send. *Enter sends; Shift+Enter starts a new line, and the message keeps both lines.*
+- [ ] **CHT-06** Send `<b>bold</b> https://example.org and http://example.org`. *The text shows exactly as typed, nothing is bold, only the https:// address is a link, and it opens in a new tab.*
+- [ ] **CHT-07** Watch the other browser without reloading. *The message appears within about 5 seconds; the **Messages** count goes up and clears when the chat is opened. The sender then sees **Seen** under their last message.*
+- [ ] **CHT-08** Send two messages before the other member reads them, then read and send again. *One "New message about [pet]" email for the first two, without the message text; another after the read.*
+- [ ] **CHT-09** Choose a photo, check the preview, remove it, choose it again and send. Then try `fake.jpg` and `big6.jpg`. *The photo appears in the chat; the other two are refused with the usual photo messages.*
+- [ ] **CHT-10** Copy the address of a chat photo and open it signed out, then as **Adopter 2**. *Signed out: login page. Adopter 2: "Page not found".*
+- [ ] **CHT-11** Send more than 30 messages within a minute. *"You're sending messages too quickly. Wait a moment." Sending works again after a minute.*
+- [ ] **CHT-12** Open **Messages**. *Chats are listed newest first, with the pet's photo, the other member, the last message (or "Photo") and an unread count. **Unread** shows only chats with unread messages; search finds a chat by pet or member name.*
+- [ ] **CHT-13** As Admin, suspend Rescuer 1; Adopter 1 opens the chat. *"Messaging is paused because the other member's account is suspended." Earlier messages stay; there is no message box. Reinstate Rescuer 1: sending works again.*
+- [ ] **CHT-14** Turn off JavaScript and send a message. *The page reloads with the message.*
+- [ ] **CHT-15** After updating, open the chat of an adoption approved before this update. *It exists, with only the welcome message.*
 
 ### Reporting a problem
 

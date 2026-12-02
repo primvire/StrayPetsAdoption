@@ -140,6 +140,7 @@ public class AdopterApplicationService(
         .IncludingRemovedPets()
         .AsNoTracking()
         .Include(a => a.Pet!.Rescuer)
+        .Include(a => a.Conversation)
         .Where(a => a.AdopterId == adopterId)
         .OrderByDescending(a => a.CreatedAt)
         .ToListAsync();

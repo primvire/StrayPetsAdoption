@@ -245,6 +245,48 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.AdoptionConversation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdopterId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("AdoptionApplicationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("LastMessageAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("PetId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RescuerId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdoptionApplicationId")
+                        .IsUnique();
+
+                    b.HasIndex("PetId");
+
+                    b.HasIndex("AdopterId", "LastMessageAt");
+
+                    b.HasIndex("RescuerId", "LastMessageAt");
+
+                    b.ToTable("AdoptionConversations", (string)null);
+                });
+
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -393,6 +435,53 @@ namespace StrayPetsAdoption.Web.Data.Migrations
 
                             t.HasCheckConstraint("CK_AspNetUsers_ShelterVerificationStatus", "[ShelterVerificationStatus] IN (N'None', N'Pending', N'Approved', N'Rejected')");
                         });
+                });
+
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.ChatMessage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Body")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ClientMessageId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("ConversationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("SenderId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SenderId");
+
+                    b.HasIndex("ConversationId", "ClientMessageId")
+                        .IsUnique()
+                        .HasFilter("[ClientMessageId] IS NOT NULL");
+
+                    b.HasIndex("ConversationId", "Id");
+
+                    b.HasIndex("ConversationId", "IsRead");
+
+                    b.ToTable("ChatMessages", (string)null);
                 });
 
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.EmailVerificationCode", b =>
@@ -816,6 +905,41 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.Navigation("Pet");
                 });
 
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.AdoptionConversation", b =>
+                {
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", "Adopter")
+                        .WithMany()
+                        .HasForeignKey("AdopterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.AdoptionApplication", "Application")
+                        .WithOne("Conversation")
+                        .HasForeignKey("StrayPetsAdoption.Web.Models.Entities.AdoptionConversation", "AdoptionApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.Pet", "Pet")
+                        .WithMany()
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", "Rescuer")
+                        .WithMany()
+                        .HasForeignKey("RescuerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Adopter");
+
+                    b.Navigation("Application");
+
+                    b.Navigation("Pet");
+
+                    b.Navigation("Rescuer");
+                });
+
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", b =>
                 {
                     b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", null)
@@ -826,6 +950,20 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("ShelterReviewedByAdminId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.ChatMessage", b =>
+                {
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.AdoptionConversation", null)
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("SenderId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
@@ -890,6 +1028,16 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.AdoptionApplication", b =>
+                {
+                    b.Navigation("Conversation");
+                });
+
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.AdoptionConversation", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", b =>

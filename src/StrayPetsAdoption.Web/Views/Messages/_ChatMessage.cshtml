@@ -1,0 +1,22 @@
+@using StrayPetsAdoption.Web.Services.Chat
+@model ChatMessageView
+@if (Model.IsSystem)
+{
+    <div class="text-center small text-muted my-2" data-message-id="@Model.Id">@ChatText.ToHtml(Model.Body)</div>
+}
+else
+{
+    <div class="d-flex mb-2 @(Model.Mine ? "justify-content-end" : "")" data-message-id="@Model.Id" data-mine="@(Model.Mine ? "true" : "false")">
+        <div class="p-2 rounded @(Model.Mine ? "bg-primary text-white" : "bg-white border")" style="max-width: 75%">
+            @if (Model.ImageUrl is not null)
+            {
+                <a href="@Model.ImageUrl" target="_blank" rel="noopener"><img src="@Model.ImageUrl" alt="Photo in chat" class="img-fluid rounded mb-1" style="max-height: 240px" loading="lazy" /></a>
+            }
+            @if (Model.Body is not null)
+            {
+                <div class="chat-text">@ChatText.ToHtml(Model.Body)</div>
+            }
+            <div class="small opacity-75 text-end">@Model.SentAt.LocalDateTime.ToString("MMM d, h:mm tt")</div>
+        </div>
+    </div>
+}

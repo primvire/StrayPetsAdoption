@@ -19,6 +19,7 @@
             }
         </li>
         <li class="nav-item"><partial name="_VerifiedBadge" model="@(User.FindFirst(AppClaimTypes.VerifiedBadge)?.Value ?? string.Empty)" /></li>
+        <li class="nav-item">@await Component.InvokeAsync("MessagesLink")</li>
         <li class="nav-item">
             <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
                 <button type="submit" class="nav-link btn btn-link text-dark">Log out</button>

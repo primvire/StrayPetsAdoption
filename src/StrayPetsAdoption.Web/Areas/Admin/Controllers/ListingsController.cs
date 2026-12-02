@@ -1,12 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
 using StrayPetsAdoption.Web.Areas.Admin.ViewModels;
 using StrayPetsAdoption.Web.Models.Entities;
+using StrayPetsAdoption.Web.Services.Chat;
 using StrayPetsAdoption.Web.Services.Moderation;
 
 namespace StrayPetsAdoption.Web.Areas.Admin.Controllers;
 
 /// <summary>FR-ADM-02: listing moderation.</summary>
-public class ListingsController(IListingModerationService listings, IModerationHistory history) : AdminController
+public class ListingsController(IListingModerationService listings, IModerationHistory history, IChatService chat) : AdminController
 {
     private const string ReasonRequired = "Enter a reason of up to 500 characters.";
 
@@ -60,6 +61,7 @@ public class ListingsController(IListingModerationService listings, IModerationH
     {
         model.Pet = pet;
         model.History = await history.ForPetAsync(pet.Id);
+        model.ConversationId = await chat.FindConversationIdForPetAsync(pet.Id);
         return View(nameof(Edit), model);
     }
 }
