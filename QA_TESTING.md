@@ -228,6 +228,16 @@ dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
 
 Your secrets, accounts and uploads are kept.
 
+### 6. Run the automated tests (optional)
+
+Windows and Mac, from the cloned folder:
+
+```text
+dotnet test
+```
+
+The last line must say `Failed: 0`. The tests use their own in-memory databases; your accounts and uploads are not touched.
+
 ### Troubleshooting
 
 | Problem | Fix |
@@ -242,6 +252,8 @@ Your secrets, accounts and uploads are kept.
 | LocalDB does not start on a newer SSD | See Microsoft's [disk sector size fix](https://learn.microsoft.com/troubleshoot/sql/database-engine/database-file-operations/troubleshoot-os-4kb-disk-sector-size) |
 | `Keyword not supported: 'host'` | Your saved connection string is for PostgreSQL. On Windows with LocalDB, run `dotnet user-secrets remove "ConnectionStrings:DefaultConnection" --project src/StrayPetsAdoption.Web`; otherwise set it again as in step 3 |
 | Port 5172 is in use | Stop the other copy of the app |
+| "Too many attempts" | Wait a minute. Each login, code and password reset form accepts 20 submissions a minute from one computer |
+| "This listing changed after you opened it" | Someone, or an application, changed the listing after you opened the form. Check the values shown and save again |
 | No code received | Wait a minute, then resend. If Gmail is set up, check your inbox and spam folder, then the terminal for an error; otherwise check the terminal |
 | Codes are still printed after setting up Gmail | One of the three `Smtp` values is missing, `--Smtp:Host=` is in the command, or an older `Smtp:Host` secret is empty. Restart the app after every change |
 | `535`, "Username and Password not accepted" or "unexpectedly disconnected" in the terminal | Use an app password without spaces, not the normal password, and check the username. If the Google password changed, create a new app password |
@@ -609,6 +621,16 @@ There is no single log page. Each account and listing has its own **Moderation h
 - [ ] **PWD-10** Lock an account with 5 wrong passwords, then reset its password. *Login works immediately.*
 - [ ] **PWD-11** Resend cooldown, 5 wrong attempts, 10-minute expiry and 5 codes per hour. *Same limits as OTP-05 to OTP-09.*
 - [ ] **PWD-12** Request a reset for a suspended account. *Same message; no code is sent.*
+
+### 7. Error pages and safeguards
+
+- [ ] **SAF-01** Open `/no-such-page` and `/Pets/Details/999999`. *A "Page not found" page with a link home, not a technical error.*
+- [ ] **SAF-02** Signed in as **Adopter 1**, open `/Admin/Users`. *An access denied page.*
+- [ ] **SAF-03** On the login page, submit a wrong password 21 times within a minute. *From the 21st attempt: "Too many attempts". After a minute, logging in works again.*
+- [ ] **SAF-04** As **Rescuer 1**, open the same listing's **Edit** page in two tabs. Save a change in the first tab, then in the second. *Second tab: "This listing changed after you opened it, so your changes were not saved." The form shows the first tab's values.*
+- [ ] **SAF-05** While Adopter 1 applies to a pet, keep its **Edit** page open as the owner, then save. *The same message; the pet's status is unchanged.*
+- [ ] **SAF-06** Copy `pet.jpg` to `pet.gif` and use it as a listing photo. *Refused: "The photo must be a .jpg, .jpeg, .png or .webp file."*
+- [ ] **SAF-07** As Admin, remove a listing that **Adopter 1** has applied to. *The public gets "Page not found"; the owner still sees it in My pets; Adopter 1 still sees the application in My applications.*
 
 ### Reporting a problem
 

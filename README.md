@@ -73,6 +73,14 @@ You need the .NET 10 SDK and SQL Server: LocalDB or Express on Windows, or a Doc
 
 The [QA testing guide](QA_TESTING.md) has the exact commands for each step, troubleshooting and the test checklist.
 
+## Automated tests
+
+```text
+dotnet test
+```
+
+The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. It covers pet status changes, who may apply, optimistic concurrency, the removed-listing filter and password reset codes. Row locks are SQL Server only, so concurrent requests are not covered there.
+
 ## Security highlights
 
 - **Email and reset codes** are cryptographically random, stored as salted hashes, single use, limited to 5 attempts and valid for 10 minutes.
@@ -81,14 +89,17 @@ The [QA testing guide](QA_TESTING.md) has the exact commands for each step, trou
 - **Suspension takes effect immediately**, because every signed-in request checks the account again.
 - **Ownership checks** stop members from changing another member's listings or viewing the applications for them.
 - **Account privacy:** password reset and code requests respond the same way whether or not an account exists.
-- **Request protection:** antiforgery validation on form submissions, HttpOnly cookies, login lockout and open-redirect checks.
+- **Request protection:** antiforgery validation on every form submission, HttpOnly cookies, login lockout and open-redirect checks.
+- **Rate limiting:** login, email code and password reset forms accept 20 submissions a minute per address and form.
+- **Friendly error pages** for 400, 403, 404, 413, 429 and unexpected errors, without technical details.
 - **Database constraints** back up the rules in code, such as one approved application per pet.
 
 ## Architecture highlights
 
 - **Thin controllers** delegate to services behind interfaces, so email, photo storage and document storage can be replaced independently.
 - **Encapsulated domain model:** statuses change only through methods that enforce the valid transitions.
-- **Safe under concurrency:** changes to a pet and its applications run in a transaction that locks the pet's row, so simultaneous approvals or withdrawals cannot conflict.
+- **Safe under concurrency:** changes to a pet and its applications run in a transaction that locks the pet's row, so simultaneous approvals or withdrawals cannot conflict. A `rowversion` column also stops an edit form opened earlier from overwriting a newer change.
+- **Removed listings are filtered globally:** an EF Core query filter hides them from every query. Only administrators, and owners and adopters viewing their own records, opt out by name.
 - **One visibility rule** decides which listings the public can see, shared by browsing and applying.
 - **Automatic audit data:** an EF Core interceptor stamps creation and update times, and moderation actions are stored in a log.
 
