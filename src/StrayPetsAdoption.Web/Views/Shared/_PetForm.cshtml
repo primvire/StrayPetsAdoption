@@ -1,4 +1,5 @@
 @using StrayPetsAdoption.Web.Models.Enums
+@using StrayPetsAdoption.Web.ViewModels.Pets
 @model StrayPetsAdoption.Web.ViewModels.Pets.PetFormViewModel
 <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 <input type="hidden" asp-for="RowVersion" />
@@ -15,7 +16,7 @@
     </div>
     <div class="col-sm-6 mb-3">
         <label asp-for="Breed" class="form-label"></label>
-        <input asp-for="Breed" class="form-control" />
+        <input asp-for="Breed" class="form-control" placeholder="For example: Puspin (domestic shorthair)" />
         <span asp-validation-for="Breed" class="text-danger"></span>
     </div>
     <div class="col-sm-4 mb-3">
@@ -34,18 +35,84 @@
         <span asp-validation-for="Size" class="text-danger"></span>
     </div>
 </div>
+<fieldset class="mb-3">
+    <legend class="h6">Where the pet is</legend>
+    <div class="row">
+        <div class="col-sm-4 mb-2">
+            <label asp-for="Region" class="form-label"></label>
+            <input asp-for="Region" class="form-control" data-address-level="region" />
+            <span asp-validation-for="Region" class="text-danger"></span>
+        </div>
+        <div class="col-sm-4 mb-2">
+            <label asp-for="Province" class="form-label"></label>
+            <input asp-for="Province" class="form-control" data-address-level="province" />
+            <span asp-validation-for="Province" class="text-danger"></span>
+        </div>
+        <div class="col-sm-4 mb-2">
+            <label asp-for="CityOrMunicipality" class="form-label"></label>
+            <input asp-for="CityOrMunicipality" class="form-control" data-address-level="city" />
+            <span asp-validation-for="CityOrMunicipality" class="text-danger"></span>
+        </div>
+    </div>
+</fieldset>
 <div class="mb-3">
-    <label asp-for="HealthStatus" class="form-label"></label>
-    <input asp-for="HealthStatus" class="form-control" />
-    <span asp-validation-for="HealthStatus" class="text-danger"></span>
+    <label asp-for="Story" class="form-label"></label>
+    <textarea asp-for="Story" class="form-control" rows="5" placeholder="How you found them, how they are now and what kind of home suits them"></textarea>
+    <span asp-validation-for="Story" class="text-danger"></span>
 </div>
-<div class="mb-3">
-    <label asp-for="Description" class="form-label"></label>
-    <textarea asp-for="Description" class="form-control" rows="5"></textarea>
-    <span asp-validation-for="Description" class="text-danger"></span>
+
+<fieldset class="mb-3">
+    <legend class="h6">@Html.DisplayNameFor(m => m.Traits)</legend>
+    @foreach (var trait in PetDisplay.AllTraits)
+    {
+        <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" name="Traits" value="@trait" id="trait-@trait" checked="@Model.Traits.Contains(trait)" />
+            <label class="form-check-label" for="trait-@trait">@PetDisplay.Name(trait)</label>
+        </div>
+    }
+</fieldset>
+
+<div class="row">
+    <div class="col-sm-4 mb-3">
+        <label asp-for="GoodWithKids" class="form-label"></label>
+        <select asp-for="GoodWithKids" asp-items="Html.GetEnumSelectList<Compatibility>()" class="form-select"></select>
+    </div>
+    <div class="col-sm-4 mb-3">
+        <label asp-for="GoodWithCats" class="form-label"></label>
+        <select asp-for="GoodWithCats" asp-items="Html.GetEnumSelectList<Compatibility>()" class="form-select"></select>
+    </div>
+    <div class="col-sm-4 mb-3">
+        <label asp-for="GoodWithDogs" class="form-label"></label>
+        <select asp-for="GoodWithDogs" asp-items="Html.GetEnumSelectList<Compatibility>()" class="form-select"></select>
+    </div>
 </div>
-<div class="mb-3">
-    <label asp-for="Location" class="form-label"></label>
-    <input asp-for="Location" class="form-control" />
-    <span asp-validation-for="Location" class="text-danger"></span>
-</div>
+
+<fieldset class="mb-3">
+    <legend class="h6">Health</legend>
+    <div class="mb-3">
+        <label asp-for="HealthStatus" class="form-label"></label>
+        <input asp-for="HealthStatus" class="form-control" placeholder="For example: Healthy, dewormed" />
+        <span asp-validation-for="HealthStatus" class="text-danger"></span>
+    </div>
+    <div class="row">
+        <div class="col-sm-4 mb-3 d-flex align-items-end">
+            <div class="form-check">
+                <input asp-for="IsSpayedNeutered" class="form-check-input" />
+                <label asp-for="IsSpayedNeutered" class="form-check-label"></label>
+            </div>
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label asp-for="VaccinationStatus" class="form-label"></label>
+            <select asp-for="VaccinationStatus" asp-items="Html.GetEnumSelectList<VaccinationStatus>()" class="form-select"></select>
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label asp-for="FivFelvStatus" class="form-label"></label>
+            <select asp-for="FivFelvStatus" asp-items="Html.GetEnumSelectList<FivFelvStatus>()" class="form-select"></select>
+        </div>
+    </div>
+    <div class="mb-3">
+        <label asp-for="MedicalNotes" class="form-label"></label>
+        <textarea asp-for="MedicalNotes" class="form-control" rows="3" placeholder="Treatments, conditions or care the adopter should know about"></textarea>
+        <span asp-validation-for="MedicalNotes" class="text-danger"></span>
+    </div>
+</fieldset>

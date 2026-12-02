@@ -31,11 +31,43 @@
         <textarea asp-for="Bio" class="form-control" rows="5"></textarea>
         <span asp-validation-for="Bio" class="text-danger"></span>
     </div>
-    <div class="mb-3">
-        <label asp-for="City" class="form-label"></label>
-        <input asp-for="City" class="form-control" autocomplete="address-level2" />
-        <span asp-validation-for="City" class="text-danger"></span>
-    </div>
+    <fieldset class="mb-3">
+        <legend class="h6">Address and contact number</legend>
+        <p class="form-text">Only your city or municipality and province appear on your public profile. The rest is private: it fills in your adoption applications and the location of new listings. You may stop at any level.</p>
+        <div class="row">
+            <div class="col-sm-6 mb-2">
+                <label asp-for="Region" class="form-label"></label>
+                <input asp-for="Region" class="form-control" data-address-level="region" data-address-optional="true" />
+            </div>
+            <div class="col-sm-6 mb-2">
+                <label asp-for="Province" class="form-label"></label>
+                <input asp-for="Province" class="form-control" data-address-level="province" data-address-optional="true" />
+            </div>
+            <div class="col-sm-6 mb-2">
+                <label asp-for="CityOrMunicipality" class="form-label"></label>
+                <input asp-for="CityOrMunicipality" class="form-control" data-address-level="city" data-address-optional="true" autocomplete="address-level2" />
+            </div>
+            <div class="col-sm-6 mb-2">
+                <label asp-for="Barangay" class="form-label"></label>
+                <input asp-for="Barangay" class="form-control" data-address-level="barangay" data-address-optional="true" />
+            </div>
+            <div class="col-sm-8 mb-2">
+                <label asp-for="StreetAddress" class="form-label"></label>
+                <input asp-for="StreetAddress" class="form-control" autocomplete="address-line1" />
+                <span asp-validation-for="StreetAddress" class="text-danger"></span>
+            </div>
+            <div class="col-sm-4 mb-2">
+                <label asp-for="PostalCode" class="form-label"></label>
+                <input asp-for="PostalCode" class="form-control" inputmode="numeric" maxlength="4" autocomplete="postal-code" />
+                <span asp-validation-for="PostalCode" class="text-danger"></span>
+            </div>
+            <div class="col-sm-6 mb-2">
+                <label asp-for="ContactNumber" class="form-label"></label>
+                <input asp-for="ContactNumber" type="tel" class="form-control" autocomplete="tel" />
+                <span asp-validation-for="ContactNumber" class="text-danger"></span>
+            </div>
+        </div>
+    </fieldset>
     @if (Model.ManagesPets)
     {
         <div class="mb-3">
@@ -78,4 +110,5 @@
 </form>
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/address-cascade.js" asp-append-version="true"></script>
 }

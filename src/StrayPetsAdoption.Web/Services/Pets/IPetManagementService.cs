@@ -7,19 +7,30 @@ public interface IPetManagementService
 {
     Task<IReadOnlyList<Pet>> ListAsync(string rescuerId);
 
-    /// <summary>Returns null when the pet does not exist, is archived or belongs to someone else.</summary>
+    /// <summary>The pet with its photos; null when it does not exist, is archived or belongs to someone else.</summary>
     Task<Pet?> FindEditableAsync(int petId, string rescuerId);
+
+    /// <summary>The location from the rescuer's profile, to start a new listing with; any part may be null.</summary>
+    Task<(string? Region, string? Province, string? CityOrMunicipality)> GetDefaultLocationAsync(string rescuerId);
 
     /// <summary>Only verified accounts may create or edit listings.</summary>
     Task<bool> CanPublishAsync(string rescuerId);
 
-    Task<PetSaveResult> CreateAsync(string rescuerId, PetDetails details, IFormFile photo);
+    /// <summary>The photo becomes the listing's primary photo. The location must come from the PSGC lists.</summary>
+    Task<PetSaveResult> CreateAsync(string rescuerId, PetDetails details, IFormFile photo, bool fosterNeeded = false);
 
-    /// <summary>
-    /// Keeps the current photo when <paramref name="photo"/> is null. Fails with a conflict when the listing changed
-    /// after <paramref name="rowVersion"/> was read.
-    /// </summary>
-    Task<PetSaveResult> UpdateAsync(int petId, string rescuerId, PetDetails details, IFormFile? photo, byte[] rowVersion);
+    /// <summary>Fails with a conflict when the listing changed after <paramref name="rowVersion"/> was read.</summary>
+    Task<PetSaveResult> UpdateAsync(int petId, string rescuerId, PetDetails details, byte[] rowVersion, bool fosterNeeded = false);
+
+    /// <summary>Adds a photo at the end of the gallery, up to <see cref="Pet.MaxPhotos"/>.</summary>
+    Task<PhotoChangeResult> AddPhotoAsync(int petId, string rescuerId, IFormFile file, string? caption);
+
+    /// <summary>The last photo cannot be removed; a removed primary photo is replaced by the next one.</summary>
+    Task<PhotoChangeResult> RemovePhotoAsync(int petId, string rescuerId, int photoId);
+
+    Task<PhotoChangeResult> SetPrimaryPhotoAsync(int petId, string rescuerId, int photoId);
+
+    Task<PhotoChangeResult> SetPhotoCaptionAsync(int petId, string rescuerId, int photoId, string? caption);
 
     Task<PetDeleteResult> DeleteAsync(int petId, string rescuerId);
 }

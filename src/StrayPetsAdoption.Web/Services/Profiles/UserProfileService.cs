@@ -2,11 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Photos;
 
 namespace StrayPetsAdoption.Web.Services.Profiles;
 
-public class UserProfileService(ApplicationDbContext db, IPhotoStorage photos) : IUserProfileService
+public class UserProfileService(ApplicationDbContext db, IPhotoStorage photos, IPhilippineAddressDirectory addresses)
+    : IUserProfileService
 {
     public async Task<(ApplicationUser User, UserProfile? Profile)?> FindForEditAsync(string userId)
     {
@@ -27,6 +29,25 @@ public class UserProfileService(ApplicationDbContext db, IPhotoStorage photos) :
             return new ProfileSaveResult(linkError);
         }
 
+        var address = details.Address;
+        var place = addresses.ResolvePlace(address.Region, address.Province, address.CityOrMunicipality, address.Barangay);
+        if (place is null)
+        {
+            return new ProfileSaveResult(AddressMessages.Mismatch);
+        }
+
+        var street = Clean(address.StreetAddress, 200);
+        var postalCode = Clean(address.PostalCode, 4);
+        if (postalCode is not null && !AddressMessages.IsPostalCode(postalCode))
+        {
+            return new ProfileSaveResult(AddressMessages.PostalCode);
+        }
+
+        if (place.Barangay is null && (street is not null || postalCode is not null))
+        {
+            return new ProfileSaveResult("Choose your barangay before adding a street address or postal code.");
+        }
+
         string? newAvatar = null;
         if (avatar is not null)
         {
@@ -43,7 +64,13 @@ public class UserProfileService(ApplicationDbContext db, IPhotoStorage photos) :
         var oldAvatar = profile.AvatarUrl;
 
         profile.Bio = Clean(details.Bio, ProfileLimits.Bio);
-        profile.City = Clean(details.City, ProfileLimits.City);
+        profile.Region = place.Region;
+        profile.Province = place.Province;
+        profile.CityOrMunicipality = place.CityOrMunicipality;
+        profile.Barangay = place.Barangay;
+        profile.StreetAddress = street;
+        profile.PostalCode = postalCode;
+        profile.ContactNumber = Clean(details.ContactNumber, 30);
         profile.ServiceArea = user.Role is UserRole.Rescuer or UserRole.Shelter
             ? Clean(details.ServiceArea, ProfileLimits.ServiceArea)
             : null;
@@ -92,7 +119,7 @@ public class UserProfileService(ApplicationDbContext db, IPhotoStorage photos) :
             user.CreatedAt,
             profile?.Bio,
             profile?.AvatarUrl,
-            profile?.City,
+            profile?.CityOrMunicipality is null ? null : $"{profile.CityOrMunicipality}, {profile.Province}",
             profile?.ServiceArea,
             profile?.FacebookUrl,
             profile?.InstagramUrl,

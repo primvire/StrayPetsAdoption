@@ -10,9 +10,11 @@ using StrayPetsAdoption.Web.Hosting;
 using StrayPetsAdoption.Web.Identity;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Services.Accounts;
+using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Applications;
 using StrayPetsAdoption.Web.Services.Email;
 using StrayPetsAdoption.Web.Services.Moderation;
+using StrayPetsAdoption.Web.Services.Notifications;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.Services.Photos;
 using StrayPetsAdoption.Web.Services.Profiles;
@@ -89,6 +91,12 @@ builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 builder.Services.AddScoped<IPetCatalogService, PetCatalogService>();
 builder.Services.AddScoped<IPetManagementService, PetManagementService>();
 builder.Services.AddScoped<IAdopterApplicationService, AdopterApplicationService>();
+builder.Services.Configure<SiteOptions>(builder.Configuration.GetSection(SiteOptions.SectionName));
+builder.Services.AddScoped<IAdoptionNotifier, AdoptionNotifier>();
+
+// About 600 KB of PSGC data, read once and shared.
+builder.Services.AddSingleton<IPhilippineAddressDirectory>(PhilippineAddressDirectory.Load(
+    Path.Combine(AppContext.BaseDirectory, "Data", "Psgc", "psgc.json")));
 builder.Services.AddScoped<IApplicationReviewService, ApplicationReviewService>();
 
 builder.Services.AddScoped<IVerificationSubmissionService, VerificationSubmissionService>();

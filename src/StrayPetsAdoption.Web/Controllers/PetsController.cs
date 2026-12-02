@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Entities;
-using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.ViewModels.Pets;
 
@@ -30,7 +29,7 @@ public class PetsController(IPetCatalogService catalog) : Controller
         // Anonymous visitors see the action too; it sends them to log in first.
         var isOwner = userId is not null && pet.RescuerId == userId;
         var canApply = !isOwner
-            && pet.Status != PetStatus.Adopted
+            && !pet.IsClosed
             && (userId is null || User.IsInRole(AppRoles.Adopter));
 
         return View(new PetDetailsViewModel(pet, isOwner, canApply));

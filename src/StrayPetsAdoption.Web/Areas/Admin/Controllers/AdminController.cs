@@ -26,6 +26,7 @@ public abstract class AdminController : Controller
             {
                 ModerationResult.Success => successMessage,
                 ModerationResult.Conflict => "This item changed since you opened it. Review it again.",
+                ModerationResult.InvalidLocation => Services.Pets.PetLocation.Required,
                 _ => "This action is not allowed for the item's current state.",
             },
             action,

@@ -14,7 +14,13 @@ public class UserProfileConfiguration : IEntityTypeConfiguration<UserProfile>
 
         builder.Property(p => p.Bio).HasMaxLength(ProfileLimits.Bio);
         builder.Property(p => p.AvatarUrl).HasMaxLength(500);
-        builder.Property(p => p.City).HasMaxLength(ProfileLimits.City);
+        builder.Property(p => p.Region).HasMaxLength(100);
+        builder.Property(p => p.Province).HasMaxLength(100);
+        builder.Property(p => p.CityOrMunicipality).HasMaxLength(ProfileLimits.City);
+        builder.Property(p => p.Barangay).HasMaxLength(150);
+        builder.Property(p => p.StreetAddress).HasMaxLength(200);
+        builder.Property(p => p.PostalCode).HasMaxLength(4).IsFixedLength();
+        builder.Property(p => p.ContactNumber).HasMaxLength(30);
         builder.Property(p => p.ServiceArea).HasMaxLength(ProfileLimits.ServiceArea);
         builder.Property(p => p.FacebookUrl).HasMaxLength(ProfileLimits.Url);
         builder.Property(p => p.InstagramUrl).HasMaxLength(ProfileLimits.Url);

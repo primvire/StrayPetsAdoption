@@ -167,6 +167,14 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<string>("Barangay")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("CityOrMunicipality")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("ContactNumber")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -187,15 +195,32 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.Property<int>("PetId")
                         .HasColumnType("int");
 
+                    b.Property<string>("PostalCode")
+                        .HasMaxLength(4)
+                        .HasColumnType("nchar(4)")
+                        .IsFixedLength();
+
+                    b.Property<string>("Province")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Reason")
                         .IsRequired()
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<string>("Region")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("StreetAddress")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("datetimeoffset");
@@ -478,13 +503,40 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("CityOrMunicipality")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<string>("Description")
+                    b.Property<string>("FivFelvStatus")
                         .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)");
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasDefaultValue("NotTested");
+
+                    b.Property<string>("GoodWithCats")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasDefaultValue("Unknown");
+
+                    b.Property<string>("GoodWithDogs")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasDefaultValue("Unknown");
+
+                    b.Property<string>("GoodWithKids")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasDefaultValue("Unknown");
 
                     b.Property<string>("HealthStatus")
                         .IsRequired()
@@ -494,13 +546,23 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.Property<bool>("IsArchived")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsFosterNeeded")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsRemovedByAdmin")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsSpayedNeutered")
                         .HasColumnType("bit");
 
                     b.Property<string>("Location")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("MedicalNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("ModerationNote")
                         .HasMaxLength(1000)
@@ -511,9 +573,20 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int>("PersonalityTraits")
+                        .HasColumnType("int");
+
                     b.Property<string>("PhotoUrl")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Province")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Region")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("RescuerId")
                         .IsRequired()
@@ -545,8 +618,20 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
+                    b.Property<string>("Story")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("VaccinationStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasDefaultValue("Unknown");
 
                     b.HasKey("Id");
 
@@ -562,14 +647,60 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_Pets_AgeMonths", "[AgeMonths] >= 0");
 
+                            t.HasCheckConstraint("CK_Pets_FivFelvStatus", "[FivFelvStatus] IN (N'NotTested', N'Negative', N'Positive')");
+
+                            t.HasCheckConstraint("CK_Pets_GoodWithCats", "[GoodWithCats] IN (N'Unknown', N'Yes', N'No')");
+
+                            t.HasCheckConstraint("CK_Pets_GoodWithDogs", "[GoodWithDogs] IN (N'Unknown', N'Yes', N'No')");
+
+                            t.HasCheckConstraint("CK_Pets_GoodWithKids", "[GoodWithKids] IN (N'Unknown', N'Yes', N'No')");
+
                             t.HasCheckConstraint("CK_Pets_Sex", "[Sex] IN (N'Male', N'Female', N'Unknown')");
 
                             t.HasCheckConstraint("CK_Pets_Size", "[Size] IN (N'Small', N'Medium', N'Large')");
 
                             t.HasCheckConstraint("CK_Pets_Species", "[Species] IN (N'Dog', N'Cat', N'Other')");
 
-                            t.HasCheckConstraint("CK_Pets_Status", "[Status] IN (N'Available', N'Pending', N'Adopted')");
+                            t.HasCheckConstraint("CK_Pets_Status", "[Status] IN (N'Available', N'Pending', N'Adopted', N'NeedsFoster', N'Reunited')");
+
+                            t.HasCheckConstraint("CK_Pets_VaccinationStatus", "[VaccinationStatus] IN (N'Unknown', N'NotVaccinated', N'Partial', N'UpToDate')");
                         });
+                });
+
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.PetPhoto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Caption")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("PetId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PhotoUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PetId", "DisplayOrder");
+
+                    b.ToTable("PetPhotos", (string)null);
                 });
 
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.UserProfile", b =>
@@ -581,13 +712,21 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("Barangay")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
                     b.Property<string>("Bio")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
-                    b.Property<string>("City")
+                    b.Property<string>("CityOrMunicipality")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ContactNumber")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("FacebookUrl")
                         .HasMaxLength(300)
@@ -597,7 +736,24 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<string>("PostalCode")
+                        .HasMaxLength(4)
+                        .HasColumnType("nchar(4)")
+                        .IsFixedLength();
+
+                    b.Property<string>("Province")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Region")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("ServiceArea")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("StreetAddress")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
@@ -743,6 +899,15 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.Navigation("Rescuer");
                 });
 
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.PetPhoto", b =>
+                {
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.Pet", null)
+                        .WithMany("Photos")
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.UserProfile", b =>
                 {
                     b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", "User")
@@ -768,6 +933,8 @@ namespace StrayPetsAdoption.Web.Data.Migrations
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.Pet", b =>
                 {
                     b.Navigation("Applications");
+
+                    b.Navigation("Photos");
                 });
 #pragma warning restore 612, 618
         }

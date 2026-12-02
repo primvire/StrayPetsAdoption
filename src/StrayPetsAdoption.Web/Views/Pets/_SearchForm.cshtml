@@ -2,7 +2,7 @@
 @model StrayPetsAdoption.Web.Services.Pets.PetSearchCriteria
 <form asp-action="Index" method="get" class="row g-2 mb-3">
     <div asp-validation-summary="All" class="text-danger" role="alert"></div>
-    <div class="col-md-4"><label asp-for="Search" class="form-label"></label><input asp-for="Search" class="form-control" placeholder="Name, breed or description" /></div>
+    <div class="col-md-4"><label asp-for="Search" class="form-label"></label><input asp-for="Search" class="form-control" placeholder="Name, breed or story" /></div>
     <div class="col-md-4"><label asp-for="Location" class="form-label"></label><input asp-for="Location" class="form-control" /></div>
     <div class="col-6 col-md-2"><label asp-for="MinAgeMonths" class="form-label"></label><input asp-for="MinAgeMonths" class="form-control" /></div>
     <div class="col-6 col-md-2"><label asp-for="MaxAgeMonths" class="form-label"></label><input asp-for="MaxAgeMonths" class="form-control" /></div>
@@ -10,5 +10,11 @@
     <div class="col-6 col-md-2"><label asp-for="Size" class="form-label"></label><select asp-for="Size" asp-items="Html.GetEnumSelectList<PetSize>()" class="form-select"><option value="">Any</option></select></div>
     <div class="col-6 col-md-2"><label asp-for="Sex" class="form-label"></label><select asp-for="Sex" asp-items="Html.GetEnumSelectList<PetSex>()" class="form-select"><option value="">Any</option></select></div>
     <div class="col-6 col-md-2"><label asp-for="Status" class="form-label"></label><select asp-for="Status" asp-items="Html.GetEnumSelectList<PetStatus>()" class="form-select"><option value="">Any</option></select></div>
+    <div class="col-12 d-flex flex-wrap gap-3">
+        <div class="form-check"><input asp-for="SpayedNeutered" class="form-check-input" /><label asp-for="SpayedNeutered" class="form-check-label"></label></div>
+        <div class="form-check"><input asp-for="GoodWithKids" class="form-check-input" /><label asp-for="GoodWithKids" class="form-check-label"></label></div>
+        <div class="form-check"><input asp-for="GoodWithCats" class="form-check-input" /><label asp-for="GoodWithCats" class="form-check-label"></label></div>
+        <div class="form-check"><input asp-for="GoodWithDogs" class="form-check-input" /><label asp-for="GoodWithDogs" class="form-check-label"></label></div>
+    </div>
     <div class="col-md-4 d-flex align-items-end gap-2"><button type="submit" class="btn btn-primary">Search</button><a href="@Url.Action("Index")" class="btn btn-link">Clear</a></div>
 </form>

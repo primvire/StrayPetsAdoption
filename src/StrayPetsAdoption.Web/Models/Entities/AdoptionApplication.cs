@@ -21,6 +21,19 @@ public class AdoptionApplication : AuditableEntity
 
     public required string ContactNumber { get; set; }
 
+    // The adopter's address. Null only on applications made before addresses were asked for.
+    public string? Region { get; set; }
+
+    public string? Province { get; set; }
+
+    public string? CityOrMunicipality { get; set; }
+
+    public string? Barangay { get; set; }
+
+    public string? StreetAddress { get; set; }
+
+    public string? PostalCode { get; set; }
+
     public ApplicationStatus Status { get; private set; } = ApplicationStatus.Pending;
 
     public bool TryApprove() => TryLeavePending(ApplicationStatus.Approved);

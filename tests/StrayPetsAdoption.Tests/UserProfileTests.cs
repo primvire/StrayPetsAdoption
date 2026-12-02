@@ -19,7 +19,12 @@ public class UserProfileTests : IDisposable
     private static ProfileDetails Details(
         string? bio = "Loves cats", string? city = "Dasmariñas", string? serviceArea = "Cavite",
         string? facebook = null, string? instagram = null, string? tiktok = null, string? website = null) =>
-        new(bio, city, serviceArea, facebook, instagram, tiktok, website);
+        new(bio, serviceArea, facebook, instagram, tiktok, website)
+        {
+            Address = string.IsNullOrWhiteSpace(city)
+                ? new(string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty)
+                : new("CALABARZON", "Cavite", city, string.Empty, string.Empty, string.Empty),
+        };
 
     [Fact]
     public async Task Member_saves_and_changes_their_own_profile()
@@ -32,7 +37,7 @@ public class UserProfileTests : IDisposable
         await using var db = _database.CreateContext();
         var profile = await db.UserProfiles.AsNoTracking().SingleAsync(p => p.UserId == rescuer.Id);
         Assert.Equal("Updated", profile.Bio);
-        Assert.Null(profile.City);
+        Assert.Null(profile.CityOrMunicipality);
         Assert.Equal("Cavite", profile.ServiceArea);
         Assert.Null(profile.FacebookUrl);
     }
@@ -116,7 +121,7 @@ public class UserProfileTests : IDisposable
         await UpdateAsync(rescuer.Id, Details(website: "https://example.org"));
 
         await using var db = _database.CreateContext();
-        var profile = await new UserProfileService(db, _photos).FindPublicAsync(rescuer.Id);
+        var profile = await new UserProfileService(db, _photos, TestDatabase.Addresses).FindPublicAsync(rescuer.Id);
 
         Assert.NotNull(profile);
         Assert.Equal(UserRole.Rescuer, profile.Role);
@@ -137,7 +142,7 @@ public class UserProfileTests : IDisposable
         }
 
         await using var context = _database.CreateContext();
-        var service = new UserProfileService(context, _photos);
+        var service = new UserProfileService(context, _photos, TestDatabase.Addresses);
         Assert.Null(await service.FindPublicAsync(suspended.Id));
         Assert.Null(await service.FindPublicAsync(unconfirmed.Id));
         Assert.Null(await service.FindPublicAsync(_database.Admin.Id));
@@ -153,7 +158,7 @@ public class UserProfileTests : IDisposable
     private async Task<ProfileSaveResult> UpdateAsync(string userId, ProfileDetails details, IFormFile? avatar = null, bool removeAvatar = false)
     {
         await using var db = _database.CreateContext();
-        return await new UserProfileService(db, _photos).UpdateAsync(userId, details, avatar, removeAvatar);
+        return await new UserProfileService(db, _photos, TestDatabase.Addresses).UpdateAsync(userId, details, avatar, removeAvatar);
     }
 
     private async Task<string?> AvatarOfAsync(string userId)

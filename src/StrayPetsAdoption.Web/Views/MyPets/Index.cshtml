@@ -21,7 +21,7 @@ else
                 <td>@pet.Species</td>
                 <td>@PetDisplay.Age(pet.AgeMonths)</td>
                 <td>
-                    <span class="badge @PetDisplay.BadgeClass(pet.Status)">@pet.Status</span>
+                    <span class="badge @PetDisplay.BadgeClass(pet.Status)">@PetDisplay.Name(pet.Status)</span>
                     @if (pet.IsArchived)
                     {
                         <span class="badge bg-dark">Archived</span>
@@ -37,6 +37,7 @@ else
                     @if (!pet.IsArchived)
                     {
                         <a asp-action="Edit" asp-route-id="@pet.Id" class="ms-2">Edit</a>
+                        <a asp-action="Photos" asp-route-id="@pet.Id" class="ms-2">Photos</a>
                         <a asp-action="Delete" asp-route-id="@pet.Id" class="ms-2">Delete</a>
                     }
                 </td>
