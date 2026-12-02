@@ -72,21 +72,6 @@
     }
 </fieldset>
 
-<div class="row">
-    <div class="col-sm-4 mb-3">
-        <label asp-for="GoodWithKids" class="form-label"></label>
-        <select asp-for="GoodWithKids" asp-items="Html.GetEnumSelectList<Compatibility>()" class="form-select"></select>
-    </div>
-    <div class="col-sm-4 mb-3">
-        <label asp-for="GoodWithCats" class="form-label"></label>
-        <select asp-for="GoodWithCats" asp-items="Html.GetEnumSelectList<Compatibility>()" class="form-select"></select>
-    </div>
-    <div class="col-sm-4 mb-3">
-        <label asp-for="GoodWithDogs" class="form-label"></label>
-        <select asp-for="GoodWithDogs" asp-items="Html.GetEnumSelectList<Compatibility>()" class="form-select"></select>
-    </div>
-</div>
-
 <fieldset class="mb-3">
     <legend class="h6">Health</legend>
     <div class="mb-3">

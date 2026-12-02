@@ -42,12 +42,4 @@ public static class PetDisplay
 
     public static IEnumerable<string> TraitNames(PersonalityTraits traits) =>
         AllTraits.Where(t => traits.HasFlag(t)).Select(t => Name(t));
-
-    /// <summary>Badge text for a compatibility value, or null when unknown.</summary>
-    public static string? Compatibility(Compatibility value, string with) => value switch
-    {
-        Models.Enums.Compatibility.Yes => $"Good with {with}",
-        Models.Enums.Compatibility.No => $"Not good with {with}",
-        _ => null,
-    };
 }

@@ -26,8 +26,6 @@ public class CatProfileTests : IDisposable
 
         var savedCat = await _database.GetPetAsync(cat.Id);
         Assert.Equal(PersonalityTraits.Playful | PersonalityTraits.LapCat, savedCat.PersonalityTraits);
-        Assert.Equal(Compatibility.Yes, savedCat.GoodWithKids);
-        Assert.Equal(Compatibility.No, savedCat.GoodWithDogs);
         Assert.True(savedCat.IsSpayedNeutered);
         Assert.Equal(VaccinationStatus.UpToDate, savedCat.VaccinationStatus);
         Assert.Equal(FivFelvStatus.Negative, savedCat.FivFelvStatus);
@@ -43,13 +41,13 @@ public class CatProfileTests : IDisposable
             Name = "Mingming", Species = PetSpecies.Cat, AgeMonths = 12, Sex = PetSex.Female, Size = PetSize.Small,
             HealthStatus = "Healthy", Story = "Story", Region = "CALABARZON", Province = "Cavite", CityOrMunicipality = "Imus",
             Traits = [PersonalityTraits.Shy, PersonalityTraits.Calm, (PersonalityTraits)4096],
-            GoodWithCats = (Compatibility)42,
+            VaccinationStatus = (VaccinationStatus)42,
         };
 
         var details = form.ToDetails();
 
         Assert.Equal(PersonalityTraits.Shy | PersonalityTraits.Calm, details.PersonalityTraits);
-        Assert.Equal(Compatibility.Unknown, details.GoodWithCats);
+        Assert.Equal(VaccinationStatus.Unknown, details.VaccinationStatus);
     }
 
     [Fact]
@@ -107,7 +105,7 @@ public class CatProfileTests : IDisposable
     }
 
     [Fact]
-    public async Task Browse_filters_by_spayed_neutered_and_compatibility()
+    public async Task Browse_filters_by_spayed_neutered()
     {
         var rescuer = await _database.AddUserAsync(UserRole.Rescuer);
         var friendly = await _database.AddPetAsync(rescuer, "Friendly");
@@ -121,9 +119,7 @@ public class CatProfileTests : IDisposable
 
         Assert.Equal(2, (await NamesAsync(new PetSearchCriteria())).Length);
         Assert.Equal(["Friendly"], await NamesAsync(new PetSearchCriteria { SpayedNeutered = true }));
-        Assert.Equal(["Friendly"], await NamesAsync(new PetSearchCriteria { GoodWithKids = true, GoodWithCats = true }));
-        Assert.Empty(await NamesAsync(new PetSearchCriteria { GoodWithDogs = true }));
-        Assert.Equal("true", new PetSearchCriteria { GoodWithKids = true }.ToRouteValues(2)["GoodWithKids"]);
+        Assert.Equal("true", new PetSearchCriteria { SpayedNeutered = true }.ToRouteValues(2)["SpayedNeutered"]);
     }
 
     [Fact]
@@ -151,9 +147,6 @@ public class CatProfileTests : IDisposable
     private static PetDetails Rich(PetDetails details) => details with
     {
         PersonalityTraits = PersonalityTraits.Playful | PersonalityTraits.LapCat,
-        GoodWithKids = Compatibility.Yes,
-        GoodWithCats = Compatibility.Yes,
-        GoodWithDogs = Compatibility.No,
         IsSpayedNeutered = true,
         VaccinationStatus = VaccinationStatus.UpToDate,
         FivFelvStatus = FivFelvStatus.Negative,

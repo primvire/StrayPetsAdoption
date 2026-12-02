@@ -40,12 +40,6 @@ public class Pet : AuditableEntity
 
     public PersonalityTraits PersonalityTraits { get; set; }
 
-    public Compatibility GoodWithKids { get; set; }
-
-    public Compatibility GoodWithCats { get; set; }
-
-    public Compatibility GoodWithDogs { get; set; }
-
     public bool IsSpayedNeutered { get; set; }
 
     public VaccinationStatus VaccinationStatus { get; set; }

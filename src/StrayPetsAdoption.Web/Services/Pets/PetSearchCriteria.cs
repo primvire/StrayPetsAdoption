@@ -30,15 +30,6 @@ public class PetSearchCriteria : IValidatableObject
     [Display(Name = "Spayed or neutered")]
     public bool SpayedNeutered { get; set; }
 
-    [Display(Name = "Good with kids")]
-    public bool GoodWithKids { get; set; }
-
-    [Display(Name = "Good with cats")]
-    public bool GoodWithCats { get; set; }
-
-    [Display(Name = "Good with dogs")]
-    public bool GoodWithDogs { get; set; }
-
     public int PageNumber { get; set; } = 1;
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
@@ -64,9 +55,6 @@ public class PetSearchCriteria : IValidatableObject
             [nameof(Location)] = Location,
             [nameof(Status)] = Status?.ToString(),
             [nameof(SpayedNeutered)] = SpayedNeutered ? "true" : null,
-            [nameof(GoodWithKids)] = GoodWithKids ? "true" : null,
-            [nameof(GoodWithCats)] = GoodWithCats ? "true" : null,
-            [nameof(GoodWithDogs)] = GoodWithDogs ? "true" : null,
             [nameof(PageNumber)] = pageNumber.ToString(),
         };
 

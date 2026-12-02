@@ -14,16 +14,17 @@ Already set up? [Get updates](#5-get-updates), then re-run the checks marked *ne
 
 | Area | What testers see | Checks |
 |---|---|---|
-| Listings | Personality, compatibility (kids, cats, dogs), spayed/neutered, vaccinations, FIV/FeLV and medical notes | PET-13, PET-14 *new* |
+| Listings | Personality, spayed/neutered, vaccinations, FIV/FeLV and medical notes | PET-13, PET-14 *new* |
 | Listings | Up to 8 photos per pet, with captions and a main photo, on a new **Photos** page; **Edit** no longer changes photos | PET-07, PET-08 *changed*, PET-15 to PET-17 *new* |
 | Listings | The pet's location is chosen from Region > Province > City/Municipality lists, starting with your profile's location | PET-19, PET-20 *new* |
 | Listings | **Also looking for a foster home** shows the pet as **Needs foster** | PET-18 *new* |
-| Browse | Filters for spayed/neutered and good with kids, cats or dogs; a **Needs foster** status | BRW-14, BRW-15 *new* |
+| Browse | A **Spayed or neutered** filter and a **Needs foster** status | BRW-14, BRW-15 *new* |
 | Applications | Home address with Region > Province > City/Municipality > Barangay lists, pre-filled from your profile or last application | APP-04 *changed*, APP-16 to APP-23 *new* |
 | Profiles | Your address and contact number on **Edit public profile**; only the city and province are public. **Save this address to my profile** on the application form | PRF-01 *changed*, PRF-11 to PRF-14 *new* |
 | Navigation | Your first name at the top right opens your public profile, with **Edit profile** and **Account and verification**; no other "View public profile" buttons | NAV-01 to NAV-04 *new* |
 | Emails | The rescuer gets an email for each new application; the adopter gets one when approved, and a polite one when rejected or when the pet goes to someone else | EML-01 to EML-06 *new* |
 | Moderation | Admins tick the photos to delete | MOD-13 *changed* |
+| Removed | The "Good with kids / cats / dogs" fields, browse filters and the "Gets along with" section on pet pages | PET-13, BRW-14 *changed* |
 
 ### How to re-test this update
 
@@ -34,10 +35,10 @@ Work through these in order; each step names the checks to tick in Part 2. Use t
 3. **Profile address** (PRF-01, PRF-11 to PRF-14). On **Edit profile**, choose a region, then province, city and barangay from the lists. Check that the lists fill one after another, that a mismatched place is refused, and that your public profile shows only "City, Province", never the barangay, street, postal code or number.
 4. **Listings** (PET-07, PET-08, PET-13 to PET-20). As **Rescuer 1**:
    - Open **List a pet**: the location lists already hold your profile's region, province and city.
-   - Fill in personality, compatibility and health, and tick **Also looking for a foster home**.
+   - Tick a few personality traits, fill in the health section (spayed/neutered, vaccinations, FIV/FeLV, medical notes) and tick **Also looking for a foster home**.
    - On **Photos**, add photos, captions and a main photo; delete one.
-   - On the pet's page, check the carousel, captions, badges and health checklist. The status reads **Needs foster**.
-5. **Browse** (BRW-14, BRW-15, PET-20). Try the spayed/neutered and good-with filters, the **Needs foster** status, and the location filter with your city's name.
+   - On the pet's page, check the photo carousel and captions, the personality badges and the health checklist. The status reads **Needs foster**.
+5. **Browse** (BRW-14, BRW-15, PET-20). Try the **Spayed or neutered** filter, the **Needs foster** status, and the location filter with your city's name.
 6. **Applications** (APP-04, APP-16 to APP-23). As **Adopter 1** with an empty profile address:
    - Apply with the lists, and leave **Save this address to my profile** ticked. Your profile then shows the address.
    - Change your profile address and start another application: the form shows the profile's address, and the box is unticked.
@@ -595,7 +596,7 @@ Check each place once the matching account is verified. Finish these after secti
 - [ ] **PET-10** Delete a pet that never had applications or moderation. *"Listing deleted." It disappears.*
 - [ ] **PET-11** Delete a pet with a pending application (during section 4). *Refused: "This pet has pending applications. Resolve them before deleting the listing."*
 - [ ] **PET-12** Delete a pet whose applications are all resolved. *"Listing archived to preserve its history." It is hidden from the public and marked Archived in My pets.*
-- [ ] **PET-13** List a cat with personality traits, Good with kids **Yes**, Good with dogs **No**, spayed/neutered, vaccinations **Up to date**, FIV/FeLV **Negative** and medical notes. *The pet page shows the traits, the three compatibility badges and a health checklist with each value.*
+- [ ] **PET-13** List a cat with personality traits, spayed/neutered, vaccinations **Up to date**, FIV/FeLV **Negative** and medical notes. *The pet page shows the traits and a health checklist with each value.*
 - [ ] **PET-14** List a dog with an FIV/FeLV value. *The dog's page has no FIV/FeLV line.*
 - [ ] **PET-15** On **Photos**, add photos until there are 8. *The add form is replaced by "This listing has the maximum of 8 photos."*
 - [ ] **PET-16** Add a caption to a photo, then delete the main photo. *The caption shows under the photo on the pet page. After deleting, the next photo becomes the main one.*
@@ -630,7 +631,7 @@ Create at least 13 pets with varied details.
 - [ ] **BRW-11** Open `/Pets?PageNumber=999`. *The last page opens without an error.*
 - [ ] **BRW-12** Search and filter by location in lowercase and uppercase. *The same pets both times.*
 - [ ] **BRW-13** Search for `%` and for `_`. *Only pets whose text contains that character.*
-- [ ] **BRW-14** Tick **Spayed or neutered**, then **Good with kids**, **Good with cats** and **Good with dogs** one at a time. *Only pets with that value set to Yes; pets marked Not known are left out.*
+- [ ] **BRW-14** Tick **Spayed or neutered**. *Only spayed or neutered pets are listed, and their cards show a "Spayed/neutered" badge.*
 - [ ] **BRW-15** Filter by status **Needs foster**. *Only pets looking for a foster home.*
 
 ### 4. Adoption applications and pet status

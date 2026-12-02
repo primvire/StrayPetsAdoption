@@ -27,10 +27,6 @@
                         {
                             <span class="badge text-bg-light border">Spayed/neutered</span>
                         }
-                        @foreach (var badge in new[] { PetDisplay.Compatibility(pet.GoodWithKids, "kids"), PetDisplay.Compatibility(pet.GoodWithCats, "cats"), PetDisplay.Compatibility(pet.GoodWithDogs, "dogs") }.Where(b => b is not null && b.StartsWith("Good")))
-                        {
-                            <span class="badge text-bg-light border">@badge</span>
-                        }
                     </div>
                     <partial name="_VerifiedBadge" model="@(pet.Rescuer?.VerifiedBadge ?? string.Empty)" />
                 </div>

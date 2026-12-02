@@ -15,9 +15,6 @@ public class PetConfiguration : IEntityTypeConfiguration<Pet>
             table.HasEnumCheck<PetSex>("Pets", nameof(Pet.Sex));
             table.HasEnumCheck<PetSize>("Pets", nameof(Pet.Size));
             table.HasEnumCheck<PetStatus>("Pets", nameof(Pet.Status));
-            table.HasEnumCheck<Compatibility>("Pets", nameof(Pet.GoodWithKids));
-            table.HasEnumCheck<Compatibility>("Pets", nameof(Pet.GoodWithCats));
-            table.HasEnumCheck<Compatibility>("Pets", nameof(Pet.GoodWithDogs));
             table.HasEnumCheck<VaccinationStatus>("Pets", nameof(Pet.VaccinationStatus));
             table.HasEnumCheck<FivFelvStatus>("Pets", nameof(Pet.FivFelvStatus));
             table.HasCheckConstraint("CK_Pets_AgeMonths", "[AgeMonths] >= 0");
@@ -41,9 +38,6 @@ public class PetConfiguration : IEntityTypeConfiguration<Pet>
         builder.Property(p => p.Status).HasEnumNameConversion();
         builder.Property(p => p.ModerationNote).HasMaxLength(1000);
 
-        builder.Property(p => p.GoodWithKids).HasEnumNameConversion().HasDefaultValue(Compatibility.Unknown).HasSentinel((Compatibility)(-1));
-        builder.Property(p => p.GoodWithCats).HasEnumNameConversion().HasDefaultValue(Compatibility.Unknown).HasSentinel((Compatibility)(-1));
-        builder.Property(p => p.GoodWithDogs).HasEnumNameConversion().HasDefaultValue(Compatibility.Unknown).HasSentinel((Compatibility)(-1));
         builder.Property(p => p.VaccinationStatus).HasEnumNameConversion().HasDefaultValue(VaccinationStatus.Unknown).HasSentinel((VaccinationStatus)(-1));
         builder.Property(p => p.FivFelvStatus).HasEnumNameConversion().HasDefaultValue(FivFelvStatus.NotTested).HasSentinel((FivFelvStatus)(-1));
         builder.Property(p => p.MedicalNotes).HasMaxLength(1000);

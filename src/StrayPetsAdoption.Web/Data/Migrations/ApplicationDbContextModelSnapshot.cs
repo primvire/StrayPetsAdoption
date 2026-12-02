@@ -517,27 +517,6 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         .HasColumnType("nvarchar(32)")
                         .HasDefaultValue("NotTested");
 
-                    b.Property<string>("GoodWithCats")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(32)
-                        .HasColumnType("nvarchar(32)")
-                        .HasDefaultValue("Unknown");
-
-                    b.Property<string>("GoodWithDogs")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(32)
-                        .HasColumnType("nvarchar(32)")
-                        .HasDefaultValue("Unknown");
-
-                    b.Property<string>("GoodWithKids")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(32)
-                        .HasColumnType("nvarchar(32)")
-                        .HasDefaultValue("Unknown");
-
                     b.Property<string>("HealthStatus")
                         .IsRequired()
                         .HasMaxLength(250)
@@ -648,12 +627,6 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                             t.HasCheckConstraint("CK_Pets_AgeMonths", "[AgeMonths] >= 0");
 
                             t.HasCheckConstraint("CK_Pets_FivFelvStatus", "[FivFelvStatus] IN (N'NotTested', N'Negative', N'Positive')");
-
-                            t.HasCheckConstraint("CK_Pets_GoodWithCats", "[GoodWithCats] IN (N'Unknown', N'Yes', N'No')");
-
-                            t.HasCheckConstraint("CK_Pets_GoodWithDogs", "[GoodWithDogs] IN (N'Unknown', N'Yes', N'No')");
-
-                            t.HasCheckConstraint("CK_Pets_GoodWithKids", "[GoodWithKids] IN (N'Unknown', N'Yes', N'No')");
 
                             t.HasCheckConstraint("CK_Pets_Sex", "[Sex] IN (N'Male', N'Female', N'Unknown')");
 

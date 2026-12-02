@@ -17,12 +17,6 @@ public record PetDetails(
 {
     public PersonalityTraits PersonalityTraits { get; init; }
 
-    public Compatibility GoodWithKids { get; init; }
-
-    public Compatibility GoodWithCats { get; init; }
-
-    public Compatibility GoodWithDogs { get; init; }
-
     public bool IsSpayedNeutered { get; init; }
 
     public VaccinationStatus VaccinationStatus { get; init; }
@@ -53,9 +47,6 @@ public record PetDetails(
         pet.Province = Province;
         pet.CityOrMunicipality = CityOrMunicipality;
         pet.PersonalityTraits = PersonalityTraits;
-        pet.GoodWithKids = GoodWithKids;
-        pet.GoodWithCats = GoodWithCats;
-        pet.GoodWithDogs = GoodWithDogs;
         pet.IsSpayedNeutered = IsSpayedNeutered;
         pet.VaccinationStatus = VaccinationStatus;
         pet.FivFelvStatus = Species == PetSpecies.Cat ? FivFelvStatus : FivFelvStatus.NotTested;

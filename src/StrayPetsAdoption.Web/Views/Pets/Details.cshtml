@@ -6,12 +6,6 @@
     ViewData["Title"] = pet.Name;
     var photos = pet.PhotosInGalleryOrder().ToList();
     var traits = PetDisplay.TraitNames(pet.PersonalityTraits).ToList();
-    var compatibility = new[]
-    {
-        (Label: "Kids", Value: pet.GoodWithKids),
-        (Label: "Cats", Value: pet.GoodWithCats),
-        (Label: "Dogs", Value: pet.GoodWithDogs),
-    };
 }
 <div class="row g-4">
     <div class="col-md-6">
@@ -89,18 +83,6 @@
                 }
             </p>
         }
-
-        <h2 class="h5">Gets along with</h2>
-        <ul class="list-inline">
-            @foreach (var (label, value) in compatibility)
-            {
-                <li class="list-inline-item">
-                    <span class="badge @(value == Compatibility.Yes ? "bg-success" : value == Compatibility.No ? "bg-danger" : "bg-secondary")">
-                        @label: @(value == Compatibility.Yes ? "Yes" : value == Compatibility.No ? "No" : "Not known")
-                    </span>
-                </li>
-            }
-        </ul>
 
         <h2 class="h5">Health</h2>
         <ul class="list-unstyled">
