@@ -31,7 +31,9 @@ public class PetLocationAndRejectionTests : IDisposable
             (saved.Region, saved.Province, saved.CityOrMunicipality, saved.Location));
 
         await using var db = _database.CreateContext();
-        var found = await new PetCatalogService(db).SearchAsync(new PetSearchCriteria { Location = "Dasmariñas" });
+        var criteria = new PetSearchCriteria { Region = "calabarzon", Province = "cavite", CityOrMunicipality = "dasmarinas" };
+        Assert.True(criteria.NormalizeLocation(TestDatabase.Addresses));
+        var found = await new PetCatalogService(db).SearchAsync(criteria);
         Assert.Single(found.Items);
     }
 

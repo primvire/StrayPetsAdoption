@@ -9,7 +9,4 @@ public enum PhotoCategory
     Pets,
     Avatars,
     Chat,
-
-    /// <summary>Happy Tail "after" photos. Public, like pet photos; a story itself is shown only once approved.</summary>
-    Stories,
 }

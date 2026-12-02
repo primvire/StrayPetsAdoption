@@ -1,0 +1,46 @@
+/* Saved pets and comparison pages. */
+
+.saved-card textarea {
+    resize: vertical;
+}
+
+/* Printing or "Save as PDF": the list itself, without the site's menus, filters and buttons. */
+@media print {
+    header,
+    footer,
+    .no-print,
+    .toast-area,
+    form button,
+    .btn {
+        display: none !important;
+    }
+
+    body {
+        margin: 0;
+    }
+
+    .row > .col {
+        break-inside: avoid;
+    }
+
+    .saved-card {
+        border: 1px solid #999 !important;
+    }
+
+    .saved-card textarea {
+        border: 0;
+        padding: 0;
+        resize: none;
+        overflow: visible;
+    }
+
+    a {
+        color: #000;
+        text-decoration: none;
+    }
+
+    .compare-table th,
+    .compare-table td {
+        border: 1px solid #999 !important;
+    }
+}

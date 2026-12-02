@@ -1,4 +1,6 @@
 @using StrayPetsAdoption.Web.Models.Common
+@using StrayPetsAdoption.Web.ViewModels.SavedPets
+@model HomeViewModel
 @{
     ViewData["Title"] = "Home";
     var isSignedIn = User.Identity?.IsAuthenticated == true;
@@ -29,6 +31,49 @@
         }
     </div>
 </section>
+
+@if (Model.SavedStrip.Count > 0)
+{
+    <section class="pb-4" aria-labelledby="continue-saved">
+        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
+            <h2 class="h4 mb-0" id="continue-saved">&#9829; Continue reviewing your saved cats</h2>
+            <a asp-controller="SavedPets" asp-action="Index">See all @Model.SavedCount saved</a>
+        </div>
+        <div class="row row-cols-2 row-cols-md-4 g-2">
+            @foreach (var pet in Model.SavedStrip)
+            {
+                <div class="col">
+                    <a asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id" class="card h-100 text-decoration-none text-reset">
+                        @if (pet.PhotoUrl is not null)
+                        {
+                            <img src="@pet.PhotoUrl" class="card-img-top object-fit-cover" height="110" alt="" loading="lazy" />
+                        }
+                        <div class="card-body p-2">
+                            <div class="fw-semibold">@pet.Name</div>
+                            <span class="badge @StrayPetsAdoption.Web.ViewModels.Pets.PetDisplay.BadgeClass(pet.Status)">@StrayPetsAdoption.Web.ViewModels.Pets.PetDisplay.Name(pet.Status)</span>
+                        </div>
+                    </a>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@if (Model.Latest.Count > 0)
+{
+    <section class="pb-5" aria-labelledby="latest">
+        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
+            <h2 class="h4 mb-0" id="latest">Recently listed</h2>
+            <a asp-controller="Pets" asp-action="Index">Browse all pets</a>
+        </div>
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
+            @foreach (var pet in Model.Latest)
+            {
+                <div class="col"><partial name="_PetCard" model="new PetCardModel(pet, Model.Hearts)" /></div>
+            }
+        </div>
+    </section>
+}
 
 <section class="pb-5">
     <h2 class="h3 text-center mb-4">How it works</h2>

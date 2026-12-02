@@ -1,0 +1,5 @@
+@model int
+<a class="nav-link text-dark" href="/SavedPets" data-saved-link aria-label="Saved pets, @Model saved">
+    &#9829; Saved
+    <span class="badge rounded-pill bg-danger" data-saved-count aria-hidden="true" hidden="@(Model == 0)">@Model</span>
+</a>

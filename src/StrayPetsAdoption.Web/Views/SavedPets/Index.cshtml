@@ -1,0 +1,188 @@
+@using StrayPetsAdoption.Web.Models.Entities
+@using StrayPetsAdoption.Web.Services.SavedPets
+@using StrayPetsAdoption.Web.ViewModels.Pets
+@using StrayPetsAdoption.Web.ViewModels.SavedPets
+@model SavedPetsViewModel
+@{
+    ViewData["Title"] = "Saved pets";
+    var savedPage = Model.Page;
+    var results = savedPage.Results;
+    var query = Model.Query;
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var filtered = query.Search is not null || query.Tag is not null || query.AvailableOnly;
+    var tagFilters = new (string Label, SavedPetTag? Tag)[] { ("All", null), ("Top Choice", SavedPetTag.TopChoice), ("Backup", SavedPetTag.Backup) };
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/saved-pets.css" asp-append-version="true" />
+}
+<div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+    <h1>&#9829; Saved pets</h1>
+    <span class="text-muted">@savedPage.TotalSaved of @SavedPet.MaxPerUser saved</span>
+</div>
+<p class="text-muted no-print">Only you can see this list, your tags and your notes.</p>
+
+@if (savedPage.TotalSaved == 0)
+{
+    <div class="text-center py-5">
+        <p class="lead">You haven't saved any pets yet.</p>
+        <p>Tap the &#9825; on any pet to keep it here while you decide.</p>
+        <a asp-controller="Pets" asp-action="Index" class="btn btn-primary btn-lg">Explore All Pets</a>
+    </div>
+}
+else
+{
+    @if (!savedPage.HasProfileCity)
+    {
+        <p class="alert alert-light border small no-print">
+            Add your city to <a asp-controller="Profile" asp-action="Edit">your profile</a> to see which saved pets are in the same city as you.
+            Only your city and province are public.
+        </p>
+    }
+
+    <form method="get" class="row g-2 align-items-end mb-2 no-print" role="search" id="saved-filters">
+        <div class="col-md-4">
+            <label for="search" class="form-label">Search</label>
+            <input id="search" name="search" value="@query.Search" class="form-control" maxlength="100" placeholder="Name, breed, city or note" />
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <label for="sort" class="form-label">Sort</label>
+            <select id="sort" name="sort" class="form-select" data-auto-submit>
+                <option value="RecentlySaved" selected="@(query.Sort == SavedSort.RecentlySaved)">Recently saved</option>
+                <option value="AvailableFirst" selected="@(query.Sort == SavedSort.AvailableFirst)">Available first</option>
+                <option value="YoungestFirst" selected="@(query.Sort == SavedSort.YoungestFirst)">Youngest first</option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" role="switch" id="availableOnly" name="availableOnly" value="true" checked="@query.AvailableOnly" data-auto-submit />
+                <label class="form-check-label" for="availableOnly">Available only</label>
+            </div>
+        </div>
+        @if (query.Tag is not null)
+        {
+            <input type="hidden" name="tag" value="@query.Tag" />
+        }
+        <div class="col-auto"><button type="submit" class="btn btn-primary">Search</button></div>
+    </form>
+
+    <nav class="d-flex flex-wrap gap-2 mb-3 no-print" aria-label="Filter by tag">
+        @foreach (var (label, tag) in tagFilters)
+        {
+            var active = query.Tag == tag;
+            <a asp-action="Index" asp-all-route-data="Model.RouteFor(1, tag, keepTag: false)" class="btn btn-sm rounded-pill @(active ? "btn-dark" : "btn-outline-dark")" aria-current="@(active ? "true" : null)">@label</a>
+        }
+    </nav>
+
+    <div class="d-flex flex-wrap gap-2 mb-3 no-print">
+        <button type="submit" form="bulk-form" formaction="/SavedPets/Compare" class="btn btn-outline-primary" data-compare>Compare selected (2&ndash;3)</button>
+        <button type="submit" form="bulk-form" formaction="/SavedPets/Remove" class="btn btn-outline-danger" data-bulk-remove>Remove selected</button>
+        <form asp-action="ClearAdopted" method="post" class="d-inline" data-remove-form>
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <button type="submit" class="btn btn-outline-secondary">Clear Adopted Pets</button>
+        </form>
+        <button type="button" class="btn btn-outline-secondary" data-copy-summary>Copy Summary Text</button>
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Print or save as PDF</button>
+        <textarea id="summary-text" class="visually-hidden" aria-hidden="true" tabindex="-1" readonly>@Model.SummaryText</textarea>
+    </div>
+
+    <form id="bulk-form" asp-action="Remove" method="post" data-remove-form>
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+    </form>
+
+    @if (results.Items.Count == 0)
+    {
+        <p>@(filtered ? "No saved pets match. Try another search or tag." : "No saved pets on this page.")</p>
+    }
+
+    <div class="row row-cols-1 row-cols-lg-2 g-3" id="saved-list">
+        @foreach (var item in results.Items)
+        {
+            var pet = item.Pet;
+            var (badgeText, badgeClass) = SavedPetDisplay.Badge(pet, item.MyApplication);
+            var petUrl = $"{Model.BaseUrl}/Pets/Details/{pet.Id}";
+            <div class="col" data-saved-card data-pet-id="@pet.Id">
+                <div class="card h-100 saved-card">
+                    <div class="row g-0 h-100">
+                        <div class="col-4 position-relative">
+                            @if (pet.PhotoUrl is not null)
+                            {
+                                <img src="@pet.PhotoUrl" class="w-100 h-100 object-fit-cover rounded-start" style="min-height: 180px" alt="Photo of @pet.Name" loading="lazy" />
+                            }
+                            <div class="form-check position-absolute top-0 start-0 m-2 bg-white rounded px-1 no-print">
+                                <input class="form-check-input ms-0" type="checkbox" name="petIds" value="@pet.Id" form="bulk-form" id="select-@pet.Id" aria-label="Select @pet.Name" />
+                            </div>
+                        </div>
+                        <div class="col-8">
+                            <div class="card-body py-2">
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                    <h2 class="h5 mb-0"><a asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id">@pet.Name</a></h2>
+                                    <span class="badge @badgeClass">@badgeText</span>
+                                </div>
+                                <div class="small text-muted mb-1">@pet.Species · @PetDisplay.Age(pet.AgeMonths) · @pet.Sex · @pet.Location</div>
+                                <div class="d-flex flex-wrap gap-1 mb-1">
+                                    @if (item.SameCity)
+                                    {
+                                        <span class="badge rounded-pill text-bg-success">Same City as You</span>
+                                    }
+                                    <span class="badge rounded-pill text-bg-light border text-wrap text-start">@SavedPetDisplay.Summary(pet)</span>
+                                </div>
+                                <div class="small text-muted mb-2">@SavedPetDisplay.SavedAgo(item.Saved.SavedAt, Model.Now)</div>
+
+                                <div class="d-flex flex-wrap gap-1 mb-2" role="group" aria-label="Tag for @pet.Name" data-tag-group>
+                                    @foreach (var tag in new[] { SavedPetTag.TopChoice, SavedPetTag.Backup })
+                                    {
+                                        var isActive = item.Saved.Tag == tag;
+                                        <form asp-action="Tag" asp-route-petId="@pet.Id" method="post" class="d-inline" data-tag-form>
+                                            <input type="hidden" name="tag" value="@(isActive ? SavedPetTag.None : tag)" data-tag-value="@tag" />
+                                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                            <button type="submit" class="btn btn-sm rounded-pill @(isActive ? "btn-warning" : "btn-outline-warning")" aria-pressed="@(isActive ? "true" : "false")">@SavedPetDisplay.TagName(tag)</button>
+                                        </form>
+                                    }
+                                </div>
+
+                                <form asp-action="Note" asp-route-petId="@pet.Id" method="post" class="mb-2" data-note-form>
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <label for="note-@pet.Id" class="visually-hidden">Private note about @pet.Name</label>
+                                    <div class="input-group input-group-sm">
+                                        <textarea id="note-@pet.Id" name="note" rows="1" maxlength="@SavedPet.MaxNoteLength" class="form-control" placeholder="Private note">@item.Saved.Note</textarea>
+                                        <button type="submit" class="btn btn-outline-secondary no-print">Save note</button>
+                                    </div>
+                                    <span class="small text-success" data-note-status role="status"></span>
+                                </form>
+
+                                <div class="d-flex flex-wrap gap-2 no-print">
+                                    @if (SavedPetDisplay.CanApply(pet, item.MyApplication, User))
+                                    {
+                                        <a asp-controller="AdoptionApplications" asp-action="Create" asp-route-petId="@pet.Id" class="btn btn-sm btn-primary">Apply to Adopt</a>
+                                    }
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" data-copy-pet-link="@petUrl">Copy Pet Link</button>
+                                    <form asp-action="Remove" method="post" class="d-inline" data-remove-form>
+                                        <input type="hidden" name="petIds" value="@pet.Id" />
+                                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                    </form>
+                                </div>
+                                <div class="d-none d-print-block small">@petUrl</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (results.TotalPages > 1)
+    {
+        <nav class="mt-3 d-flex gap-3 no-print" aria-label="Pages">
+            @if (results.PageNumber > 1)
+            {
+                <a asp-action="Index" asp-all-route-data="Model.RouteFor(results.PageNumber - 1)">Previous</a>
+            }
+            <span>Page @results.PageNumber of @results.TotalPages</span>
+            @if (results.PageNumber < results.TotalPages)
+            {
+                <a asp-action="Index" asp-all-route-data="Model.RouteFor(results.PageNumber + 1)">Next</a>
+            }
+        </nav>
+    }
+}

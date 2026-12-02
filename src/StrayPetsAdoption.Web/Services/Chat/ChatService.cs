@@ -52,7 +52,7 @@ public class ChatService(
         var conversation = await db.AdoptionConversations
             .IncludingRemovedPets()
             .AsNoTracking()
-            .Include(c => c.Application!.HappyTail)
+            .Include(c => c.Application)
             .Include(c => c.Pet)
             .Include(c => c.Adopter)
             .Include(c => c.Rescuer)

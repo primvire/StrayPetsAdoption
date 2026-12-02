@@ -38,12 +38,13 @@ class Element {
 }
 class Option { constructor(text, value) { this.text = text; this.value = value; this.selected = false; this.dataset = {}; } }
 
-async function run(levels, values, { failFetch = false } = {}) {
+async function run(levels, values, { failFetch = false, placeholders = {} } = {}) {
     const page = { elements: [] };
     levels.forEach((level, i) => {
         const input = new Element("input", page);
         Object.assign(input, { id: level, name: level, required: true, _value: values[i] ?? "" });
         input.setAttribute("data-address-level", level);
+        if (placeholders[level]) input.setAttribute("data-address-placeholder", placeholders[level]);
         page.elements.push(input);
     });
     const document = {
@@ -95,6 +96,19 @@ const check = (name, ok, detail) => { console.log(ok ? "PASS" : "FAIL", name, ok
 
     t = await run(["region", "province", "city"], ["Region IV-A (CALABARZON)", "Cavite", "Imus"], { failFetch: true });
     check("lookups unavailable: text boxes stay with their values", t.field("region").tagName === "input" && t.field("city").value === "Imus" && t.errors.length === 1, t.errors);
+
+    const any = { region: "Any region", province: "Any province", city: "Any city or municipality" };
+    t = await run(["region", "province", "city"], ["", "", ""], { placeholders: any });
+    check("Browse filter: empty choices read Any ...", t.field("region").options[0].text === "Any region" && t.field("region").value === ""
+        && t.field("province").options[0].text === "Any province" && t.field("province").disabled && t.field("city").options[0].text === "Any city or municipality",
+        [t.field("region").options[0].text, t.field("province").options[0].text]);
+    t = await run(["region", "province", "city"], ["Region IV-A (CALABARZON)", "", ""], { placeholders: any });
+    check("Browse filter: a region alone keeps the other levels on Any", t.field("region").value === "Region IV-A (CALABARZON)" && t.field("province").value === ""
+        && !t.field("province").disabled && t.field("province").options[0].text === "Any province" && t.field("city").disabled);
+    t = await run(["region", "province", "city"], ["Region IV-A (CALABARZON)", "Cavite", "City of Imus"], { placeholders: any });
+    check("Browse filter: a chosen city is kept after searching", t.field("city").value === "City of Imus");
+    t = await run(["region", "province", "city"], ["", "", ""]);
+    check("forms without placeholders keep Choose ...", t.field("region").options[0].text === "Choose a region");
 
     t = await run(["province", "city"], ["Cavite", "Imus"]);
     check("without a region box nothing changes", t.field("province").tagName === "input");
