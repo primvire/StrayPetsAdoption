@@ -90,21 +90,6 @@ public class PetCatalogService(ApplicationDbContext db) : IPetCatalogService
             query = query.Where(p => p.IsSpayedNeutered);
         }
 
-        if (criteria.GoodWithKids)
-        {
-            query = query.Where(p => p.GoodWithKids == Compatibility.Yes);
-        }
-
-        if (criteria.GoodWithCats)
-        {
-            query = query.Where(p => p.GoodWithCats == Compatibility.Yes);
-        }
-
-        if (criteria.GoodWithDogs)
-        {
-            query = query.Where(p => p.GoodWithDogs == Compatibility.Yes);
-        }
-
         return query;
     }
 }

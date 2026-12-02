@@ -14,7 +14,7 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 ## Features by role
 
 ### Everyone
-- See each pet's photos, story, personality, compatibility with kids, cats and dogs, and health checklist
+- See each pet's photos, story, personality and health checklist
 - Register and confirm the email with a 6-digit code, sent as soon as the form is submitted
 - Log in; an unverified account gets a new code, and an email with no account is offered registration
 - Agree to the Terms of Service and Privacy Policy when registering; the version and time are recorded
@@ -33,7 +33,7 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 
 ### Rescuer
 - Create, edit, and delete or archive own listings, with up to 8 captioned photos and a main photo
-- Describe personality, compatibility, spayed/neutered status, vaccinations, FIV/FeLV and medical notes, and ask for a foster home
+- Describe personality, spayed/neutered status, vaccinations, FIV/FeLV and medical notes, and ask for a foster home
 - Choose each pet's location from the same lists, starting with the profile's location, so browsing by location matches
 - Get an email with the full application whenever someone applies
 - Review applications, see which applicants are verified, and approve or reject them

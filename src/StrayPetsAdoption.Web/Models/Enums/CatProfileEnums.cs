@@ -2,14 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace StrayPetsAdoption.Web.Models.Enums;
 
-/// <summary>Whether a pet gets along with kids, cats or dogs. Unknown until the rescuer has seen it.</summary>
-public enum Compatibility
-{
-    Unknown = 0,
-    Yes = 1,
-    No = 2,
-}
-
 public enum VaccinationStatus
 {
     Unknown = 0,

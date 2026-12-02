@@ -45,15 +45,6 @@ public class PetFormViewModel
     [Display(Name = "Personality")]
     public List<PersonalityTraits> Traits { get; set; } = [];
 
-    [Display(Name = "Good with kids")]
-    public Compatibility GoodWithKids { get; set; }
-
-    [Display(Name = "Good with cats")]
-    public Compatibility GoodWithCats { get; set; }
-
-    [Display(Name = "Good with dogs")]
-    public Compatibility GoodWithDogs { get; set; }
-
     [Display(Name = "Spayed or neutered")]
     public bool IsSpayedNeutered { get; set; }
 
@@ -83,9 +74,6 @@ public class PetFormViewModel
         Province = pet.Province ?? string.Empty;
         CityOrMunicipality = pet.CityOrMunicipality ?? string.Empty;
         Traits = Enum.GetValues<PersonalityTraits>().Where(t => t != PersonalityTraits.None && pet.PersonalityTraits.HasFlag(t)).ToList();
-        GoodWithKids = pet.GoodWithKids;
-        GoodWithCats = pet.GoodWithCats;
-        GoodWithDogs = pet.GoodWithDogs;
         IsSpayedNeutered = pet.IsSpayedNeutered;
         VaccinationStatus = pet.VaccinationStatus;
         FivFelvStatus = pet.FivFelvStatus;
@@ -122,9 +110,6 @@ public class PetFormViewModel
         Province = Province.Trim(),
         CityOrMunicipality = CityOrMunicipality.Trim(),
         PersonalityTraits = Traits.Where(Enum.IsDefined).Aggregate(PersonalityTraits.None, (all, trait) => all | trait),
-        GoodWithKids = Defined(GoodWithKids),
-        GoodWithCats = Defined(GoodWithCats),
-        GoodWithDogs = Defined(GoodWithDogs),
         IsSpayedNeutered = IsSpayedNeutered,
         VaccinationStatus = Defined(VaccinationStatus),
         FivFelvStatus = Defined(FivFelvStatus),
