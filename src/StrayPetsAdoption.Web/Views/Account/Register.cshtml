@@ -57,6 +57,14 @@
             <span asp-validation-for="ShelterCertificate" class="text-danger"></span>
         </div>
     </fieldset>
+    <div class="form-check mb-3">
+        <input asp-for="AcceptTerms" class="form-check-input" />
+        <label asp-for="AcceptTerms" class="form-check-label">
+            I agree to the <a asp-controller="Home" asp-action="Terms" target="_blank">Terms of Service</a>
+            and <a asp-controller="Home" asp-action="Privacy" target="_blank">Privacy Policy</a>.
+        </label>
+        <span asp-validation-for="AcceptTerms" class="text-danger d-block"></span>
+    </div>
     <button type="submit" class="btn btn-primary">Register</button>
 </form>
 @section Scripts {

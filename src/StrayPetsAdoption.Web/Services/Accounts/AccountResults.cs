@@ -3,6 +3,7 @@ using StrayPetsAdoption.Web.Models.Enums;
 namespace StrayPetsAdoption.Web.Services.Accounts;
 
 /// <param name="ShelterName">Required, with the certificate, for shelters; ignored for everyone else.</param>
+/// <param name="AcceptedTerms">The member ticked the Terms of Service and Privacy Policy box.</param>
 public record RegistrationRequest(
     string FullName,
     string Email,
@@ -10,7 +11,8 @@ public record RegistrationRequest(
     UserRole Role,
     IFormFile ValidId,
     string? ShelterName,
-    IFormFile? ShelterCertificate);
+    IFormFile? ShelterCertificate,
+    bool AcceptedTerms);
 
 public record RegistrationResult(IReadOnlyList<string> Errors, bool EmailSent)
 {

@@ -15,6 +15,7 @@ using StrayPetsAdoption.Web.Services.Email;
 using StrayPetsAdoption.Web.Services.Moderation;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.Services.Photos;
+using StrayPetsAdoption.Web.Services.Profiles;
 using StrayPetsAdoption.Web.Services.Storage;
 using StrayPetsAdoption.Web.Services.Verification;
 
@@ -82,6 +83,7 @@ builder.Services.AddSingleton<IVerificationCodeGenerator, SixDigitCodeGenerator>
 builder.Services.AddScoped<IVerificationCodeService, VerificationCodeService>();
 builder.Services.AddScoped<IVerificationCodeMailer, VerificationCodeMailer>();
 builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IUserProfileService, UserProfileService>();
 builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 
 builder.Services.AddScoped<IPetCatalogService, PetCatalogService>();

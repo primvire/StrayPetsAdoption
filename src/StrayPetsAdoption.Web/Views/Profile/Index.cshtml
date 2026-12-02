@@ -10,6 +10,13 @@
     <dt class="col-sm-3">Email</dt><dd class="col-sm-9">@user.Email</dd>
     <dt class="col-sm-3">Account type</dt><dd class="col-sm-9">@user.Role</dd>
 </dl>
+<p>
+    <a asp-action="Edit" class="btn btn-primary">Edit public profile</a>
+    @if (user.EmailConfirmed && !user.IsSuspended)
+    {
+        <a asp-action="Details" asp-route-id="@user.Id" class="btn btn-outline-secondary">View public profile</a>
+    }
+</p>
 
 <h2 class="h4">Valid ID</h2>
 @if (user.IdVerificationStatus == IdVerificationStatus.Approved)

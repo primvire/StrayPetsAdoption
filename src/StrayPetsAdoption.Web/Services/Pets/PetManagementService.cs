@@ -32,7 +32,7 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos)
             return PetSaveResult.Unverified;
         }
 
-        var upload = await photos.SaveAsync(photo);
+        var upload = await photos.SaveAsync(photo, PhotoCategory.Pets);
         if (upload.Error is not null)
         {
             return PetSaveResult.InvalidPhoto(upload.Error);
@@ -75,7 +75,7 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos)
         string? newUrl = null;
         if (photo is not null)
         {
-            var upload = await photos.SaveAsync(photo);
+            var upload = await photos.SaveAsync(photo, PhotoCategory.Pets);
             if (upload.Error is not null)
             {
                 return PetSaveResult.InvalidPhoto(upload.Error);

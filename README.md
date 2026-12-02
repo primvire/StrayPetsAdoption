@@ -16,6 +16,8 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 ### Everyone
 - Register and confirm the email with a 6-digit code, sent as soon as the form is submitted
 - Log in; an unverified account gets a new code, and an email with no account is offered registration
+- Agree to the Terms of Service and Privacy Policy when registering; the version and time are recorded
+- Keep a public profile with a photo, bio, city, service area and social links; it never shows the email address
 - Browse pets with search and filters for species, age, size, sex, location and status
 - See whether a pet was posted by a Verified Rescuer or Verified Shelter
 - Reset a forgotten password with an emailed code
@@ -82,7 +84,7 @@ The [QA testing guide](QA_TESTING.md) has the exact commands for each step, trou
 dotnet test
 ```
 
-The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 33 tests cover pet status changes, who may apply, optimistic concurrency, the removed-listing filter, password reset codes, and the codes sent on registration and login. Row locks are SQL Server only, so concurrent requests are not covered there.
+The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 63 tests cover pet status changes, who may apply, optimistic concurrency, the removed-listing filter, password reset codes, the codes sent on registration and login, the terms agreement, profiles and their links, and photo storage. Row locks are SQL Server only, so concurrent requests are not covered there.
 
 ## Security highlights
 
@@ -94,6 +96,7 @@ The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: e
 - **Account privacy:** password reset and code requests respond the same way whether or not an account exists. The login page does say when no account uses an email, so it can offer registration; its rate limit slows anyone checking many addresses.
 - **Request protection:** antiforgery validation on every form submission, HttpOnly cookies, login lockout and open-redirect checks.
 - **Rate limiting:** login, email code and password reset forms accept 20 submissions a minute per address and form.
+- **Profile links** must be `https://` addresses, and social links must point to Facebook, Instagram or TikTok. They open with `rel="nofollow noopener noreferrer ugc"`. Suspended accounts have no public profile.
 - **Friendly error pages** for 400, 403, 404, 413, 429 and unexpected errors, without technical details.
 - **Database constraints** back up the rules in code, such as one approved application per pet.
 

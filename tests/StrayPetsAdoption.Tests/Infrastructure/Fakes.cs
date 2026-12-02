@@ -7,7 +7,7 @@ namespace StrayPetsAdoption.Tests.Infrastructure;
 /// <summary>The tests change listings without new photos, so storing one would be a test error.</summary>
 public class NoPhotoStorage : IPhotoStorage
 {
-    public Task<PhotoSaveResult> SaveAsync(IFormFile file) =>
+    public Task<PhotoSaveResult> SaveAsync(IFormFile file, PhotoCategory category) =>
         throw new InvalidOperationException("No photo is expected in this test.");
 
     public void Delete(string? url)

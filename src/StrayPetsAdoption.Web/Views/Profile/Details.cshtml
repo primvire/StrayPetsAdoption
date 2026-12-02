@@ -1,0 +1,51 @@
+@model StrayPetsAdoption.Web.Services.Profiles.PublicProfile
+@{
+    ViewData["Title"] = Model.DisplayName;
+    // Member-supplied links: never passed referrer or page access, and marked as user content for search engines.
+    const string linkRel = "nofollow noopener noreferrer ugc";
+    var links = new (string? Url, string Label)[]
+    {
+        (Model.FacebookUrl, "Facebook"),
+        (Model.InstagramUrl, "Instagram"),
+        (Model.TikTokUrl, "TikTok"),
+        (Model.WebsiteUrl, "Website"),
+    };
+}
+<div class="d-flex align-items-center gap-3 mb-3">
+    @if (Model.AvatarUrl is not null)
+    {
+        <img src="@Model.AvatarUrl" alt="Profile photo of @Model.DisplayName" class="rounded-circle" width="96" height="96" style="object-fit: cover" />
+    }
+    <div>
+        <h1 class="mb-1">@Model.DisplayName <partial name="_VerifiedBadge" model="@(Model.VerifiedBadge ?? string.Empty)" /></h1>
+        <div class="text-muted">@Model.Role · Member since @Model.MemberSince.ToString("MMMM yyyy")</div>
+    </div>
+</div>
+<dl class="row">
+    @if (Model.City is not null)
+    {
+        <dt class="col-sm-3">City</dt><dd class="col-sm-9">@Model.City</dd>
+    }
+    @if (Model.ServiceArea is not null)
+    {
+        <dt class="col-sm-3">Service area</dt><dd class="col-sm-9">@Model.ServiceArea</dd>
+    }
+</dl>
+@if (Model.Bio is not null)
+{
+    <h2 class="h5">About</h2>
+    <p style="white-space: pre-line">@Model.Bio</p>
+}
+@if (links.Any(l => l.Url is not null))
+{
+    <ul class="list-inline">
+        @foreach (var (url, label) in links.Where(l => l.Url is not null))
+        {
+            <li class="list-inline-item"><a href="@url" target="_blank" rel="@linkRel">@label</a></li>
+        }
+    </ul>
+}
+@if (Model.Bio is null && Model.City is null && links.All(l => l.Url is null))
+{
+    <p class="text-muted">This member has not added profile details yet.</p>
+}

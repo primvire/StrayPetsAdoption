@@ -17,6 +17,15 @@ public class ApplicationUser : IdentityUser, IHasCreatedAt
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>When the member agreed to the Terms of Service and Privacy Policy; null for accounts created before.</summary>
+    public DateTimeOffset? AcceptedTermsAt { get; private set; }
+
+    /// <summary>The <see cref="Common.LegalTerms"/> version agreed to.</summary>
+    public string? TermsVersion { get; private set; }
+
+    /// <summary>Null until the member first saves their public profile.</summary>
+    public UserProfile? Profile { get; private set; }
+
     public IdVerificationStatus IdVerificationStatus { get; private set; } = IdVerificationStatus.Pending;
 
     /// <summary>Null until an ID is uploaded (accounts that predate ID verification).</summary>
@@ -67,6 +76,13 @@ public class ApplicationUser : IdentityUser, IHasCreatedAt
     public bool CanSubmitShelterCertificate =>
         ShelterVerificationStatus is ShelterVerificationStatus.None or ShelterVerificationStatus.Rejected
         && (Role == UserRole.Shelter || (Role == UserRole.Rescuer && IsVerified));
+
+    public void AcceptTerms(string version, DateTimeOffset acceptedAt)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(version);
+        TermsVersion = version;
+        AcceptedTermsAt = acceptedAt;
+    }
 
     public bool TrySubmitValidId(string fileName)
     {

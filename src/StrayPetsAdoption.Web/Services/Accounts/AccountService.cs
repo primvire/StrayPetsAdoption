@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using StrayPetsAdoption.Web.Data;
+using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Documents;
@@ -14,12 +15,21 @@ public class AccountService(
     SignInManager<ApplicationUser> signInManager,
     IVerificationCodeService verificationCodes,
     IVerificationCodeMailer mailer,
-    IVerificationDocumentStorage documents) : IAccountService
+    IVerificationDocumentStorage documents,
+    TimeProvider timeProvider) : IAccountService
 {
     private const string DuplicateEmailMessage = "An account with this email already exists.";
 
+    public const string TermsRequiredMessage = "You must agree to the Terms of Service and Privacy Policy.";
+
     public async Task<RegistrationResult> RegisterAsync(RegistrationRequest request)
     {
+        // Checked before anything is stored or sent, whatever the form did.
+        if (!request.AcceptedTerms)
+        {
+            return RegistrationResult.Failed(TermsRequiredMessage);
+        }
+
         var email = request.Email.Trim();
         var user = new ApplicationUser
         {
@@ -28,6 +38,7 @@ public class AccountService(
             FullName = request.FullName.Trim(),
             Role = request.Role,
         };
+        user.AcceptTerms(LegalTerms.CurrentVersion, timeProvider.GetUtcNow());
 
         // Checked before any upload is processed.
         if (await userManager.FindByEmailAsync(email) is not null)
