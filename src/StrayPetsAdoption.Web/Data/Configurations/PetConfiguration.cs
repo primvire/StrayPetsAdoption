@@ -18,6 +18,9 @@ public class PetConfiguration : IEntityTypeConfiguration<Pet>
             table.HasCheckConstraint("CK_Pets_AgeMonths", "[AgeMonths] >= 0");
         });
 
+        // Removed listings disappear from every query unless it opts out with IncludingRemovedPets().
+        builder.HasQueryFilter(QueryFilters.HideRemovedPets, p => !p.IsRemovedByAdmin);
+
         builder.Property(p => p.Name).HasMaxLength(100);
         builder.Property(p => p.Species).HasEnumNameConversion();
         builder.Property(p => p.Breed).HasMaxLength(100);

@@ -14,6 +14,8 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 ## Features by role
 
 ### Everyone
+- Register and confirm the email with a 6-digit code, sent as soon as the form is submitted
+- Log in; an unverified account gets a new code, and an email with no account is offered registration
 - Browse pets with search and filters for species, age, size, sex, location and status
 - See whether a pet was posted by a Verified Rescuer or Verified Shelter
 - Reset a forgotten password with an emailed code
@@ -58,6 +60,7 @@ Withdrawing or rejecting the last pending application returns the pet to Availab
 | Email | MailKit over SMTP with TLS; codes are printed in the terminal when SMTP is not configured |
 | Images | SkiaSharp |
 | Interface | Razor views, Bootstrap |
+| Testing | xUnit, EF Core with in-memory SQLite |
 
 ## Run it locally
 
@@ -73,6 +76,14 @@ You need the .NET 10 SDK and SQL Server: LocalDB or Express on Windows, or a Doc
 
 The [QA testing guide](QA_TESTING.md) has the exact commands for each step, troubleshooting and the test checklist.
 
+## Automated tests
+
+```text
+dotnet test
+```
+
+The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 33 tests cover pet status changes, who may apply, optimistic concurrency, the removed-listing filter, password reset codes, and the codes sent on registration and login. Row locks are SQL Server only, so concurrent requests are not covered there.
+
 ## Security highlights
 
 - **Email and reset codes** are cryptographically random, stored as salted hashes, single use, limited to 5 attempts and valid for 10 minutes.
@@ -80,15 +91,18 @@ The [QA testing guide](QA_TESTING.md) has the exact commands for each step, trou
 - **IDs and certificates** are encrypted with AES-256-GCM, stored outside the app folder and can be opened only by administrators. Each view is logged.
 - **Suspension takes effect immediately**, because every signed-in request checks the account again.
 - **Ownership checks** stop members from changing another member's listings or viewing the applications for them.
-- **Account privacy:** password reset and code requests respond the same way whether or not an account exists.
-- **Request protection:** antiforgery validation on form submissions, HttpOnly cookies, login lockout and open-redirect checks.
+- **Account privacy:** password reset and code requests respond the same way whether or not an account exists. The login page does say when no account uses an email, so it can offer registration; its rate limit slows anyone checking many addresses.
+- **Request protection:** antiforgery validation on every form submission, HttpOnly cookies, login lockout and open-redirect checks.
+- **Rate limiting:** login, email code and password reset forms accept 20 submissions a minute per address and form.
+- **Friendly error pages** for 400, 403, 404, 413, 429 and unexpected errors, without technical details.
 - **Database constraints** back up the rules in code, such as one approved application per pet.
 
 ## Architecture highlights
 
 - **Thin controllers** delegate to services behind interfaces, so email, photo storage and document storage can be replaced independently.
 - **Encapsulated domain model:** statuses change only through methods that enforce the valid transitions.
-- **Safe under concurrency:** changes to a pet and its applications run in a transaction that locks the pet's row, so simultaneous approvals or withdrawals cannot conflict.
+- **Safe under concurrency:** changes to a pet and its applications run in a transaction that locks the pet's row, so simultaneous approvals or withdrawals cannot conflict. A `rowversion` column also stops an edit form opened earlier from overwriting a newer change.
+- **Removed listings are filtered globally:** an EF Core query filter hides them from every query. Only administrators, and owners and adopters viewing their own records, opt out by name.
 - **One visibility rule** decides which listings the public can see, shared by browsing and applying.
 - **Automatic audit data:** an EF Core interceptor stamps creation and update times, and moderation actions are stored in a log.
 
@@ -102,6 +116,10 @@ src/StrayPetsAdoption.Web
 ├── Services         Accounts, applications, documents, email, moderation, pets, photos, verification
 ├── ViewModels       Form and page models
 └── Views            Razor pages
+
+tests/StrayPetsAdoption.Tests
+├── Infrastructure   In-memory SQLite database, test clock and fakes
+└── *Tests.cs        Status lifecycle, eligibility, concurrency, visibility, reset and login codes
 ```
 
 ## Project status

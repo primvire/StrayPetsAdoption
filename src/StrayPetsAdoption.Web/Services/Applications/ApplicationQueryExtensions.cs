@@ -13,6 +13,7 @@ internal static class ApplicationQueryExtensions
         this ApplicationDbContext db, int applicationId, Expression<Func<AdoptionApplication, bool>> isAllowed)
     {
         var petId = await db.AdoptionApplications
+            .IncludingRemovedPets()
             .Where(a => a.Id == applicationId)
             .Where(isAllowed)
             .Select(a => (int?)a.PetId)

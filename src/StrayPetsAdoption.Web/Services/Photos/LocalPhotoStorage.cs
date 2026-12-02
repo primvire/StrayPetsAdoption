@@ -13,6 +13,9 @@ public class LocalPhotoStorage(
 
     private const string UrlPrefix = $"{RequestPath}/pets/";
 
+    private static readonly HashSet<string> AllowedExtensions =
+        new([".jpg", ".jpeg", ".png", ".webp"], StringComparer.OrdinalIgnoreCase);
+
     public async Task<PhotoSaveResult> SaveAsync(IFormFile file)
     {
         if (file.Length == 0)
@@ -23,6 +26,12 @@ public class LocalPhotoStorage(
         if (file.Length > MaxBytes)
         {
             return PhotoSaveResult.Invalid("The photo must be 5 MB or smaller.");
+        }
+
+        // A first check only: the file's content decides below, and the stored name is generated.
+        if (!AllowedExtensions.Contains(Path.GetExtension(file.FileName)))
+        {
+            return PhotoSaveResult.Invalid("The photo must be a .jpg, .jpeg, .png or .webp file.");
         }
 
         await using var upload = file.OpenReadStream();

@@ -15,8 +15,11 @@ public interface IPetManagementService
 
     Task<PetSaveResult> CreateAsync(string rescuerId, PetDetails details, IFormFile photo);
 
-    /// <summary>Keeps the current photo when <paramref name="photo"/> is null.</summary>
-    Task<PetSaveResult> UpdateAsync(int petId, string rescuerId, PetDetails details, IFormFile? photo);
+    /// <summary>
+    /// Keeps the current photo when <paramref name="photo"/> is null. Fails with a conflict when the listing changed
+    /// after <paramref name="rowVersion"/> was read.
+    /// </summary>
+    Task<PetSaveResult> UpdateAsync(int petId, string rescuerId, PetDetails details, IFormFile? photo, byte[] rowVersion);
 
     Task<PetDeleteResult> DeleteAsync(int petId, string rescuerId);
 }

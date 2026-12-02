@@ -22,8 +22,17 @@ public record RegistrationResult(IReadOnlyList<string> Errors, bool EmailSent)
 public enum LoginResult
 {
     Success,
+
+    /// <summary>No account uses this email.</summary>
+    AccountNotFound,
+
     InvalidCredentials,
     LockedOut,
     Suspended,
+
+    /// <summary>The email is unverified and a new code was sent; earlier unused codes no longer work.</summary>
+    VerificationCodeSent,
+
+    /// <summary>The email is unverified, but no new code could be sent yet (cooldown, hourly limit or mail error).</summary>
     EmailNotConfirmed,
 }

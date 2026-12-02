@@ -1,0 +1,8 @@
+@model StatusCodeViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+<h1>@Model.Title</h1>
+<p>@Model.Message</p>
+<p class="text-muted">Error @Model.StatusCode</p>
+<a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-primary">Back to home</a>
