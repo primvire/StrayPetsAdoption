@@ -436,7 +436,7 @@ Mark a box only when the result matches exactly.
 - [ ] **REG-10** Register with an email already in use. *Refused: "An account with this email already exists."*
 - [ ] **REG-11** Try mismatched passwords, a password of 7 characters, and `password`. *Each is refused with an explanation.*
 - [ ] **REG-12** The account type list. *Offers Adopter, Rescuer and Shelter only; never Admin.*
-- [ ] **OTP-01** Before verifying, log in as **Adopter 1** with the correct password. *Not signed in; the Verify email page opens with a message.*
+- [ ] **OTP-01** Within a minute of registering, log in as **Adopter 1** with the correct password. *Not signed in; the Verify email page opens with "Your email is not verified yet. Use the latest code we sent you." No new code is sent, and the code from registration still works.*
 - [ ] **OTP-02** Enter a wrong 6-digit code. *"The code is invalid or has expired."*
 - [ ] **OTP-03** Enter the correct code. *"Your email is verified." and login works.*
 - [ ] **OTP-04** Submit the same code again. *Refused; a code works once.*
@@ -446,7 +446,11 @@ Mark a box only when the result matches exactly.
 - [ ] **OTP-08** Wait more than 10 minutes before entering a code. *Refused as expired.*
 - [ ] **OTP-09** Request codes until 5 were issued within an hour, counting the one from registration. *No sixth code is sent.*
 - [ ] **OTP-10** Resend for an email that is not registered. *Same message; no code is sent.*
-- [ ] **LOG-01** Log in with a wrong password, then with an unknown email. *Both: "Invalid email or password."*
+- [ ] **OTP-11** With another unverified account, wait a minute after its last code, then log in with the correct password. *"Your email is not verified yet. We sent a new 6-digit verification code to your email." The earlier code is refused; the new one works.*
+- [ ] **OTP-12** Log in to an unverified account with a wrong password. *"Invalid email or password." No code is sent.*
+- [ ] **LOG-01** Log in with a wrong password. *"Invalid email or password."*
+- [ ] **LOG-04** Log in with an email that has no account. *A popup: "Account does not exist". **Close** returns to the login page; **Register** opens registration with that email filled in.*
+- [ ] **LOG-05** Look for a **Verify email** link on the login page, the registration page and the menu. *There is none; the code page opens only after registering or logging in to an unverified account.*
 - [ ] **LOG-02** Enter a wrong password 5 times, then the correct one. *"Too many failed attempts. Try again later." Login works after 5 minutes.*
 - [ ] **LOG-03** Log out, then open `/Profile`. *The login page opens; after login you return to the profile.*
 

@@ -15,8 +15,14 @@ public class AccountController(IAccountService accounts) : Controller
 
     private const string VerificationEmailKey = "VerificationEmail";
 
+    /// <summary>Set when the login email has no account; the login page then offers registration in a popup.</summary>
+    public const string AccountNotFoundKey = "AccountNotFound";
+
+    /// <summary>The login page's "Register" button passes the email it was given.</summary>
     [HttpGet]
-    public IActionResult Register() => IsSignedIn ? RedirectHome() : View(new RegisterViewModel());
+    public IActionResult Register(string? email = null) => IsSignedIn
+        ? RedirectHome()
+        : View(new RegisterViewModel { Email = email?.Trim() is { Length: <= 256 } prefill ? prefill : string.Empty });
 
     [HttpPost, RequestSizeLimit(MaxRegistrationBytes)]
     public async Task<IActionResult> Register(RegisterViewModel model)
@@ -98,9 +104,16 @@ public class AccountController(IAccountService accounts) : Controller
         {
             case LoginResult.Success:
                 return Url.IsLocalUrl(model.ReturnUrl) ? LocalRedirect(model.ReturnUrl) : RedirectHome();
+            case LoginResult.AccountNotFound:
+                ViewData[AccountNotFoundKey] = true;
+                break;
+            case LoginResult.VerificationCodeSent:
+                return RedirectToVerification(
+                    model.Email, "Your email is not verified yet. We sent a new 6-digit verification code to your email.");
             case LoginResult.EmailNotConfirmed:
                 return RedirectToVerification(
-                    model.Email, "Verify your email before logging in. Request a new code if yours has expired.");
+                    model.Email,
+                    "Your email is not verified yet. Use the latest code we sent you. A new one can be sent a minute after the last (up to 5 per hour).");
             case LoginResult.Suspended:
                 ModelState.AddModelError(string.Empty, "This account is suspended. Contact an administrator.");
                 break;

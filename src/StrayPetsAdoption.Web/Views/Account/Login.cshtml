@@ -22,8 +22,38 @@
     </div>
     <button type="submit" class="btn btn-primary">Log in</button>
     <a asp-controller="Password" asp-action="Forgot" class="ms-3">Forgot password?</a>
-    <a asp-action="VerifyEmail" class="ms-3">Verify email</a>
 </form>
+@if (ViewData[StrayPetsAdoption.Web.Controllers.AccountController.AccountNotFoundKey] is true)
+{
+    <noscript>
+        <div class="alert alert-warning mt-3 col-md-5" role="alert">
+            We couldn't find an account with that email address. <a asp-action="Register" asp-route-email="@Model.Email">Register</a>
+        </div>
+    </noscript>
+    <div class="modal fade" id="accountNotFound" tabindex="-1" aria-labelledby="accountNotFoundTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="accountNotFoundTitle">Account does not exist</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    We couldn't find an account with that email address. Would you like to register?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <a asp-action="Register" asp-route-email="@Model.Email" class="btn btn-primary">Register</a>
+                </div>
+            </div>
+        </div>
+    </div>
+}
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        const accountNotFound = document.getElementById('accountNotFound');
+        if (accountNotFound) {
+            bootstrap.Modal.getOrCreateInstance(accountNotFound).show();
+        }
+    </script>
 }

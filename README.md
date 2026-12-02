@@ -88,7 +88,7 @@ The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: e
 - **IDs and certificates** are encrypted with AES-256-GCM, stored outside the app folder and can be opened only by administrators. Each view is logged.
 - **Suspension takes effect immediately**, because every signed-in request checks the account again.
 - **Ownership checks** stop members from changing another member's listings or viewing the applications for them.
-- **Account privacy:** password reset and code requests respond the same way whether or not an account exists.
+- **Account privacy:** password reset and code requests respond the same way whether or not an account exists. The login page does say when no account uses an email, so it can offer registration; its rate limit slows anyone checking many addresses.
 - **Request protection:** antiforgery validation on every form submission, HttpOnly cookies, login lockout and open-redirect checks.
 - **Rate limiting:** login, email code and password reset forms accept 20 submissions a minute per address and form.
 - **Friendly error pages** for 400, 403, 404, 413, 429 and unexpected errors, without technical details.
