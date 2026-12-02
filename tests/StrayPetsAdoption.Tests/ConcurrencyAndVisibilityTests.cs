@@ -100,7 +100,7 @@ public class ConcurrencyAndVisibilityTests : IDisposable
         await using (var db = _database.CreateContext())
         {
             var edit = new ListingEdit(TestDatabase.DetailsOf(pet, "Admin"), ModerationNote: null, RemovePhotoIds: [], formVersion);
-            var result = await new ListingModerationService(db, new NoPhotoStorage()).EditAsync(pet.Id, admin.Id, edit, "Typo");
+            var result = await new ListingModerationService(db, new NoPhotoStorage(), TestDatabase.Addresses).EditAsync(pet.Id, admin.Id, edit, "Typo");
             Assert.Equal(ModerationResult.Conflict, result);
         }
 
@@ -121,7 +121,7 @@ public class ConcurrencyAndVisibilityTests : IDisposable
 
         await using (var db = _database.CreateContext())
         {
-            var removed = await new ListingModerationService(db, new NoPhotoStorage()).RemoveAsync(pet.Id, admin.Id, "Duplicate");
+            var removed = await new ListingModerationService(db, new NoPhotoStorage(), TestDatabase.Addresses).RemoveAsync(pet.Id, admin.Id, "Duplicate");
             Assert.Equal(ModerationResult.Success, removed);
         }
 
@@ -146,7 +146,7 @@ public class ConcurrencyAndVisibilityTests : IDisposable
         Assert.Contains(history, a => a.PetId == pet.Id && a.Pet!.Name == pet.Name);
 
         // Admin: listed and found.
-        var admins = new ListingModerationService(context, new NoPhotoStorage());
+        var admins = new ListingModerationService(context, new NoPhotoStorage(), TestDatabase.Addresses);
         Assert.Contains((await admins.SearchAsync(search: null, removedOnly: true, pageNumber: 1)).Items, p => p.Id == pet.Id);
         Assert.NotNull(await admins.FindAsync(pet.Id));
     }
@@ -167,7 +167,7 @@ public class ConcurrencyAndVisibilityTests : IDisposable
 
         await using (var db = _database.CreateContext())
         {
-            await new ListingModerationService(db, new NoPhotoStorage()).RemoveAsync(pet.Id, _database.Admin.Id, "Check");
+            await new ListingModerationService(db, new NoPhotoStorage(), TestDatabase.Addresses).RemoveAsync(pet.Id, _database.Admin.Id, "Check");
         }
 
         await using (var db = _database.CreateContext())
@@ -189,7 +189,7 @@ public class ConcurrencyAndVisibilityTests : IDisposable
         var admin = _database.Admin;
         await using (var db = _database.CreateContext())
         {
-            var admins = new ListingModerationService(db, new NoPhotoStorage());
+            var admins = new ListingModerationService(db, new NoPhotoStorage(), TestDatabase.Addresses);
             await admins.RemoveAsync(pet.Id, admin.Id, "Check");
             Assert.Equal(ModerationResult.Success, await admins.RestoreAsync(pet.Id, admin.Id, "Fine"));
         }
@@ -198,7 +198,7 @@ public class ConcurrencyAndVisibilityTests : IDisposable
         Assert.Single((await new PetCatalogService(context).SearchAsync(new PetSearchCriteria())).Items);
     }
 
-    private static PetManagementService Owner(ApplicationDbContext db) => new(db, new NoPhotoStorage());
+    private static PetManagementService Owner(ApplicationDbContext db) => new(db, new NoPhotoStorage(), TestDatabase.Addresses);
 
     public void Dispose() => _database.Dispose();
 }

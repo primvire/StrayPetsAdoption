@@ -31,8 +31,15 @@ public class PetFormViewModel
     [Required, StringLength(4000), Display(Name = "Story")]
     public string Story { get; set; } = string.Empty;
 
-    [Required, StringLength(200)]
-    public string Location { get; set; } = string.Empty;
+    // Location, from the PSGC lists (typed when JavaScript is off). Stored as "City, Province" for browsing.
+    [Required(ErrorMessage = "Choose the region."), StringLength(100)]
+    public string Region { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Choose the province (or NCR district)."), StringLength(100), Display(Name = "Province or NCR district")]
+    public string Province { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Choose the city or municipality."), StringLength(100), Display(Name = "City or municipality")]
+    public string CityOrMunicipality { get; set; } = string.Empty;
 
     /// <summary>Ticked personality traits; combined into one flags value.</summary>
     [Display(Name = "Personality")]
@@ -72,7 +79,9 @@ public class PetFormViewModel
         Size = pet.Size;
         HealthStatus = pet.HealthStatus;
         Story = pet.Story;
-        Location = pet.Location;
+        Region = pet.Region ?? string.Empty;
+        Province = pet.Province ?? string.Empty;
+        CityOrMunicipality = pet.CityOrMunicipality ?? string.Empty;
         Traits = Enum.GetValues<PersonalityTraits>().Where(t => t != PersonalityTraits.None && pet.PersonalityTraits.HasFlag(t)).ToList();
         GoodWithKids = pet.GoodWithKids;
         GoodWithCats = pet.GoodWithCats;
@@ -107,8 +116,11 @@ public class PetFormViewModel
         Size!.Value,
         HealthStatus.Trim(),
         Story.Trim(),
-        Location.Trim())
+        Services.Pets.PetLocation.Describe(CityOrMunicipality.Trim(), Province.Trim()))
     {
+        Region = Region.Trim(),
+        Province = Province.Trim(),
+        CityOrMunicipality = CityOrMunicipality.Trim(),
         PersonalityTraits = Traits.Where(Enum.IsDefined).Aggregate(PersonalityTraits.None, (all, trait) => all | trait),
         GoodWithKids = Defined(GoodWithKids),
         GoodWithCats = Defined(GoodWithCats),

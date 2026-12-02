@@ -24,14 +24,16 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 - Reset a forgotten password with an emailed code
 
 ### Adopter
-- Apply for a pet with a reason, living situation, other pets, contact number and home address, chosen from Region > Province > City/Municipality > Barangay lists and pre-filled next time
-- Get an email when an application is approved
+- Apply for a pet with a reason, living situation, other pets, contact number and home address, chosen from Region > Province > City/Municipality > Barangay lists and pre-filled from the profile or the last application
+- Save the address to the profile from the application form; only the city and province are public
+- Get an email when an application is approved, or a polite one when it is not
 - Track every application in **My applications**
 - Cancel a pending application, and apply again later if the pet is still open
 
 ### Rescuer
 - Create, edit, and delete or archive own listings, with up to 8 captioned photos and a main photo
 - Describe personality, compatibility, spayed/neutered status, vaccinations, FIV/FeLV and medical notes, and ask for a foster home
+- Choose each pet's location from the same lists, starting with the profile's location, so browsing by location matches
 - Get an email with the full application whenever someone applies
 - Review applications, see which applicants are verified, and approve or reject them
 - Apply for an upgrade to Shelter with official documents
@@ -90,7 +92,13 @@ The [QA testing guide](QA_TESTING.md) has the exact commands for each step, trou
 dotnet test
 ```
 
-The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 105 tests cover pet status changes, who may apply, optimistic concurrency, the removed-listing filter, password reset codes, the codes sent on registration and login, the terms agreement, profiles and their links, photo storage, pet photos and profile fields, the address list and application emails. Row locks are SQL Server only, so concurrent requests are not covered there.
+The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 130 tests cover pet status changes, who may apply, optimistic concurrency, the removed-listing filter, password reset codes, the codes sent on registration and login, the terms agreement, profiles and their links, photo storage, pet photos and profile fields, the address list, the address shared between profiles and applications, pet locations and application emails.
+
+The address dropdown script has its own check, which needs only Node.js:
+
+```text
+node tests/js/address-cascade.test.js
+``` Row locks are SQL Server only, so concurrent requests are not covered there.
 
 ## Address data
 

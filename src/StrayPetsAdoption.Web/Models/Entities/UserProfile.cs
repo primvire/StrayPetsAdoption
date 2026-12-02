@@ -17,7 +17,24 @@ public class UserProfile : IHasUpdatedAt
     /// <summary>A server-generated <c>/uploads/avatars/...</c> address, never one supplied by the member.</summary>
     public string? AvatarUrl { get; set; }
 
-    public string? City { get; set; }
+    // Address, from the PSGC lists; it may stop at any level. Only the city or municipality and province are
+    // public; the rest pre-fills adoption applications.
+    public string? Region { get; set; }
+
+    public string? Province { get; set; }
+
+    public string? CityOrMunicipality { get; set; }
+
+    public string? Barangay { get; set; }
+
+    public string? StreetAddress { get; set; }
+
+    public string? PostalCode { get; set; }
+
+    /// <summary>Private: pre-fills adoption applications and is never shown on the public page.</summary>
+    public string? ContactNumber { get; set; }
+
+    public bool HasAddress => Region is not null;
 
     /// <summary>Rescuers and shelters only: the areas they rescue in or serve.</summary>
     public string? ServiceArea { get; set; }

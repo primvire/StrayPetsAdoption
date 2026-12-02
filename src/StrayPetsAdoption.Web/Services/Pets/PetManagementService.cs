@@ -2,12 +2,14 @@ using Microsoft.EntityFrameworkCore;
 using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Applications;
 using StrayPetsAdoption.Web.Services.Photos;
 
 namespace StrayPetsAdoption.Web.Services.Pets;
 
-public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos) : IPetManagementService
+public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos, IPhilippineAddressDirectory addresses)
+    : IPetManagementService
 {
     // Owners keep seeing listings an administrator removed, with the moderator's note.
     public async Task<IReadOnlyList<Pet>> ListAsync(string rescuerId) => await db.Pets
@@ -23,6 +25,12 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos)
         .Include(p => p.Photos)
         .SingleOrDefaultAsync(p => p.Id == petId && p.RescuerId == rescuerId && !p.IsArchived);
 
+    public async Task<(string? Region, string? Province, string? CityOrMunicipality)> GetDefaultLocationAsync(string rescuerId) =>
+        await db.UserProfiles
+            .Where(p => p.UserId == rescuerId)
+            .Select(p => new ValueTuple<string?, string?, string?>(p.Region, p.Province, p.CityOrMunicipality))
+            .SingleOrDefaultAsync();
+
     public async Task<bool> CanPublishAsync(string rescuerId) =>
         await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == rescuerId)
             is { IsVerified: true, IsSuspended: false };
@@ -34,6 +42,12 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos)
             return PetSaveResult.Unverified;
         }
 
+        if (PetLocation.Normalize(details, addresses) is not { } located)
+        {
+            return PetSaveResult.InvalidLocation;
+        }
+
+        details = located;
         var upload = await photos.SaveAsync(photo, PhotoCategory.Pets);
         if (upload.Error is not null)
         {
@@ -75,7 +89,12 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos)
             return PetSaveResult.Unverified;
         }
 
-        details.ApplyTo(pet);
+        if (PetLocation.Normalize(details, addresses) is not { } located)
+        {
+            return PetSaveResult.InvalidLocation;
+        }
+
+        located.ApplyTo(pet);
         pet.SetFosterNeeded(fosterNeeded, await db.HasPendingApplicationsAsync(pet.Id));
 
         // The save succeeds only if nobody changed the listing since the form was opened.

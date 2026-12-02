@@ -112,16 +112,14 @@ public class AddressTests : IDisposable
     }
 
     [Fact]
-    public async Task New_form_is_prefilled_from_the_last_application_or_the_profile_city()
+    public async Task New_form_is_prefilled_from_the_last_application_when_the_profile_is_empty()
     {
         var (petId, adopterId) = await SetUpAsync();
         await using (var db = _database.CreateContext())
         {
-            db.UserProfiles.Add(new() { UserId = adopterId, City = "Imus" });
-            await db.SaveChangesAsync();
             var model = new ApplicationFormViewModel();
             model.Prefill(await _database.Applications(db).GetPrefillAsync(adopterId));
-            Assert.Equal(("Imus", "", ""), (model.CityOrMunicipality, model.Region, model.ContactNumber));
+            Assert.Equal(("", "", "", true), (model.CityOrMunicipality, model.Region, model.ContactNumber, model.SaveToProfile));
         }
 
         await using (var db = _database.CreateContext())

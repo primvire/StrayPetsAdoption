@@ -10,10 +10,13 @@ public interface IPetManagementService
     /// <summary>The pet with its photos; null when it does not exist, is archived or belongs to someone else.</summary>
     Task<Pet?> FindEditableAsync(int petId, string rescuerId);
 
+    /// <summary>The location from the rescuer's profile, to start a new listing with; any part may be null.</summary>
+    Task<(string? Region, string? Province, string? CityOrMunicipality)> GetDefaultLocationAsync(string rescuerId);
+
     /// <summary>Only verified accounts may create or edit listings.</summary>
     Task<bool> CanPublishAsync(string rescuerId);
 
-    /// <summary>The photo becomes the listing's primary photo.</summary>
+    /// <summary>The photo becomes the listing's primary photo. The location must come from the PSGC lists.</summary>
     Task<PetSaveResult> CreateAsync(string rescuerId, PetDetails details, IFormFile photo, bool fosterNeeded = false);
 
     /// <summary>Fails with a conflict when the listing changed after <paramref name="rowVersion"/> was read.</summary>

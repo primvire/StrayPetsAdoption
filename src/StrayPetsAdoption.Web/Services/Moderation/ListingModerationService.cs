@@ -2,12 +2,14 @@ using Microsoft.EntityFrameworkCore;
 using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.Services.Photos;
 
 namespace StrayPetsAdoption.Web.Services.Moderation;
 
-public class ListingModerationService(ApplicationDbContext db, IPhotoStorage photos) : IListingModerationService
+public class ListingModerationService(ApplicationDbContext db, IPhotoStorage photos, IPhilippineAddressDirectory addresses)
+    : IListingModerationService
 {
     private const int PageSize = 25;
 
@@ -35,6 +37,12 @@ public class ListingModerationService(ApplicationDbContext db, IPhotoStorage pho
 
     public async Task<ModerationResult> EditAsync(int petId, string adminId, ListingEdit edit, string reason)
     {
+        if (PetLocation.Normalize(edit.Details, addresses) is not { } located)
+        {
+            return ModerationResult.InvalidLocation;
+        }
+
+        edit = edit with { Details = located };
         var removedPhotos = new List<string?>();
         var result = await ChangeAsync(petId, adminId, reason, ModerationAction.ListingEdited, edit.RowVersion, pet =>
         {

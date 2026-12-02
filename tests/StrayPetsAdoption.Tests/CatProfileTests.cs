@@ -41,7 +41,7 @@ public class CatProfileTests : IDisposable
         var form = new PetFormViewModel
         {
             Name = "Mingming", Species = PetSpecies.Cat, AgeMonths = 12, Sex = PetSex.Female, Size = PetSize.Small,
-            HealthStatus = "Healthy", Story = "Story", Location = "Imus",
+            HealthStatus = "Healthy", Story = "Story", Region = "CALABARZON", Province = "Cavite", CityOrMunicipality = "Imus",
             Traits = [PersonalityTraits.Shy, PersonalityTraits.Calm, (PersonalityTraits)4096],
             GoodWithCats = (Compatibility)42,
         };
@@ -164,7 +164,7 @@ public class CatProfileTests : IDisposable
     {
         var version = (await _database.GetPetAsync(petId)).RowVersion;
         await using var db = _database.CreateContext();
-        var result = await new PetManagementService(db, new NoPhotoStorage()).UpdateAsync(petId, rescuerId, details, version, fosterNeeded);
+        var result = await new PetManagementService(db, new NoPhotoStorage(), TestDatabase.Addresses).UpdateAsync(petId, rescuerId, details, version, fosterNeeded);
         Assert.Equal(petId, result.PetId);
     }
 

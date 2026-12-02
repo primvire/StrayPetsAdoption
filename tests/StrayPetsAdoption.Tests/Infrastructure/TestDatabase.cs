@@ -93,7 +93,10 @@ public sealed class TestDatabase : IDisposable
             Size = PetSize.Small,
             HealthStatus = "Vaccinated",
             Story = "Friendly",
-            Location = "Quezon City",
+            Location = "Quezon City, Second District",
+            Region = "NCR (National Capital Region)",
+            Province = "Second District",
+            CityOrMunicipality = "Quezon City",
         };
         pet.AddPhoto($"/uploads/pets/{Guid.NewGuid():N}.jpg");
 
@@ -127,7 +130,12 @@ public sealed class TestDatabase : IDisposable
     }
 
     public static PetDetails DetailsOf(Pet pet, string? name = null) => new(
-        name ?? pet.Name, pet.Species, pet.Breed, pet.AgeMonths, pet.Sex, pet.Size, pet.HealthStatus, pet.Story, pet.Location);
+        name ?? pet.Name, pet.Species, pet.Breed, pet.AgeMonths, pet.Sex, pet.Size, pet.HealthStatus, pet.Story, pet.Location)
+    {
+        Region = pet.Region,
+        Province = pet.Province,
+        CityOrMunicipality = pet.CityOrMunicipality,
+    };
 
     public void Dispose() => _connection.Dispose();
 }

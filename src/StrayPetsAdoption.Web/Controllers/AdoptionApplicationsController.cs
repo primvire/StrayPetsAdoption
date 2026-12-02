@@ -43,8 +43,7 @@ public class AdoptionApplicationsController(
         var result = await applications.ApplyAsync(model.PetId, AdopterId, model.ToDetails());
         if (result == ApplyResult.InvalidAddress)
         {
-            ModelState.AddModelError(nameof(model.Barangay),
-                "This region, province, city or municipality and barangay do not belong together. Choose them from the lists, or check the spelling.");
+            ModelState.AddModelError(nameof(model.Barangay), Services.Addresses.AddressMessages.Mismatch);
             return await FormAsync(model);
         }
 

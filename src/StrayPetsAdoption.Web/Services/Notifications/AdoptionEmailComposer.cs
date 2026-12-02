@@ -96,6 +96,34 @@ public class AdoptionEmailComposer(string baseUrl)
         return new EmailMessage(adopter.Email!, OneLine($"Your application to adopt {pet.Name} was approved"), text.ToString(), html.ToString());
     }
 
+    /// <summary>To an applicant who was not chosen: a polite notice with a way to keep looking.</summary>
+    /// <param name="adoptedByAnother">The pet went to another applicant, rather than the rescuer declining this one.</param>
+    public EmailMessage Rejected(Pet pet, ApplicationUser rescuer, ApplicationUser adopter, bool adoptedByAnother)
+    {
+        var browseUrl = $"{_baseUrl}/Pets";
+        var reason = adoptedByAnother
+            ? $"{pet.Name} has been adopted by another applicant, so your application was closed."
+            : $"{rescuer.DisplayName} has decided not to go ahead with your application for {pet.Name}.";
+        const string thanks = "Thank you for offering a home. Many other pets are still waiting, and you are welcome to apply for them.";
+
+        var text = new StringBuilder()
+            .AppendLine($"Hello {adopter.FullName},")
+            .AppendLine()
+            .AppendLine(reason)
+            .AppendLine()
+            .AppendLine(thanks)
+            .AppendLine()
+            .AppendLine($"Browse pets: {browseUrl}");
+
+        var html = new StringBuilder()
+            .Append($"<p>Hello {Encode(adopter.FullName)},</p>")
+            .Append($"<p>{Encode(reason)}</p>")
+            .Append($"<p>{Encode(thanks)}</p>")
+            .Append($"<p><a href=\"{Encode(browseUrl)}\">Browse pets</a></p>");
+
+        return new EmailMessage(adopter.Email!, OneLine($"Update on your application for {pet.Name}"), text.ToString(), html.ToString());
+    }
+
     public static string FullAddress(AdoptionApplication application) => string.Join(", ", new[]
     {
         application.StreetAddress,

@@ -32,6 +32,12 @@ public record PetDetails(
 
     public string? MedicalNotes { get; init; }
 
+    public string? Region { get; init; }
+
+    public string? Province { get; init; }
+
+    public string? CityOrMunicipality { get; init; }
+
     public void ApplyTo(Pet pet)
     {
         pet.Name = Name;
@@ -43,6 +49,9 @@ public record PetDetails(
         pet.HealthStatus = HealthStatus;
         pet.Story = Story;
         pet.Location = Location;
+        pet.Region = Region;
+        pet.Province = Province;
+        pet.CityOrMunicipality = CityOrMunicipality;
         pet.PersonalityTraits = PersonalityTraits;
         pet.GoodWithKids = GoodWithKids;
         pet.GoodWithCats = GoodWithCats;

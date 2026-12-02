@@ -28,7 +28,15 @@ public class Pet : AuditableEntity
     /// <summary>The pet's story: how it was found and what it is like.</summary>
     public required string Story { get; set; }
 
+    /// <summary>"City, Province", built from the three fields below; older listings may have free text.</summary>
     public required string Location { get; set; }
+
+    // From the PSGC lists. Null only on listings created before locations were chosen from them.
+    public string? Region { get; set; }
+
+    public string? Province { get; set; }
+
+    public string? CityOrMunicipality { get; set; }
 
     public PersonalityTraits PersonalityTraits { get; set; }
 

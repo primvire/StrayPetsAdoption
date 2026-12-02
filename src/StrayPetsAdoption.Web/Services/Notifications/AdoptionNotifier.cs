@@ -13,6 +13,9 @@ public interface IAdoptionNotifier
 
     /// <summary>Congratulates the adopter whose application was approved.</summary>
     Task<bool> ApprovedAsync(int applicationId);
+
+    /// <summary>Tells an adopter their application was rejected, or closed because the pet went to someone else.</summary>
+    Task<bool> RejectedAsync(int applicationId, bool adoptedByAnother);
 }
 
 public class AdoptionNotifier(
@@ -40,6 +43,14 @@ public class AdoptionNotifier(
         return application is not null && await SendAsync(
             Composer.Approved(application.Pet!, application.Pet!.Rescuer!, application.Adopter!, ApprovedFollowUpPath),
             "Approval", applicationId);
+    }
+
+    public async Task<bool> RejectedAsync(int applicationId, bool adoptedByAnother)
+    {
+        var application = await LoadAsync(applicationId);
+        return application is not null && await SendAsync(
+            Composer.Rejected(application.Pet!, application.Pet!.Rescuer!, application.Adopter!, adoptedByAnother),
+            "Rejection", applicationId);
     }
 
     private Task<Models.Entities.AdoptionApplication?> LoadAsync(int applicationId) => db.AdoptionApplications

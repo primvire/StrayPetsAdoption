@@ -35,11 +35,26 @@
         <span asp-validation-for="Size" class="text-danger"></span>
     </div>
 </div>
-<div class="mb-3">
-    <label asp-for="Location" class="form-label"></label>
-    <input asp-for="Location" class="form-control" />
-    <span asp-validation-for="Location" class="text-danger"></span>
-</div>
+<fieldset class="mb-3">
+    <legend class="h6">Where the pet is</legend>
+    <div class="row">
+        <div class="col-sm-4 mb-2">
+            <label asp-for="Region" class="form-label"></label>
+            <input asp-for="Region" class="form-control" data-address-level="region" />
+            <span asp-validation-for="Region" class="text-danger"></span>
+        </div>
+        <div class="col-sm-4 mb-2">
+            <label asp-for="Province" class="form-label"></label>
+            <input asp-for="Province" class="form-control" data-address-level="province" />
+            <span asp-validation-for="Province" class="text-danger"></span>
+        </div>
+        <div class="col-sm-4 mb-2">
+            <label asp-for="CityOrMunicipality" class="form-label"></label>
+            <input asp-for="CityOrMunicipality" class="form-control" data-address-level="city" />
+            <span asp-validation-for="CityOrMunicipality" class="text-danger"></span>
+        </div>
+    </div>
+</fieldset>
 <div class="mb-3">
     <label asp-for="Story" class="form-label"></label>
     <textarea asp-for="Story" class="form-control" rows="5" placeholder="How you found them, how they are now and what kind of home suits them"></textarea>

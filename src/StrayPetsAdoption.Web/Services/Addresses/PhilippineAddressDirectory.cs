@@ -7,6 +7,14 @@ namespace StrayPetsAdoption.Web.Services.Addresses;
 
 public record AddressOption(string Code, string Name);
 
+/// <summary>Official spellings for the levels given; later levels are null when they were left empty.</summary>
+public record PlaceMatch(string? Region, string? Province, string? CityOrMunicipality, string? Barangay)
+{
+    public static PlaceMatch Empty { get; } = new(null, null, null, null);
+
+    public bool IsEmpty => Region is null;
+}
+
 /// <summary>An address whose region, province, city or municipality and barangay are spelled as in the PSGC.</summary>
 public record PhilippineAddress(
     string Region,
@@ -39,6 +47,12 @@ public interface IPhilippineAddressDirectory
     /// </summary>
     (string Region, string Province, string CityOrMunicipality, string Barangay)? Resolve(
         string? region, string? province, string? cityOrMunicipality, string? barangay);
+
+    /// <summary>
+    /// Like <see cref="Resolve"/>, but the address may stop at any level: region only, region and province, and so on.
+    /// Null when a level does not match or one is skipped; <see cref="PlaceMatch.Empty"/> when all are empty.
+    /// </summary>
+    PlaceMatch? ResolvePlace(string? region, string? province, string? cityOrMunicipality, string? barangay);
 }
 
 public sealed class PhilippineAddressDirectory : IPhilippineAddressDirectory
@@ -94,6 +108,28 @@ public sealed class PhilippineAddressDirectory : IPhilippineAddressDirectory
         return open < 0 || !region.Name.EndsWith(')')
             ? [region.Name]
             : [region.Name, region.Name[..open], region.Name[(open + 2)..^1]];
+    }
+
+    public PlaceMatch? ResolvePlace(string? region, string? province, string? cityOrMunicipality, string? barangay)
+    {
+        string?[] typed = [region, province, cityOrMunicipality, barangay];
+        var given = typed.TakeWhile(t => !string.IsNullOrWhiteSpace(t)).Count();
+        if (typed.Skip(given).Any(t => !string.IsNullOrWhiteSpace(t)))
+        {
+            return null; // a level was skipped
+        }
+
+        if (given == 0)
+        {
+            return PlaceMatch.Empty;
+        }
+
+        var r = Find(_regions.Values, region, RegionNames);
+        var p = given < 2 || r is null ? null : Find(r.Provinces, province, x => [x.Name]);
+        var m = given < 3 || p is null ? null : Find(p.Places, cityOrMunicipality, x => [x.Name]);
+        var b = given < 4 || m is null ? null : Find(m.Barangays, barangay, x => [x]);
+        var found = new object?[] { r, p, m, b }.TakeWhile(x => x is not null).Count();
+        return found < given ? null : new PlaceMatch(r?.Name, p?.Name, m?.Name, b);
     }
 
     private static T? Find<T>(IEnumerable<T> items, string? typed, Func<T, string[]> names)

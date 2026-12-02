@@ -5,7 +5,7 @@ namespace StrayPetsAdoption.Web.Services.Applications;
 /// <summary>What an adopter may do with their own applications.</summary>
 public interface IAdopterApplicationService
 {
-    /// <summary>Contact number and address from the adopter's latest application, or the city from their profile.</summary>
+    /// <summary>Contact number and address from the adopter's profile, or else from their latest application.</summary>
     Task<ApplicationPrefill> GetPrefillAsync(string adopterId);
 
     /// <summary>Reports whether <see cref="ApplyAsync"/> would currently succeed.</summary>

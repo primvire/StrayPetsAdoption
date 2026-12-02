@@ -43,10 +43,16 @@ public class ApplicationFormViewModel
     [Required, StringLength(200), Display(Name = "House number, street, subdivision")]
     public string StreetAddress { get; set; } = string.Empty;
 
-    [Required, RegularExpression("^[0-9]{4}$", ErrorMessage = "Enter the 4-digit postal code."), Display(Name = "Postal code")]
+    [Required, RegularExpression(AddressMessages.PostalCodePattern, ErrorMessage = AddressMessages.PostalCode), Display(Name = "Postal code")]
     public string PostalCode { get; set; } = string.Empty;
 
-    /// <summary>Fills empty fields from the adopter's last application, or the city from their profile.</summary>
+    [Display(Name = "Save this address to my profile")]
+    public bool SaveToProfile { get; set; }
+
+    /// <summary>
+    /// Fills empty fields from the profile, or else the last application. The save-to-profile box starts ticked when
+    /// the profile has no address yet.
+    /// </summary>
     public void Prefill(ApplicationPrefill prefill)
     {
         if (string.IsNullOrEmpty(ContactNumber))
@@ -59,10 +65,8 @@ public class ApplicationFormViewModel
             (Region, Province, CityOrMunicipality, Barangay, StreetAddress, PostalCode) =
                 (address.Region, address.Province, address.CityOrMunicipality, address.Barangay, address.StreetAddress, address.PostalCode);
         }
-        else if (string.IsNullOrEmpty(CityOrMunicipality))
-        {
-            CityOrMunicipality = prefill.City ?? string.Empty;
-        }
+
+        SaveToProfile = !prefill.ProfileHasAddress;
     }
 
     /// <summary>Call only when model validation has passed.</summary>
@@ -71,5 +75,8 @@ public class ApplicationFormViewModel
         LivingSituation.Trim(),
         string.IsNullOrWhiteSpace(OtherPets) ? null : OtherPets.Trim(),
         ContactNumber.Trim(),
-        new PhilippineAddress(Region.Trim(), Province.Trim(), CityOrMunicipality.Trim(), Barangay.Trim(), StreetAddress.Trim(), PostalCode.Trim()));
+        new PhilippineAddress(Region.Trim(), Province.Trim(), CityOrMunicipality.Trim(), Barangay.Trim(), StreetAddress.Trim(), PostalCode.Trim()))
+    {
+        SaveToProfile = SaveToProfile,
+    };
 }

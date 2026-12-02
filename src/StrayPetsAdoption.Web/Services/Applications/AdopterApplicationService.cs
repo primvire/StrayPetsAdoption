@@ -53,6 +53,10 @@ public class AdopterApplicationService(
             };
             db.AdoptionApplications.Add(application);
             pet!.SyncStatusWithApplications(hasPendingApplications: true);
+            if (details.SaveToProfile)
+            {
+                await SaveToProfileAsync(adopterId, application);
+            }
 
             try
             {
@@ -75,28 +79,38 @@ public class AdopterApplicationService(
 
     public async Task<ApplicationPrefill> GetPrefillAsync(string adopterId)
     {
+        var profile = await db.UserProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.UserId == adopterId);
         var latest = await db.AdoptionApplications
             .AsNoTracking()
-            .Where(a => a.AdopterId == adopterId && a.Region != null)
-            .OrderByDescending(a => a.Id)
-            .FirstOrDefaultAsync();
-        if (latest is not null)
-        {
-            return new ApplicationPrefill(
-                latest.ContactNumber,
-                new PhilippineAddress(
-                    latest.Region!, latest.Province ?? string.Empty, latest.CityOrMunicipality ?? string.Empty,
-                    latest.Barangay ?? string.Empty, latest.StreetAddress ?? string.Empty, latest.PostalCode ?? string.Empty),
-                latest.CityOrMunicipality);
-        }
-
-        var city = await db.UserProfiles.Where(p => p.UserId == adopterId).Select(p => p.City).SingleOrDefaultAsync();
-        var lastContact = await db.AdoptionApplications
             .Where(a => a.AdopterId == adopterId)
             .OrderByDescending(a => a.Id)
-            .Select(a => a.ContactNumber)
             .FirstOrDefaultAsync();
-        return new ApplicationPrefill(lastContact, Address: null, city);
+
+        // The profile wins for each part it has; the address is taken whole from one place, never mixed.
+        var address = profile is { HasAddress: true }
+            ? new PhilippineAddress(
+                profile.Region!, profile.Province ?? string.Empty, profile.CityOrMunicipality ?? string.Empty,
+                profile.Barangay ?? string.Empty, profile.StreetAddress ?? string.Empty, profile.PostalCode ?? string.Empty)
+            : latest?.Region is null ? null
+            : new PhilippineAddress(
+                latest.Region, latest.Province ?? string.Empty, latest.CityOrMunicipality ?? string.Empty,
+                latest.Barangay ?? string.Empty, latest.StreetAddress ?? string.Empty, latest.PostalCode ?? string.Empty);
+
+        return new ApplicationPrefill(profile?.ContactNumber ?? latest?.ContactNumber, address, profile?.HasAddress == true);
+    }
+
+    /// <summary>Copies the application's checked address to the profile, and its contact number if the profile has none.</summary>
+    private async Task SaveToProfileAsync(string adopterId, AdoptionApplication application)
+    {
+        var profile = await db.UserProfiles.SingleOrDefaultAsync(p => p.UserId == adopterId)
+            ?? db.UserProfiles.Add(new UserProfile { UserId = adopterId }).Entity;
+        profile.Region = application.Region;
+        profile.Province = application.Province;
+        profile.CityOrMunicipality = application.CityOrMunicipality;
+        profile.Barangay = application.Barangay;
+        profile.StreetAddress = application.StreetAddress;
+        profile.PostalCode = application.PostalCode;
+        profile.ContactNumber ??= application.ContactNumber;
     }
 
     public async Task<ApplicationChangeResult> WithdrawAsync(int applicationId, string adopterId)

@@ -1,12 +1,14 @@
-// Turns the four address text boxes (data-address-level="region|province|city|barangay") into cascading
-// dropdowns filled from /Address/*. Without JavaScript, or if a lookup fails, the text boxes stay as they are.
+// Turns the address text boxes (data-address-level="region|province|city|barangay") into cascading dropdowns
+// filled from /Address/*. A form may use the first levels only, such as region, province and city for a pet's
+// location. Without JavaScript, or if a lookup fails, the text boxes stay as they are.
 (function () {
     "use strict";
 
-    const levels = ["region", "province", "city", "barangay"];
+    const allLevels = ["region", "province", "city", "barangay"];
     const urls = { province: "/Address/Provinces/", city: "/Address/Cities/", barangay: "/Address/Barangays/" };
-    const inputs = Object.fromEntries(levels.map(level => [level, document.querySelector(`[data-address-level="${level}"]`)]));
-    if (levels.some(level => !inputs[level])) {
+    const inputs = Object.fromEntries(allLevels.map(level => [level, document.querySelector(`[data-address-level="${level}"]`)]));
+    const levels = allLevels.filter(level => inputs[level]);
+    if (levels.length === 0 || levels.some((level, index) => level !== allLevels[index])) {
         return;
     }
 
@@ -16,6 +18,12 @@
         .toLowerCase().trim()
         .replace(/^city of /, "").replace(/ city$/, "")
         .replace(/\s+/g, " ");
+
+    // "Region IV-A (CALABARZON)" also answers to "Region IV-A" and "CALABARZON", as on the server.
+    const names = text => {
+        const match = /^(.*) \((.*)\)$/.exec(text);
+        return match ? [text, match[1], match[2]] : [text];
+    };
 
     async function fetchJson(url) {
         const response = await fetch(url, { headers: { Accept: "application/json" } });
@@ -50,8 +58,8 @@
             select.add(item);
         }
         select.disabled = options.length === 0;
-        const exact = [...select.options].find(o => o.value && o.value === wanted);
-        const loose = [...select.options].filter(o => o.value && key(o.value) === key(wanted));
+        const exact = [...select.options].find(o => o.value && names(o.value).includes(wanted));
+        const loose = [...select.options].filter(o => o.value && names(o.value).some(n => key(n) === key(wanted)));
         const match = exact || (loose.length === 1 ? loose[0] : null);
         select.value = match ? match.value : "";
     }
@@ -79,7 +87,9 @@
         }
 
         fill(selects.region, regions, wanted.region, placeholders.region);
-        await load(1, true);
+        if (levels.length > 1) {
+            await load(1, true);
+        }
         levels.slice(0, -1).forEach((level, index) =>
             selects[level].addEventListener("change", () => load(index + 1, false).catch(console.error)));
     }

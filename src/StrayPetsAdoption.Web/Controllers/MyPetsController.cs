@@ -19,8 +19,22 @@ public class MyPetsController(IPetManagementService pets) : Controller
     public async Task<IActionResult> Index() => View(await pets.ListAsync(RescuerId));
 
     [HttpGet]
-    public async Task<IActionResult> Create() =>
-        await pets.CanPublishAsync(RescuerId) ? View(new OwnerPetFormViewModel()) : RedirectToVerification();
+    public async Task<IActionResult> Create()
+    {
+        if (!await pets.CanPublishAsync(RescuerId))
+        {
+            return RedirectToVerification();
+        }
+
+        // Starts with the location saved on the rescuer's profile.
+        var (region, province, city) = await pets.GetDefaultLocationAsync(RescuerId);
+        return View(new OwnerPetFormViewModel
+        {
+            Region = region ?? string.Empty,
+            Province = province ?? string.Empty,
+            CityOrMunicipality = city ?? string.Empty,
+        });
+    }
 
     [HttpPost, RequestSizeLimit(MaxRequestBytes)]
     public async Task<IActionResult> Create(OwnerPetFormViewModel model)
@@ -39,6 +53,12 @@ public class MyPetsController(IPetManagementService pets) : Controller
         if (result.IsUnverified)
         {
             return RedirectToVerification();
+        }
+
+        if (result.IsInvalidLocation)
+        {
+            ModelState.AddModelError(nameof(model.CityOrMunicipality), Services.Pets.PetLocation.Required);
+            return View(model);
         }
 
         if (result.PhotoError is not null)
@@ -86,6 +106,12 @@ public class MyPetsController(IPetManagementService pets) : Controller
         if (result.IsUnverified)
         {
             return RedirectToVerification();
+        }
+
+        if (result.IsInvalidLocation)
+        {
+            ModelState.AddModelError(nameof(model.CityOrMunicipality), Services.Pets.PetLocation.Required);
+            return View(model);
         }
 
         if (result.IsConflict)

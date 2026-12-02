@@ -124,7 +124,7 @@ public class PetPhotoTests : IDisposable
         await using (var db = _database.CreateContext())
         {
             var edit = new ListingEdit(TestDatabase.DetailsOf(await LoadAsync(petId)), ModerationNote: null, ids, version);
-            Assert.Equal(ModerationResult.Success, await new ListingModerationService(db, _files).EditAsync(petId, _database.Admin.Id, edit, "Personal details visible"));
+            Assert.Equal(ModerationResult.Success, await new ListingModerationService(db, _files, TestDatabase.Addresses).EditAsync(petId, _database.Admin.Id, edit, "Personal details visible"));
         }
 
         var pet = await LoadAsync(petId);
@@ -167,7 +167,7 @@ public class PetPhotoTests : IDisposable
     }
 
     /// <summary>A service on a fresh context, as each request gets.</summary>
-    private PetManagementService Owner() => new(_database.CreateContext(), _files);
+    private PetManagementService Owner() => new(_database.CreateContext(), _files, TestDatabase.Addresses);
 
     public void Dispose() => _database.Dispose();
 

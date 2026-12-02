@@ -34,6 +34,9 @@ public class PetConfiguration : IEntityTypeConfiguration<Pet>
         builder.Property(p => p.HealthStatus).HasMaxLength(250);
         builder.Property(p => p.Story).HasMaxLength(4000);
         builder.Property(p => p.Location).HasMaxLength(200);
+        builder.Property(p => p.Region).HasMaxLength(100);
+        builder.Property(p => p.Province).HasMaxLength(100);
+        builder.Property(p => p.CityOrMunicipality).HasMaxLength(100);
         builder.Property(p => p.PhotoUrl).HasMaxLength(500);
         builder.Property(p => p.Status).HasEnumNameConversion();
         builder.Property(p => p.ModerationNote).HasMaxLength(1000);

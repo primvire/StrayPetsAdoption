@@ -51,6 +51,8 @@ public class ApplicationReviewService(ApplicationDbContext db, IAdoptionNotifier
             other.TryReject();
         }
 
+        var closedIds = competing.Select(a => a.Id).ToList();
+
         pet.MarkAdopted();
         try
         {
@@ -64,8 +66,12 @@ public class ApplicationReviewService(ApplicationDbContext db, IAdoptionNotifier
 
         await transaction.CommitAsync();
 
-        // After the commit: the adoption stands even if the email cannot be sent.
+        // After the commit: the adoption stands even if an email cannot be sent.
         await notifier.ApprovedAsync(applicationId);
+        foreach (var closedId in closedIds)
+        {
+            await notifier.RejectedAsync(closedId, adoptedByAnother: true);
+        }
         return ApplicationChangeResult.Success;
     }
 
@@ -88,6 +94,9 @@ public class ApplicationReviewService(ApplicationDbContext db, IAdoptionNotifier
         pet.SyncStatusWithApplications(await db.HasPendingApplicationsAsync(pet.Id));
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
+
+        // After the commit: the rejection stands even if the email cannot be sent.
+        await notifier.RejectedAsync(applicationId, adoptedByAnother: false);
         return ApplicationChangeResult.Success;
     }
 }

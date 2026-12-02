@@ -33,6 +33,8 @@ public class RecordingNotifier : IAdoptionNotifier
 
     public List<int> Approvals { get; } = [];
 
+    public List<(int ApplicationId, bool AdoptedByAnother)> Rejections { get; } = [];
+
     public Task<bool> NewApplicationAsync(int applicationId)
     {
         NewApplications.Add(applicationId);
@@ -42,6 +44,12 @@ public class RecordingNotifier : IAdoptionNotifier
     public Task<bool> ApprovedAsync(int applicationId)
     {
         Approvals.Add(applicationId);
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> RejectedAsync(int applicationId, bool adoptedByAnother)
+    {
+        Rejections.Add((applicationId, adoptedByAnother));
         return Task.FromResult(true);
     }
 }
