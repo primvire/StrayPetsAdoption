@@ -89,7 +89,7 @@ Withdrawing or rejecting the last pending application returns the pet to Availab
 | Framework | ASP.NET Core MVC, .NET 10 (C#) |
 | Data | Entity Framework Core 10 (Code-First), Microsoft SQL Server |
 | Accounts | ASP.NET Core Identity, cookie authentication, role-based authorization |
-| Email | MailKit over SMTP with TLS; codes are printed in the terminal when SMTP is not configured |
+| Email | Resend's HTTPS API in production; MailKit over SMTP with TLS for local QA; codes are printed in the terminal when neither is configured |
 | Images | SkiaSharp |
 | Interface | Razor views, Bootstrap 5 with the project theme (`wwwroot/css/theme.css`), IBM Plex Sans served from the app (SIL Open Font License) |
 | Testing | xUnit, EF Core with in-memory SQLite; Node.js for the page scripts |
@@ -119,13 +119,13 @@ dotnet user-secrets set "Storage:Root" "<a folder outside the repository>" --pro
 dotnet user-secrets set "Storage:EncryptionKey" "<32 random bytes in Base64>" --project src/StrayPetsAdoption.Web
 ```
 
-The connection string in `appsettings.json` points at LocalDB (`Server=(localdb)\MSSQLLocalDB;Database=StrayPetsAdoptionDb;...`). For SQL Server Express or Docker, set your own in user secrets:
+`appsettings.json` holds only placeholders. The `http` and `qa` profiles use the LocalDB connection string in `appsettings.Development.json` and `appsettings.Staging.json` (`Server=(localdb)\MSSQLLocalDB;Database=StrayPetsAdoptionDb;...`). For SQL Server Express or Docker, set your own in user secrets, which take precedence:
 
 ```text
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=<server>;Database=StrayPetsAdoptionDb;<authentication>;TrustServerCertificate=True;" --project src/StrayPetsAdoption.Web
 ```
 
-Without SMTP settings, email codes are printed in the terminal. The [QA testing guide](QA_TESTING.md) has the exact commands for Windows and macOS, how to create the encryption key, Gmail setup and troubleshooting.
+Without Resend or SMTP settings, email codes are printed in the terminal. To send real email locally, set `RESEND_API_KEY` and `Resend:FromAddress` in user secrets (`dotnet user-secrets set "Resend:ApiKey" "<key>"` also works), or use the Gmail SMTP setup. The [QA testing guide](QA_TESTING.md) has the exact commands for Windows and macOS, how to create the encryption key, Gmail setup and troubleshooting.
 
 ### 3. Create the database
 
@@ -174,18 +174,33 @@ for f in tests/js/*.test.js; do node "$f"; done
 
 On Windows PowerShell: `Get-ChildItem tests/js/*.test.js | ForEach-Object { node $_.FullName }`.
 
-The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 313 tests cover:
+The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 327 tests cover:
 
 - **Adoption lifecycle:** Available, Pending, Withdrawn and back to Available; approval rejecting every competing application; no new applications for an adopted pet; applying again after a rejection or withdrawal; only the applicant withdrawing, only while pending; decided applications staying decided; Needs foster returning when applications end; who may apply
 - **Accounts:** registration with Name, Surname and Suffix (joining, suffix spelling, required parts, column lengths, the stored parts and full name, older accounts keeping their full name, the first name in the header), the terms agreement, email and reset codes, login verification
 - **Suspension and moderation:** a suspension ending sessions that are already open (through the admin action, and through the sign-in check on its own), reinstating, listing removal and restore taking a listing off search, the home carousel and both feed rails, no applications for removed listings, suspended owners' listings hidden, admin edits, optimistic concurrency, the audit log and history
 - **Browse and the feed:** search by species words and places, the location filter, the quick filters for visitors, members and administrators (including Near me), the List a pet box only pre-filling the form for verified rescuers and shelters, featured rescuers, the foster rail and daily tips
 - **Listings:** creating with several photos (cover choice, all or nothing when one is refused, 1 to 8 photos), adding photos later, editing traits, photos and captions, pet locations, application emails
-- **Everything else:** profiles and their links, photo storage, the address lists, the adoption chat, dashboards, the Development demo data, and saved pets (including the exact JSON the page's script exchanges with the server)
+- **Everything else:** profiles and their links, photo storage, the address lists, the adoption chat, dashboards, the Development demo data, the Resend email sender and which sender each environment uses, and saved pets (including the exact JSON the page's script exchanges with the server)
 
 The scripts in `wwwroot/js` have checks that need only Node.js: the address dropdowns, chat, readiness checklist, saved pets, the photo picker (file types, the 5 MB limit, the photo limit, cover choice), the show/hide password button and the photo gallery's stack.
 
 Row locks are SQL Server only, so concurrent requests are not covered by these tests.
+
+## Deployment
+
+Production runs on **Railway** from the `Dockerfile`, with email through **Resend** and the custom domain on **Cloudflare**. [DEPLOYMENT.md](DEPLOYMENT.md) covers it step by step. Settings come only from environment variables:
+
+| Variable | Purpose |
+|---|---|
+| `ConnectionStrings__DefaultConnection` | SQL Server connection string (required) |
+| `RESEND_API_KEY`, `Resend__FromAddress` | Email over HTTPS (required in Production; SMTP ports are blocked on Railway) |
+| `Storage__EncryptionKey` | Key for stored ID documents (required) |
+| `Site__BaseUrl` | Public address used in email links |
+| `AdminSeed__Email`, `AdminSeed__Password` | Creates the administrator on first start |
+| `ASPNETCORE_ENVIRONMENT=Production`, `Storage__Root=/data` | Set by the Dockerfile |
+
+Uploaded photos and documents are written to `Storage__Root`, not into the app, so the web service needs a persistent volume at `/data`, backed up together with the database.
 
 ## Branches and releases
 

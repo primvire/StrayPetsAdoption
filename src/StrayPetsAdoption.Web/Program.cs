@@ -37,8 +37,14 @@ if (builder.Environment.IsStaging())
     builder.WebHost.UseStaticWebAssets();
 }
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
+// appsettings.json leaves it empty: Development and Staging point at LocalDB, and a server sets
+// ConnectionStrings__DefaultConnection in its environment.
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "Connection string 'DefaultConnection' is not configured. Set ConnectionStrings__DefaultConnection in the environment or user secrets.");
+}
 
 builder.AddFileStorage();
 
@@ -83,7 +89,7 @@ builder.Services.ConfigureApplicationCookie(options =>
         : CookieSecurePolicy.Always;
 });
 
-builder.Services.AddEmail(builder.Configuration);
+builder.Services.AddEmail(builder.Configuration, builder.Environment);
 builder.Services.AddSingleton<IVerificationCodeGenerator, SixDigitCodeGenerator>();
 builder.Services.AddScoped<IVerificationCodeService, VerificationCodeService>();
 builder.Services.AddScoped<IVerificationCodeMailer, VerificationCodeMailer>();
@@ -117,6 +123,9 @@ builder.Services.AddControllersWithViews(options =>
 
 builder.Services.AddReverseProxySupport(builder.Configuration);
 builder.Services.AddAuthRateLimiting(builder.Configuration);
+
+// For the platform's deploy healthcheck. Startup has already migrated the database, so it checks only that the app answers.
+builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
@@ -161,6 +170,8 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapStaticAssets();
+
+app.MapHealthChecks("/healthz");
 
 app.MapControllerRoute(
     name: "areas",
