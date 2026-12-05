@@ -10,7 +10,38 @@ Each tester runs the app on their own computer, with their own SQL Server databa
 
 ## What changed in this update
 
-Already set up? [Get updates](#5-get-updates), then follow [How to re-test this update](#how-to-re-test-this-update). Every check marked *new* or *changed* below is in Part 2. Your database is updated automatically when the app starts.
+Already set up? [Get updates](#5-get-updates), then follow [How to re-test this update](#how-to-re-test-this-update). Every check marked *new* or *changed* below is in Part 2. Your database is updated automatically when the app starts: this update adds **Name**, **Surname** and **Suffix** columns to accounts.
+
+| Area | What testers see | Checks |
+|---|---|---|
+| Look | A new design from the project's Canva file: blue header with yellow links, cream pages, the IBM Plex Sans font, light-blue rounded fields, yellow buttons for saving and a wavy yellow footer | UI-01 to UI-04 *new* |
+| Header | Search box (name, breed, city or species), heart and message icons with counts, and an account menu under your first name with **My profile**, **Account and verification** and **Log out**; on wide screens, your Verified tag and **Log out** sit in the bar | NAV-01 to NAV-04, NAV-07, NAV-08 *changed* or *new* |
+| Registration | **Name**, **Surname** and an optional **Suffix** (None, Jr., Sr., II, III, IV, V) instead of one Full name field, with examples | REG-15 to REG-19 *new* |
+| Passwords | An eye button in every password box (Log in, Register, Reset password) shows or hides what you typed | PWT-01 to PWT-04 *new* |
+| Home | A banner with the newest pets, How it works, a Browse Pets search and a carousel of recent listings on a wavy yellow band; saved pets in a row of up to 8 | SAV-20 *changed*, UI-02 *new* |
+| Browse | A grid of pet cards (photo, name, species and breed, age, status, traits, **View details**, **Adopt**), quick filters (All pets, Dogs, Cats, Urgent fosters, Saved, Near me) and, on very wide screens, a column with urgent fosters, featured rescuers and tips; search also matches cities and species words such as `dogs` or `pusa` | BRW-20 to BRW-27 *new* |
+| Listings | **List a Pet** and **Edit listing** in two columns. Choose several photos at once, preview them, pick the cover and remove any before saving; on Edit, make a photo the main one, delete it, or add more | PET-01 to PET-04, PET-07, PET-08 *changed*, PET-21 to PET-29 *new* |
+| Listings | Personality traits are pills that start with the saved ones selected; "Lap cat" is now "Lap pet" | PET-13 *changed*, PET-30 *new* |
+| Listings | A **List a pet** box above Browse for rescuers and shelters, which fills in the listing form | PET-31, PET-32 *new* |
+| Pet page | Photos in a stacked gallery with arrows, a "1 / 3" counter and thumbnails | PET-33 to PET-35 *new* |
+| Profiles | **My profile** always opens your public page, redesigned with a cover and your photo; social links show their icons | PRF-08 *changed*, PRF-15, PRF-16 *new* |
+| Admin | **Inspect** listing in two columns: name, owner, status, photos, **Remove Listing** and the start of **Edit Listing** on the left, the rest of the fields on the right | MOD-11 *changed*, MOD-27, MOD-28 *new* |
+
+### How to re-test this update
+
+1. **Update and start.** Stop the app, run `git pull origin main`, then `dotnet test` (must end with `Failed: 0`) and, if Node.js is installed, the seven script checks in [Run the automated tests](#6-run-the-automated-tests-optional). Start the app with the `http` profile.
+2. **Look and header** (UI-01 to UI-04, NAV-01 to NAV-08). Open Home, Browse and a pet signed out, then as a member and as Admin, on a wide window and a narrow one.
+3. **Accounts** (REG-15 to REG-19, PWT-01 to PWT-04). Register one new account with a suffix, and try the eye button on each password box.
+4. **Browse** (BRW-20 to BRW-27). Use the quick filters, the header search with `dogs`, `pusa` and a city, and the **Adopt** button on a card.
+5. **Listings and photos** (PET-21 to PET-35). As **Rescuer 1**, list a pet with three photos, choosing the second as the cover; edit it, add and delete photos, and change its traits. Open its page and use the gallery.
+6. **Profiles and Inspect** (PRF-15, PRF-16, MOD-27, MOD-28).
+
+**Expected after updating, not bugs:**
+- **Accounts created before this update** keep their full name; the new Name, Surname and Suffix fields stay empty for them.
+- **Log in still asks only for email and password**, not your name.
+- **The Edit page's Make main and Delete buttons act at once**, so save other changes on the form first.
+
+### Previous update (audit log, history and demo data)
 
 | Area | What testers see | Checks |
 |---|---|---|
@@ -22,20 +53,20 @@ Already set up? [Get updates](#5-get-updates), then follow [How to re-test this 
 | Rescuers | **My pets** counts every species: **Available pets**, **Total saves across your pets** and **Most saved pet** | DSH-01, SAV-21 *changed* |
 | Browse | Choosing only a **Region** also finds older listings whose typed location names a province or city in that region | BRW-19 *new* |
 
-### How to re-test this update
+How to re-test it:
 
-1. **Update and start.** Stop the app, run `git pull origin main`, then `dotnet test` (must end with `Failed: 0`) and, if Node.js is installed, the four `node tests/js/...` checks in [Run the automated tests](#6-run-the-automated-tests-optional). Start the app with the `http` profile.
+1. **Update and start** as above.
 2. **Admin pages** (ADM-01, ADM-02, ALG-01 to ALG-04). As Admin, open **Dashboard**, then **Audit log**: page through, filter by an action and search.
 3. **History** (HIS-01, HIS-02). Using an approved adoption, remove its listing as Admin, then archive another one as its rescuer, and open the application and chat as each member.
 4. **Demo data** (DEV-01 to DEV-03). Only on a database you can throw away: follow DEV-01 with an empty database, restart, then try the `qa` profile.
 5. **Counts** (DSH-01, SAV-21, SAV-22). Save one of Rescuer 1's pets as Adopter 1 and as **Rescuer 2**, list a dog as Rescuer 1, then look at **My pets**, the pet's page and Rescuer 1's profile.
 6. **Older listings by region** (BRW-19). Only if your database has listings from before locations were chosen from lists.
 
-**Expected after updating, not bugs:**
+Expected, not bugs:
 - **Your existing database gets no demo accounts.** Demo data is added only when the database has nothing but the administrator.
 - **Demo accounts' ID documents cannot be opened.** They were never uploaded; the accounts are marked verified so they can be used straight away.
 
-### Previous update (saved pets, Browse locations, Happy Tails removed)
+### Earlier update (saved pets, Browse locations, Happy Tails removed)
 
 | Area | What testers see | Checks |
 |---|---|---|
@@ -331,13 +362,18 @@ dotnet test
 
 The last line must say `Failed: 0`. The tests use their own in-memory databases; your accounts and uploads are not touched.
 
-If Node.js is installed, also check the address dropdown and chat scripts; each must end with `all passed`:
+If Node.js is installed, also check the page scripts (address dropdowns, chat, readiness checklist, saved pets, photo picker, password eye button and photo gallery). Each must end with `all passed`.
+
+Windows (PowerShell):
 
 ```text
-node tests/js/address-cascade.test.js
-node tests/js/chat.test.js
-node tests/js/readiness.test.js
-node tests/js/saved-pets.test.js
+Get-ChildItem tests/js/*.test.js | ForEach-Object { node $_.FullName }
+```
+
+Mac (Terminal):
+
+```text
+for f in tests/js/*.test.js; do node "$f"; done
 ```
 
 ### Troubleshooting
@@ -502,7 +538,8 @@ dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
 - Each account needs its own address. With Gmail, one inbox is enough: `yourname+adopter1@gmail.com` and `yourname+rescuer1@gmail.com` count as different accounts here, but both deliver to `yourname@gmail.com`.
 - In the test cases, a code is *sent* when it arrives by email or appears in the terminal.
 - Tick the **Terms of Service and Privacy Policy** box in every registration unless a check says otherwise.
-- **My profile** means the account and verification page: click your first name at the top right, then **Account and verification**.
+- **Account and verification** is the page with your ID status and upload forms: click your first name at the top right, then **Account and verification**. **My profile**, in the same menu, is your public page.
+- Register every account with its **Name** and **Surname** in separate boxes, for example Name `Juan`, Surname `Dela Cruz`, Suffix **None**.
 - There is no **Verify email** link. To reach the code page, register, or log in to the unverified account with its password.
 - Login, code and password reset forms accept 20 submissions a minute each from one computer. If you see "Too many attempts", wait a minute; only SAF-03 needs it on purpose.
 - The checklist is cumulative. Run the sections in order.
@@ -521,6 +558,7 @@ dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
 | File | Windows | Mac |
 |---|---|---|
 | `id.png`, `pet.jpg` | Draw SAMPLE in Paint and save | Type SAMPLE in TextEdit and take a screenshot with Shift+Command+4; use Preview > File > Export to save the JPEG |
+| `pet2.jpg`, `pet3.png`, `tall.jpg` | Draw SAMPLE 2 and SAMPLE 3 in two colours; for `tall.jpg`, make the picture much taller than it is wide | The same, with two more screenshots; crop one to a tall shape |
 | `cert.pdf` | In Notepad, type SAMPLE and print to *Microsoft Print to PDF* | In TextEdit, type SAMPLE and choose File > Export as PDF |
 | `fake.jpg` | In Notepad, type any text and save as `fake.jpg` with type *All files* | `echo sample > fake.jpg` |
 | `big6.jpg` | `fsutil file createnew big6.jpg 6291456` | `mkfile 6m big6.jpg` |
@@ -544,6 +582,15 @@ Mark a box only when the result matches exactly.
 - [ ] **REG-12** The account type list. *Offers Adopter, Rescuer and Shelter only; never Admin.*
 - [ ] **REG-13** Fill in a valid registration but leave the terms box unticked. *Refused: "You must agree to the Terms of Service and Privacy Policy." No account is created and no code is sent.*
 - [ ] **REG-14** Open the **Terms of Service** and **Privacy Policy** links on the registration page and in the footer. *Both pages open and show version v1.0.*
+- [ ] **REG-15** *New.* Look at the top of the registration form. *Three boxes under **Your name**: **Name** (example "Juan", with "e.g. Juan or Maria Clara" below), **Surname** (example "Dela Cruz", with "e.g. Dela Cruz or Santos") and **Suffix (optional)**, a list with None, Jr., Sr., II, III, IV and V, set to None. A line says to write the name as it appears on the valid ID.*
+- [ ] **REG-16** *New.* Leave Name empty, then Surname empty. *Refused: "Enter your name." and "Enter your surname."*
+- [ ] **REG-17** *New.* Register **Adopter 2** with Name `Maria Clara`, Surname `Santos`, Suffix **None**. *Accepted. After verifying, the top right shows `Maria`.*
+- [ ] **REG-18** *New.* Register **Rescuer 2** with Name `Jose`, Surname `Reyes`, Suffix **Jr.** *Accepted. As Admin, **Users** shows "Jose Reyes Jr.", and searching `Reyes` finds it.*
+- [ ] **REG-19** *New.* Type two spaces between the words of a name, or spaces before it. *The saved name has single spaces and none at the ends.*
+- [ ] **PWT-01** *New.* On **Register**, type a password, then click the eye button inside the box. *The password becomes readable and the icon changes to a crossed-out eye. A screen reader announces "Hide password", pressed. Click again: hidden, "Show password".*
+- [ ] **PWT-02** *New.* Do the same in **Confirm password**. *Each box has its own eye button and works on its own.*
+- [ ] **PWT-03** *New.* On **Log in**, show the password, then log in. *Login works. If the browser offers to save the password, it saves it as a password.*
+- [ ] **PWT-04** *New.* On **Choose a new password** (after a reset code, section 6), try both boxes; then turn off JavaScript and reload. *The eye buttons work. Without JavaScript they are not shown and the boxes are ordinary password boxes.*
 - [ ] **OTP-01** Within a minute of registering, log in as **Adopter 1** with the correct password. *Not signed in; the Verify email page opens with "Your email is not verified yet. Use the latest code we sent you." No new code is sent, and the code from registration still works.*
 - [ ] **OTP-02** Enter a wrong 6-digit code. *"The code is invalid or has expired."*
 - [ ] **OTP-03** Enter the correct code. *"Your email is verified." and login works.*
@@ -558,7 +605,7 @@ Mark a box only when the result matches exactly.
 - [ ] **OTP-12** Log in to an unverified account with a wrong password. *"Invalid email or password." No code is sent.*
 - [ ] **LOG-01** Log in with a wrong password. *"Invalid email or password."*
 - [ ] **LOG-02** Enter a wrong password 5 times, then the correct one. *"Too many failed attempts. Try again later." Login works after 5 minutes.*
-- [ ] **LOG-03** Log out, then open `/Profile`. *The login page opens; after login you return to the profile.*
+- [ ] **LOG-03** Log out, then open `/Profile`. *The login page opens; after login you return to **Account and verification**.*
 - [ ] **LOG-04** Log in with an email that has no account. *A popup: "Account does not exist". **Close** returns to the login page; **Register** opens registration with that email filled in.*
 - [ ] **LOG-05** Look for a **Verify email** link on the login page, the registration page and the menu. *There is none; the code page opens only after registering or logging in to an unverified account.*
 
@@ -568,10 +615,10 @@ Verify the email of every account in the table, and register **Adopter 2** and *
 
 #### Pending restrictions
 
-- [ ] **VER-01** **Adopter 1**: open My profile. *Valid ID is "Pending review" and there is no upload form.*
-- [ ] **VER-02** **Rescuer 1** and **Shelter 1**: choose **List a pet**. *Sent to the profile: "Your account must be verified before you can create or edit listings."*
+- [ ] **VER-01** **Adopter 1**: open **Account and verification**. *Valid ID is "Pending review" and there is no upload form.*
+- [ ] **VER-02** **Rescuer 1** and **Shelter 1**: choose **List a pet**. *Sent to **Account and verification**: "Your account must be verified before you can create or edit listings."*
 - [ ] **VER-03** Unapproved members. *No Verified badge in the navbar.*
-- [ ] **VER-04** **Adopter 1** (repeat after a pet exists, before approving Adopter 1): choose **Apply to Adopt**. *Sent to the profile: "Your ID must be approved before you can apply to adopt."*
+- [ ] **VER-04** **Adopter 1** (repeat after a pet exists, before approving Adopter 1): choose **Apply to Adopt**. *Sent to **Account and verification**: "Your ID must be approved before you can apply to adopt."*
 
 #### Admin review
 
@@ -588,14 +635,14 @@ Verify the email of every account in the table, and register **Adopter 2** and *
 
 #### Re-upload
 
-- [ ] **VER-15** **Adopter 2**: open My profile. *Rejected, with the reason and an upload form.*
+- [ ] **VER-15** **Adopter 2**: open **Account and verification**. *Rejected, with the reason and an upload form.*
 - [ ] **VER-16** Upload a new ID. *"Your ID was submitted for review." The status is pending and the account is back in the queue.*
 - [ ] **VER-17** **Admin**: approve it. *Adopter 2 is verified without logging in again.*
 - [ ] **VER-18** Reject the certificate of the shelter from REG-04; that shelter submits a new one. *The reason is shown, and the new one can be approved.*
 
 #### Rescuer to Shelter upgrade
 
-- [ ] **VER-19** Register one more rescuer, verify its email and, without approving it, open My profile. *No upgrade form is shown.*
+- [ ] **VER-19** Register one more rescuer, verify its email and, without approving it, open **Account and verification**. *No upgrade form is shown.*
 - [ ] **VER-20** **Rescuer 2** (approved): submit a shelter name and certificate. *Status Pending; the account stays a Verified Rescuer and can still list pets.*
 - [ ] **VER-21** **Admin**: reject it. *Still a Verified Rescuer; the reason is shown.*
 - [ ] **VER-22** Submit again and approve. *The account type becomes Shelter, the badge becomes **Verified Shelter**, the shelter name is shown, and existing listings are kept.*
@@ -604,8 +651,8 @@ Verify the email of every account in the table, and register **Adopter 2** and *
 
 Check each place once the matching account is verified. Finish these after sections 3 and 4.
 
-- [ ] **BDG-01** Navbar of Adopter, Rescuer and Shelter: **Verified Adopter**, **Verified Rescuer**, **Verified Shelter**.
-- [ ] **BDG-02** Pet cards in Browse pets.
+- [ ] **BDG-01** Header of Adopter, Rescuer and Shelter: **Verified Adopter**, **Verified Rescuer**, **Verified Shelter**, next to **Log out** on a wide window, and in the account menu under your first name on any window.
+- [ ] **BDG-02** Pet cards in Browse pets ("By [name]" with the tag).
 - [ ] **BDG-03** Pet details, beside *Listed by*. A verified shelter appears under its shelter name.
 - [ ] **BDG-04** The applicant's name on the owner's Applications page.
 - [ ] **BDG-05** A rejected, pending or suspended account. *No badge anywhere.*
@@ -614,26 +661,42 @@ Check each place once the matching account is verified. Finish these after secti
 
 #### Create, edit, delete
 
-- [ ] **PET-01** **Rescuer 1**: list a pet with `pet.jpg`. *"Pet listed." The pet is Available, and visible when signed out.*
-- [ ] **PET-02** Submit an empty form, then one without a photo. *Refused; required fields are named, and "Choose a photo."*
-- [ ] **PET-03** Use `fake.jpg`, then `cert.pdf`, as the photo. *`fake.jpg`: "The photo must be a valid JPEG, PNG or WebP image of up to 40 megapixels." `cert.pdf`: "The photo must be a .jpg, .jpeg, .png or .webp file."*
-- [ ] **PET-04** Use `big6.jpg`. *Refused: "The photo must be 5 MB or smaller."*
+- [ ] **PET-01** *Changed.* **Rescuer 1**: list a pet with `pet.jpg`. *"Pet listed." The pet is Available, and visible when signed out.*
+- [ ] **PET-02** *Changed.* Submit an empty form, then one without a photo. *Refused; required fields are named, and "Choose at least one photo."*
+- [ ] **PET-03** *Changed.* Choose `cert.pdf` as a photo; then choose `fake.jpg` and save. *`cert.pdf` is refused at once below the box: "cert.pdf is not a JPG, PNG or WebP photo." `fake.jpg` passes the box (its name ends in .jpg) but saving is refused: "fake.jpg: The photo must be a valid JPEG, PNG or WebP image of up to 40 megapixels." Nothing is listed.*
+- [ ] **PET-04** *Changed.* Choose `big6.jpg`. *Refused at once: "big6.jpg is larger than 5 MB." With JavaScript off, saving is refused: "big6.jpg: The photo must be 5 MB or smaller."*
 - [ ] **PET-05** Enter an age of -1, then 361. *Both refused.*
 - [ ] **PET-06** Enter `<script>alert(1)</script>` as the story. *Shown as plain text; nothing runs.*
-- [ ] **PET-07** Edit a pet's details. *Text changes; the photos stay. The Edit page has no photo field, only a link to **Photos**.*
-- [ ] **PET-08** On **Photos**, add a second photo, then choose **Make main photo** for it. *The gallery card and the top of the pet page show the new main photo.*
+- [ ] **PET-07** *Changed.* Edit a pet's details and save. *Text changes; the photos stay. The Edit page shows the listing's photos on the right, with **Make main** and **Delete** under each, and a box to add more.*
+- [ ] **PET-08** *Changed.* On **Edit listing**, choose **Make main** under the second photo. *"Main photo changed." The page reloads with that photo first and marked **Main photo**; the Browse card and the pet page show it.*
 - [ ] **PET-09** Upload a phone photo that contains GPS data, then download it from the site and check *Properties > Details* (Windows) or Preview's *Tools > Show Inspector* (Mac). *No GPS or camera data. Use a photo you do not mind uploading.*
 - [ ] **PET-10** Delete a pet that never had applications or moderation. *"Listing deleted." It disappears.*
 - [ ] **PET-11** Delete a pet with a pending application (during section 4). *Refused: "This pet has pending applications. Resolve them before deleting the listing."*
 - [ ] **PET-12** Delete a pet whose applications are all resolved. *"Listing archived to preserve its history." It is hidden from the public and marked Archived in My pets.*
-- [ ] **PET-13** List a cat with personality traits, spayed/neutered, vaccinations **Up to date**, FIV/FeLV **Negative** and medical notes. *The pet page shows the traits and a health checklist with each value.*
+- [ ] **PET-13** *Changed.* List a cat with personality traits (tap the pills; chosen ones turn blue with a ✓), spayed/neutered, vaccinations **Up to date**, FIV/FeLV **Negative** and medical notes. *The pet page shows the traits and a health checklist with each value.*
 - [ ] **PET-14** List a dog with an FIV/FeLV value. *The dog's page has no FIV/FeLV line.*
-- [ ] **PET-15** On **Photos**, add photos until there are 8. *The add form is replaced by "This listing has the maximum of 8 photos."*
+- [ ] **PET-15** On **Edit listing** (or **Photos**), add photos until there are 8. *The add box is replaced by "This listing has the maximum of 8 photos. Delete one to add another."*
 - [ ] **PET-16** Add a caption to a photo, then delete the main photo. *The caption shows under the photo on the pet page. After deleting, the next photo becomes the main one.*
-- [ ] **PET-17** Delete photos until one is left. *The last photo has no Delete button.*
+- [ ] **PET-17** Delete photos until one is left, on **Edit listing** and on **Photos**. *The last photo has no Delete button on either page.*
 - [ ] **PET-18** Tick **Also looking for a foster home** and save. *The pet shows **Needs foster** and a foster notice. After an application is made and withdrawn, it shows Needs foster again.*
 - [ ] **PET-19** Open **List a pet** after saving a city on your profile. *Region, province and city are already chosen. Choosing `Laguna` with `Dasmariñas` is refused: "Choose the region, province and city or municipality where the pet is."*
 - [ ] **PET-20** Save a pet in City of Dasmariñas, Cavite, then on **Browse** choose CALABARZON > Cavite > City of Dasmariñas. *The pet is found; its location reads "City of Dasmariñas, Cavite".*
+
+- [ ] **PET-21** *New.* Open **List a Pet** on a wide window. *Two columns: on the left Name; Species and Breed; Age (months), Sex and Size; Health summary; Story and details; then **Save** and **Cancel**. On the right Location (Region, Province, City or municipality, one under another) and **Photos (JPG, PNG, or WebP, up to 5 MB each)**, then Personality, Health details and the foster box. On a phone-width window everything is in one column with Save at the end.*
+- [ ] **PET-22** *New.* Choose `pet.jpg`, `pet2.jpg` and `pet3.png` at once. *Three thumbnails appear; the first is marked **Cover**. Each has **Remove**, and the others have **Make cover**.*
+- [ ] **PET-23** *New.* Choose **Make cover** on the second, **Remove** the third, then choose `pet3.png` again in the same box. *The second becomes the cover; the third disappears ("pet3.png removed.") and comes back when chosen again. The box says "3 files".*
+- [ ] **PET-24** *New.* Save the listing. *"Pet listed." On the pet's page and its Browse card, the photo you chose as the cover is the main photo; the other two follow in order.*
+- [ ] **PET-25** *New.* Choose 9 photos at once (copy `pet.jpg` under different names). *The first 8 are kept; the ninth is refused: "... was not added: up to 8 photos."*
+- [ ] **PET-26** *New.* With JavaScript off, choose `pet.jpg` and `big6.jpg` together and save. *Refused: "big6.jpg: The photo must be 5 MB or smaller." No listing is created and no photo is kept.*
+- [ ] **PET-27** *New.* On **Edit listing** for a pet with 3 photos, add two more and save. *"Listing and photos updated." The new photos come after the old ones; the main photo is unchanged. The add box says "5 more allowed" before and "3 more allowed" after.*
+- [ ] **PET-28** *New.* On **Edit listing**, change the story without saving, then choose **Delete** under a photo. *The photo is deleted at once and the page reloads, without the unsaved story change, as the note under the photos says.*
+- [ ] **PET-29** *New.* On **Edit listing**, add `fake.jpg` with JavaScript off and save. *"Your changes were saved, but the new photos were not added. fake.jpg: ..." The other changes are kept.*
+- [ ] **PET-30** *New.* Edit a pet with traits. *Its saved traits are already blue with a ✓. Tap one to remove it and another to add it, then save: the pet page shows the new set. Tap every blue pill off and save: the pet page shows no Personality section. The trait formerly called "Lap cat" is **Lap pet**.*
+- [ ] **PET-31** *New.* As **Rescuer 1**, open **Browse**. *A **List a pet** box above the pets: "Found a stray, [first name]? Tell their story…", pills **Urgent foster**, **Kitten / cat**, **Puppy / dog** and **Vaccinated**, a **Photo** button and **List a pet**.*
+- [ ] **PET-32** *New.* Type a story, tick **Urgent foster**, **Kitten / cat** and **Vaccinated**, and choose **List a pet**. *The List a Pet form opens with the story, Species Cat, Vaccinations **Up to date** and **Also looking for a foster home** ticked. Nothing is listed until you add a photo and save. Signed out, as **Adopter 1** and as Admin, the box is not shown.*
+- [ ] **PET-33** *New.* Open the page of the pet from PET-24. *The photos are on a stack of cards: the front one has a blue outline and shadow, and one or two turned cards peek out behind it (light blue and yellow). The counter says "1 / 3". With a single photo there is no stack.*
+- [ ] **PET-34** *New.* Use the right arrow, then the left arrow, then click the third thumbnail. *The photo changes each time, the counter follows, the thumbnail on show has a blue outline and the cards behind show a sliver of the next photos. The arrows sit at the middle of the photo's sides and react when you point at them.*
+- [ ] **PET-35** *New.* Look at `tall.jpg` in a gallery, and the gallery on a phone-width window. *The whole picture is shown, not cropped or stretched, with a light background beside it. On a phone the stack is smaller, still inside the screen, and the thumbnails are below it.*
 
 #### Ownership
 
@@ -667,6 +730,14 @@ Create at least 13 pets with varied details.
 - [ ] **BRW-17** Filter by a city with more than 12 pets (or any location), then choose **Next** or reload. *The chosen region, province and city stay selected. **Clear** resets them to "Any ...".*
 - [ ] **BRW-18** Turn off JavaScript and type `calabarzon`, `cavite` and `dasmarinas` in the three boxes; then type `CALABARZON`, `Laguna`, `Dasmariñas`. *The first finds pets in City of Dasmariñas. The second says "Choose the region, province and city or municipality from the lists, in that order." and finds nothing.*
 - [ ] **BRW-19** If an older listing has a typed location such as "Near the market, Dasmariñas, Cavite" (from before the lists), choose only **Region IV-A (CALABARZON)**. *It is listed, as it is for Cavite and for City of Dasmariñas. A typed "Quezon City" is listed under NCR, never under the province of Quezon; a name that exists in several regions with nothing else to tell them apart, such as "Calamba" alone, is not listed under any region.*
+- [ ] **BRW-20** *New.* Open **Browse** on a wide window. *Pets in a grid of cards, three across. Each card has the photo (all the same shape), the name, a status badge, species and breed, age, sex, size and city, up to three trait pills (and "+N more"), "By [name]" with the Verified tag, **View details** and **Adopt**. A heart sits on the photo.*
+- [ ] **BRW-21** *New.* Make the window narrower, then phone-width. *Two cards across, then one. The quick filters become a row of buttons you can scroll sideways.*
+- [ ] **BRW-22** *New.* Signed out, choose **Adopt** on a card; as **Rescuer 1**, look at your own pet's card and another owner's. *Signed out: the login page, then the application form. Own pet: **Edit** instead of Adopt. Another owner's pet: only **View details**. An adopted pet never shows Adopt.*
+- [ ] **BRW-23** *New.* Use the quick filters on the left: **Dogs**, **Cats**, **Urgent fosters**. *Only that group is listed, the heading changes ("Dogs", "Cats", "Urgent fosters") and the chosen filter is highlighted. **All pets** lists everything again.*
+- [ ] **BRW-24** *New.* Signed out, look at **Saved** and **Near me**; then as **Adopter 1** with no address, and again after saving a city on your profile. *Signed out: both say to log in and open the login page. With no address: **Near me** says "Add your address to your profile" and opens Edit profile. With an address: it shows your province and lists pets in it. As Admin, neither is shown.*
+- [ ] **BRW-25** *New.* In the header search, type `dogs`, then `pusa`, then a city such as `Imus`. *All dogs; all cats; the pets in that city. "N pets found for “…”" appears under the heading.*
+- [ ] **BRW-26** *New.* On a very wide window (1400 pixels or more), look at the right of Browse. *A column with **Needs a foster now** (up to 3 pets), **Featured rescuers and shelters** (verified ones with the most open pets) and two **Adoption tips** that change each day. Narrower windows hide it. A removed listing, or a suspended rescuer's pets, never appear there.*
+- [ ] **BRW-27** *New.* Choose **Filters** under the heading. *The full filter form opens (age, size, sex, status, location and more). It is already open when a filter from it is in use.*
 
 ### 4. Adoption applications and pet status
 
@@ -719,7 +790,7 @@ Codes and these emails appear in the terminal unless Gmail is set up (Part 1, st
 #### Listings
 
 - [ ] **MOD-10** **Admin > Listings**: search, and use *Removed only*. *Correct results.*
-- [ ] **MOD-11** **Inspect** a listing, change its text, enter a reason and save. *"Listing updated." The public page changes.*
+- [ ] **MOD-11** *Changed.* **Inspect** a listing, change its text, enter a **Reason (audit log)** and choose **Save Changes**. *"Listing updated." The public page changes.*
 - [ ] **MOD-12** Save without a reason. *Refused: "Enter a reason."*
 - [ ] **MOD-13** Tick **Delete** under one photo and save with a reason. *That photo is gone; if it was the main photo, the next one becomes main. Admins may delete every photo.*
 - [ ] **MOD-14** **Remove listing** with a reason. *Hidden from the gallery and 404 for the public. The owner sees "Removed by admin" and the reason.*
@@ -740,6 +811,8 @@ Use a new Available pet, with pending applications from Adopter 1 and Adopter 2.
 - [ ] **MOD-24** Suspend Adopter 2 and reject the application. *Rejected; the pet stays Pending because of Adopter 1.*
 - [ ] **MOD-25** Reinstate Adopter 2, who applies again. Suspend Adopter 2, then approve **Adopter 1**. *Adopter 1 is approved, Adopter 2 is rejected automatically, and the pet is Adopted. Reinstate Adopter 2.*
 - [ ] **MOD-26** **Listings > Inspect** an adopted pet and choose **View the adoption chat (read-only)**. *The chat opens with "Read-only administrator view" and no message box. The other members' unread counts do not change.*
+- [ ] **MOD-27** *New.* **Inspect** a listing with several photos on a wide window. *Left column: the pet's name in large type; "Owner: [name] ([email])" with the Verified tag; "Status: … Visibility: …"; the photo gallery; **Remove Listing** with "Reason (also shown to the owner)" and a red button; then **Edit Listing** with the Name. Right column: Species and Breed; Age, Sex and Size; Health summary; Story and details; Location; then traits, health details, **Delete photos**, the moderation note, the audit reason and **Save Changes**.*
+- [ ] **MOD-28** *New.* Type a removal reason, then change the Name and choose **Save Changes** without a Reason (audit log). Then clear the Name, type a removal reason and choose **Remove Listing**. *Save is refused with "Enter a reason." and the listing is not removed. Remove works ("Listing removed from public view.") even though the Name box was empty: the two forms never send each other's fields.*
 
 - [ ] **AUD-01** Account (Users > View): *UserSuspended, UserReinstated, ValidIdApproved, ValidIdRejected, ShelterApproved and ShelterRejected entries match what you did.*
 - [ ] **AUD-02** Listing (Listings > Inspect): *ListingEdited, ListingRemoved and ListingRestored entries match what you did.*
@@ -773,7 +846,7 @@ Use a new Available pet, with pending applications from Adopter 1 and Adopter 2.
 
 ### 8. Public profiles
 
-Use **Rescuer 1** unless a check says otherwise. Click your first name at the top right, then **Edit profile**.
+Use **Rescuer 1** unless a check says otherwise. Click your first name at the top right, choose **My profile**, then **Edit profile**.
 
 - [ ] **PRF-01** Add a photo (`pet.jpg`), a bio, a region, province and city from the lists, and a service area, then save. *"Your profile was saved." The photo appears.*
 - [ ] **PRF-02** As **Adopter 1**, open **Edit public profile**. *There is no service area field.*
@@ -782,22 +855,26 @@ Use **Rescuer 1** unless a check says otherwise. Click your first name at the to
 - [ ] **PRF-05** Use `fake.jpg`, then a copy of `pet.jpg` named `pet.gif`, as the photo. *Both refused, with the same messages as PET-03 and SAF-06.*
 - [ ] **PRF-06** Tick **Remove my profile photo** and save. *The photo is gone.*
 - [ ] **PRF-07** Signed out, open a Rescuer 1 listing and click the name under **Listed by**. *The public profile opens with the name, Verified badge, city, service area, bio and links. The email address is not shown anywhere.*
-- [ ] **PRF-08** Click a social link on the public profile. *It opens in a new tab.*
+- [ ] **PRF-08** *Changed.* Add Facebook, Instagram, TikTok and Website links, then open your public profile and click one. *Each shows as a rounded button with its own icon and name. It opens in a new tab. The Edit profile form shows the same icons beside the four link boxes.*
 - [ ] **PRF-09** As **Rescuer 1**, open the applications for a pet and click an applicant's name. *The adopter's public profile opens.*
 - [ ] **PRF-10** As Admin, suspend **Rescuer 2**, then open their public profile. *"Page not found". Reinstate them afterwards.*
 - [ ] **PRF-11** Add a barangay, street, postal code and contact number, save, and open your public profile. *It shows "City of …, Province" only; the barangay, street, postal code and number are not shown.*
 - [ ] **PRF-12** Choose Laguna and then a Cavite city with JavaScript off, by typing. *Refused: the places do not belong together. Nothing is saved.*
 - [ ] **PRF-13** Enter a street address without a barangay. *Refused: "Choose your barangay before adding a street address or postal code."*
 - [ ] **PRF-14** Clear the region and save. *The whole address is removed.*
+- [ ] **PRF-15** *New.* Open your public profile. *A card with a light-blue cover and a wavy edge, your photo (or initials) in a yellow ring overlapping it, your name, Verified tag, role and "member since", your city, and **Edit profile** and **Account and verification** buttons. Below: **About** and, for rescuers and shelters, **Pets looking for a home** as Browse cards.*
+- [ ] **PRF-16** *New.* As a member with no bio, links or city, open your own profile, then another such member's. *Yours offers **Add profile details**; theirs says "This member has not added profile details yet."*
 
 ### 9. Navigation
 
-- [ ] **NAV-01** Sign in as **Adopter 1** (full name, for example, `Juan Dela Cruz`). *The top right shows `Juan`, not the email address. Hovering shows the email.*
-- [ ] **NAV-02** Click the first name. *Your public profile opens, with **Edit profile** and **Account and verification** buttons. There is no separate "View profile" link anywhere in the menu, on My profile or on Edit profile.*
+- [ ] **NAV-01** *Changed.* Sign in as **Adopter 1** (Name `Juan`, Surname `Dela Cruz`). *The top right shows `Juan` with your initials, not the email address. Hovering shows the email.*
+- [ ] **NAV-02** *Changed.* Click the first name, then **My profile**. *A menu opens with your name, email and Verified tag, then **My profile**, **Account and verification** and, on narrower windows, **Log out**. **My profile** opens your public page, the same page as clicking your name under a pet's **Listed by**. The **Account and verification** page is titled that way and has a **View my profile** button.*
 - [ ] **NAV-03** Open another member's public profile. *No **Edit profile** or **Account and verification** buttons.*
-- [ ] **NAV-04** Sign in as **Admin**. *The top right shows the admin's first name as plain text; administrators have no public profile.*
+- [ ] **NAV-04** *Changed.* Sign in as **Admin** and open the account menu. *No **My profile** or **Account and verification**; instead **Verifications**, **Users**, **Listings** and **Audit log**. Administrators have no public profile.*
 - [ ] **NAV-05** As a member with an adoption chat, look at the menu. *A **Messages** link, with a red count when messages are unread. Administrators have no Messages link.*
-- [ ] **NAV-06** Look at the menu signed out, then as **Admin**. *Everyone sees **How to adopt**; **Privacy** is in the footer, not the menu. Admin also sees **Dashboard**, and the home page button says **Admin dashboard**.*
+- [ ] **NAV-06** Look at the menu signed out, then as **Admin**. *Everyone sees **Home**, **Browse Pets** and **How to adopt**; **Privacy** is in the footer, not the menu. Admin also sees **Dashboard**, and the home page button says **Admin dashboard**.*
+- [ ] **NAV-07** *New.* On a phone-width window, choose the menu button at the top left. *A side menu slides in with Home, Browse Pets, How to adopt and your role's pages (My Pets, My Applications or the admin pages), plus **List a pet** for rescuers and **My profile** for members. The search box, heart and message icons stay in the header.*
+- [ ] **NAV-08** *New.* As **Rescuer 1** on a wide window. *The header shows **My Pets**, the heart (Saved) and message icons with counts, the account button, your **Verified Rescuer** tag and **Log out**. The account menu also has **List a pet**.*
 
 ### 10. Post-adoption chat
 
@@ -834,11 +911,11 @@ Use **Adopter 1** and **Rescuer 1** in two browsers, with a pet of Rescuer 1 tha
 Use **Adopter 1**, and **Rescuer 1** with at least three cats listed. Some checks need **Admin**.
 
 - [ ] **SAV-01** Signed out, tap the &#9825; on a pet card. *The login page opens; after logging in you are back on the same page.*
-- [ ] **SAV-02** As Adopter 1, tap &#9825; on a card in **Browse**. *It turns into a red &#9829; at once, without reloading, and the menu's **&#9829; Saved** count goes up by 1. Tap again: back to &#9825; and the count goes down.*
+- [ ] **SAV-02** As Adopter 1, tap &#9825; on a card in **Browse**. *It turns into a red &#9829; at once, without reloading, and the count on the header's heart icon goes up by 1. Tap again: back to &#9825; and the count goes down.*
 - [ ] **SAV-03** Tap a heart four times quickly, then reload. *The heart ends in the same state you left it, and the count matches; only the final choice is saved.*
 - [ ] **SAV-04** Open a saved pet's page and the home page. *The heart is already red on both. A screen reader announces "Remove [pet] from saved pets", pressed.*
 - [ ] **SAV-05** Turn off JavaScript and tap a heart. *The page reloads with "Saved to your saved pets." and the heart is red.*
-- [ ] **SAV-06** Open **&#9829; Saved**. *Saved pets, newest first, each with a photo, a status badge, "Saved today", and a summary such as "Spayed/neutered &bull; Vaccinations up to date &bull; Healthy". The page says "N of 50 saved".*
+- [ ] **SAV-06** Open the header's heart icon (**Saved pets**). *Saved pets, newest first, each with a photo, a status badge, "Saved today", and a summary such as "Spayed/neutered &bull; Vaccinations up to date &bull; Healthy". The page says "N of 50 saved".*
 - [ ] **SAV-07** With no city on your profile, look at the top; then add your city on **Edit profile** and reload. *First a note suggests adding your city; afterwards pets in your city show **Same City as You**.*
 - [ ] **SAV-08** Tap **Top Choice** on one pet and **Backup** on another, then tap **Top Choice** again. *The pill turns yellow at once; tapping the active pill clears it. Reload: the tags stay.*
 - [ ] **SAV-09** Write `<b>call Friday</b>` as a note and **Save note**; then paste 301 characters. *"Note saved." and after reloading the note shows exactly as typed, not bold. 301 characters: the box stops at 300.*
@@ -852,10 +929,10 @@ Use **Adopter 1**, and **Rescuer 1** with at least three cats listed. Some check
 - [ ] **SAV-17** Tick 2 pets and **Remove selected**, then **Undo Remove**; then **Clear Adopted Pets**. *Both disappear and come back with Undo. Clear removes only adopted pets.*
 - [ ] **SAV-18** **Copy Summary Text** and paste it into a chat. *A plain list of your saved pets open for adoption, each with species, age, sex, location and a link.*
 - [ ] **SAV-19** **Print or save as PDF** on the saved pets page and on a comparison. *The preview shows only the pets (with notes and links), without the menu, filters or buttons.*
-- [ ] **SAV-20** As a member with saved pets, open **Home**. *"Continue reviewing your saved cats" shows up to 4 saved pets and "See all N saved". **Recently listed** shows the newest open pets with hearts. Without saved pets, only **Recently listed** appears.*
+- [ ] **SAV-20** *Changed.* As a member with saved pets, open **Home**. *"Continue reviewing your saved pets" shows up to 8 saved pets in a row and "See all N saved". The newest open pets (up to 10) are in the carousel on the yellow band, with hearts. Without saved pets, the row does not appear.*
 - [ ] **SAV-21** As **Rescuer 1**, open **My pets** after **Adopter 1** and **Rescuer 2** saved some of your pets (include a dog). *A card with "Total saves across your pets" and "Most saved pet", counting every species; each saved pet shows "Saved by N people", counting both savers. The pet's own page shows "Saved by N people" to everyone. Suspend Rescuer 2: the counts drop by one.*
 - [ ] **SAV-22** Open Rescuer 1's public profile signed out. *"Members saved this member's pets N times" and **Pets looking for a home** with hearts.*
-- [ ] **SAV-23** As Rescuer 1, open your own pet's page; as Admin, open any pet. *No heart on your own pet; administrators see no hearts and no **&#9829; Saved** link.*
+- [ ] **SAV-23** As Rescuer 1, open your own pet's page; as Admin, open any pet. *No heart on your own pet; administrators see no hearts and no heart icon in the header.*
 - [ ] **SAV-24** As Admin, remove a listing Adopter 1 saved, then restore it. *While removed, it disappears from Adopter 1's saved pets and count; restored, it comes back with its note.*
 - [ ] **SAV-25** Save 50 pets, then try a 51st (use a test database). *"You can save up to 50 pets. Remove some to save more." The heart turns back.*
 - [ ] **SAV-26** Remove every saved pet and reload **&#9829; Saved**. *"You haven't saved any pets yet." with an **Explore All Pets** button that opens **Browse** with no filters.*
@@ -877,6 +954,13 @@ Use **Adopter 1**, and **Rescuer 1** with at least three cats listed. Some check
 - [ ] **DEV-01** **Throw-away database only.** Point the app at a new database (or delete yours), keep **AdminSeed** set, and start with `--launch-profile http`. *Three demo accounts appear, all verified: `adopter@test.local` (Adopter), `rescuer@test.local` (Rescuer) and `shelter@test.local` (Shelter "Pasig Paws Rescue Shelter"), each with the password `DevPass123!`. Browse shows five Puspin cats with coloured placeholder photos: three in City of Dasmariñas, Cavite (Available, Needs foster, and Pending with an application from the demo adopter) and two in Quezon City (Available). No emails are sent.*
 - [ ] **DEV-02** Stop and start the app again; then start it on your normal database. *Nothing is added a second time. A database that already has any account besides the administrator gets no demo data.*
 - [ ] **DEV-03** Start a new, empty database with `--launch-profile qa`. *No demo accounts or listings: demo data is for the `http` (Development) profile only.*
+
+### 15. Look and layout
+
+- [ ] **UI-01** *New.* Open any page. *Blue header with the paw logo and "Stray Pets Adoption" in yellow, yellow menu links (the current page underlined), cream page, the IBM Plex Sans font, light-blue rounded form boxes, and a wavy yellow footer with About, How to adopt, Terms and Privacy. Text is easy to read everywhere.*
+- [ ] **UI-02** *New.* Open **Home** signed out. *A light-blue banner "Give a stray pet a home" with up to three of the newest pets' photos, **Browse pets** and **Create an account**; **How it works** with three numbered cards (blue outline and shadow); **Browse Pets** with a big rounded search box and a species list; then the newest pets on a yellow band with wavy edges. The arrows and dots move the carousel; **See every pet looking for a home** opens Browse.*
+- [ ] **UI-03** *New.* Delete a pet's photo file from `Storage:Root` (a test listing only) and open Home, Browse and the pet's page. *A light-blue box with a paw appears instead of a broken image.*
+- [ ] **UI-04** *New.* Press **Tab** through the header, a Browse card, the gallery and the listing form. *Every link, button and box shows a clear outline when it has focus, in the order you see them.*
 
 ### Reporting a problem
 
