@@ -46,9 +46,9 @@ public static class DbInitializer
         var pets = services.GetRequiredService<IPetManagementService>();
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
 
-        var adopter = await CreateMemberAsync(users, AdopterEmail, "Maria Santos", UserRole.Adopter, adminId, now);
-        var rescuer = await CreateMemberAsync(users, RescuerEmail, "Jose Reyes", UserRole.Rescuer, adminId, now);
-        var shelter = await CreateMemberAsync(users, ShelterEmail, "Ana Cruz", UserRole.Shelter, adminId, now, "Pasig Paws Rescue Shelter");
+        var adopter = await CreateMemberAsync(users, AdopterEmail, ("Maria", "Santos"), UserRole.Adopter, adminId, now);
+        var rescuer = await CreateMemberAsync(users, RescuerEmail, ("Jose", "Reyes"), UserRole.Rescuer, adminId, now);
+        var shelter = await CreateMemberAsync(users, ShelterEmail, ("Ana", "Cruz"), UserRole.Shelter, adminId, now, "Pasig Paws Rescue Shelter");
 
         // The adopter lives in Dasmariñas, so the rescuer's cats show "Same City as You" on Saved pets.
         db.UserProfiles.Add(new UserProfile
@@ -103,7 +103,7 @@ public static class DbInitializer
     }
 
     private static async Task<ApplicationUser> CreateMemberAsync(
-        UserManager<ApplicationUser> users, string email, string fullName, UserRole role, string adminId, DateTimeOffset now, string? shelterName = null)
+        UserManager<ApplicationUser> users, string email, (string Given, string Surname) name, UserRole role, string adminId, DateTimeOffset now, string? shelterName = null)
     {
         // A shelter starts as a verified rescuer and becomes a shelter when its certificate is approved, as in the app.
         var user = new ApplicationUser
@@ -111,9 +111,10 @@ public static class DbInitializer
             UserName = email,
             Email = email,
             EmailConfirmed = true,
-            FullName = fullName,
+            FullName = string.Empty, // set from the parts just below
             Role = role == UserRole.Shelter ? UserRole.Rescuer : role,
         };
+        user.SetName(name.Given, name.Surname, suffix: null);
         user.AcceptTerms(LegalTerms.CurrentVersion, now);
         Check(user.TrySubmitValidId(DemoIdFile) && user.TryReviewValidId(adminId, rejectionReason: null, now), "verify the ID");
         if (shelterName is not null)
@@ -143,7 +144,7 @@ public static class DbInitializer
         };
 
         // Saved through the normal listing service, so locations and the photo get the usual checks.
-        var result = await pets.CreateAsync(ownerId, details, PlaceholderPhoto(name, color), fosterNeeded);
+        var result = await pets.CreateAsync(ownerId, details, [PlaceholderPhoto(name, color)], fosterNeeded: fosterNeeded);
         Check(result.PetId is not null, $"list {name} ({result.PhotoError ?? (result.IsInvalidLocation ? "invalid location" : result.IsUnverified ? "owner not verified" : "refused")})");
         return result.PetId!.Value;
     }

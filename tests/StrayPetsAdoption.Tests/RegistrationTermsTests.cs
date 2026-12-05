@@ -47,7 +47,8 @@ public class RegistrationTermsTests : IDisposable
     {
         var model = new RegisterViewModel
         {
-            FullName = "New Adopter",
+            GivenName = "New",
+            Surname = "Adopter",
             Email = "form@test.example",
             Password = AccountTestHost.Password,
             ConfirmPassword = AccountTestHost.Password,

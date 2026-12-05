@@ -1,19 +1,46 @@
 @model StrayPetsAdoption.Web.ViewModels.Pets.OwnerPetFormViewModel
+@* Edit listing: the List a Pet layout, with the listing's photos to manage and more to add on the right. *@
 @{
     ViewData["Title"] = "Edit listing";
 }
 <h1>Edit listing</h1>
-<form asp-action="Edit" method="post" class="col-md-7">
-    <partial name="_PetForm" />
-    <div class="form-check mb-3">
-        <input asp-for="FosterNeeded" class="form-check-input" />
-        <label asp-for="FosterNeeded" class="form-check-label"></label>
+<form asp-action="Edit" asp-route-id="@Model.PetId" method="post" enctype="multipart/form-data" class="listing-form">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <input type="hidden" asp-for="RowVersion" />
+    <div class="listing-grid">
+        <div class="listing-main">
+            <partial name="_PetFormName" />
+            <partial name="_PetFormBasics" />
+        </div>
+        <div class="listing-side">
+            <partial name="_PetFormLocation" />
+            <partial name="_PhotoPicker" />
+            <partial name="_PetFormMore" />
+            <div class="form-check mb-3">
+                <input asp-for="FosterNeeded" class="form-check-input" />
+                <label asp-for="FosterNeeded" class="form-check-label"></label>
+            </div>
+        </div>
+        <div class="listing-actions">
+            <button type="submit" class="btn btn-butter btn-lg px-5">Save</button>
+            <a asp-action="Index" class="btn btn-link btn-lg">Cancel</a>
+        </div>
     </div>
-    <p><a asp-action="Photos" asp-route-id="@ViewContext.RouteData.Values["id"]">Add or delete photos, or choose the main one</a></p>
-    <button type="submit" class="btn btn-primary">Save</button>
-    <a asp-action="Index" class="btn btn-link">Cancel</a>
 </form>
+@* The photo buttons above belong to these forms (form attribute), as forms cannot sit inside the listing form. *@
+@foreach (var photo in Model.ExistingPhotos)
+{
+    <form id="photo-main-@photo.Id" asp-action="SetPrimaryPhoto" asp-route-id="@Model.PetId" method="post" hidden>
+        <input type="hidden" name="photoId" value="@photo.Id" />
+        <input type="hidden" name="returnTo" value="Edit" />
+    </form>
+    <form id="photo-delete-@photo.Id" asp-action="RemovePhoto" asp-route-id="@Model.PetId" method="post" hidden>
+        <input type="hidden" name="photoId" value="@photo.Id" />
+        <input type="hidden" name="returnTo" value="Edit" />
+    </form>
+}
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/address-cascade.js" asp-append-version="true"></script>
+    <script src="~/js/photo-picker.js" asp-append-version="true"></script>
 }

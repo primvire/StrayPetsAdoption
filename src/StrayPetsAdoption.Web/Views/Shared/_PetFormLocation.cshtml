@@ -1,0 +1,22 @@
+@model StrayPetsAdoption.Web.ViewModels.Pets.PetFormViewModel
+@* Listing form, part 3 of 4: where the pet is, from the PSGC lists (address-cascade.js), one level per line. *@
+<fieldset class="mb-3">
+    <legend class="form-label fw-medium fs-6 mb-2">Location</legend>
+    <div class="location-stack">
+        <div>
+            <label asp-for="Region" class="form-label small text-muted mb-1"></label>
+            <input asp-for="Region" class="form-control" data-address-level="region" />
+            <span asp-validation-for="Region" class="text-danger"></span>
+        </div>
+        <div>
+            <label asp-for="Province" class="form-label small text-muted mb-1"></label>
+            <input asp-for="Province" class="form-control" data-address-level="province" />
+            <span asp-validation-for="Province" class="text-danger"></span>
+        </div>
+        <div>
+            <label asp-for="CityOrMunicipality" class="form-label small text-muted mb-1"></label>
+            <input asp-for="CityOrMunicipality" class="form-control" data-address-level="city" />
+            <span asp-validation-for="CityOrMunicipality" class="text-danger"></span>
+        </div>
+    </div>
+</fieldset>

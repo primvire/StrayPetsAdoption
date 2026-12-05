@@ -13,14 +13,17 @@
     </div>
     <div class="mb-3">
         <label asp-for="Password" class="form-label"></label>
-        <input asp-for="Password" class="form-control" autocomplete="current-password" />
+        <div class="password-field">
+            <input asp-for="Password" class="form-control" autocomplete="current-password" />
+            <partial name="_PasswordToggle" />
+        </div>
         <span asp-validation-for="Password" class="text-danger"></span>
     </div>
     <div class="form-check mb-3">
         <input asp-for="RememberMe" class="form-check-input" />
         <label asp-for="RememberMe" class="form-check-label"></label>
     </div>
-    <button type="submit" class="btn btn-primary">Log in</button>
+    <button type="submit" class="btn btn-butter px-4">Log in</button>
     <a asp-controller="Password" asp-action="Forgot" class="ms-3">Forgot password?</a>
 </form>
 @if (ViewData[StrayPetsAdoption.Web.Controllers.AccountController.AccountNotFoundKey] is true)
@@ -50,6 +53,7 @@
 }
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/password-toggle.js" asp-append-version="true"></script>
     <script>
         const accountNotFound = document.getElementById('accountNotFound');
         if (accountNotFound) {

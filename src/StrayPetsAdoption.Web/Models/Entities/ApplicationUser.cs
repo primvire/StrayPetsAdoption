@@ -6,7 +6,25 @@ namespace StrayPetsAdoption.Web.Models.Entities;
 
 public class ApplicationUser : IdentityUser, IHasCreatedAt
 {
+    /// <summary>The whole name as shown and searched: <see cref="PersonName.Compose"/> of the parts below.</summary>
     public required string FullName { get; set; }
+
+    // Name parts from registration. Null on accounts created before they were collected, which keep FullName only.
+    public string? GivenName { get; private set; }
+
+    public string? Surname { get; private set; }
+
+    /// <summary>Jr., Sr., II and so on; null when there is none.</summary>
+    public string? Suffix { get; private set; }
+
+    /// <summary>Stores the parts and rebuilds <see cref="FullName"/> from them.</summary>
+    public void SetName(string givenName, string surname, string? suffix)
+    {
+        GivenName = PersonName.Tidy(givenName);
+        Surname = PersonName.Tidy(surname);
+        Suffix = PersonName.NormalizeSuffix(suffix);
+        FullName = PersonName.Compose(GivenName, Surname, Suffix);
+    }
 
     /// <summary>The account type; null for the seeded administrator.</summary>
     public UserRole? Role { get; set; }

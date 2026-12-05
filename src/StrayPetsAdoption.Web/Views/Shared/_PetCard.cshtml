@@ -1,30 +1,71 @@
+@using StrayPetsAdoption.Web.Models.Common
 @using StrayPetsAdoption.Web.ViewModels.Pets
 @model StrayPetsAdoption.Web.ViewModels.SavedPets.PetCardModel
+@*
+    One pet in a card grid (Browse, rescuer profiles): photo, name, species and breed, age, status, traits, and the
+    action that fits the viewer. The Save heart sits on the photo and works as everywhere else (saved-pets.js).
+*@
 @{
+    const int MaxTraits = 3;
     var pet = Model.Pet;
+    var traits = PetDisplay.TraitNames(pet.PersonalityTraits).ToList();
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var isOwner = Model.Hearts.ViewerId is not null && pet.RescuerId == Model.Hearts.ViewerId;
+    // The same rule as the pet's page: visitors see Adopt too and are asked to log in first.
+    var canApply = !isOwner && !pet.IsClosed && (!signedIn || User.IsInRole(AppRoles.Adopter));
 }
-<div class="card h-100 pet-card">
-    <div class="position-relative">
+<article class="card h-100 pet-card" aria-labelledby="pet-@pet.Id-name">
+    <div class="pet-card-photo">
         @if (pet.PhotoUrl is not null)
         {
-            <img src="@pet.PhotoUrl" class="card-img-top object-fit-cover" height="200" alt="Photo of @pet.Name" loading="lazy" />
+            <img src="@pet.PhotoUrl" class="card-img-top" alt="Photo of @pet.Name" loading="lazy" />
+        }
+        else
+        {
+            <div class="card-img-top photo-missing" aria-hidden="true">@StrayPetsAdoption.Web.ViewModels.Feed.FeedDisplay.Icon("paw")</div>
         }
         <div class="heart-slot">
             <partial name="_SaveHeart" model="(pet, Model.Hearts)" />
         </div>
     </div>
-    <div class="card-body">
-        <h2 class="card-title h5"><a asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id" class="stretched-link">@pet.Name</a></h2>
-        <span class="badge @PetDisplay.BadgeClass(pet.Status)">@PetDisplay.Name(pet.Status)</span>
-        <p class="card-text mb-0">@pet.Species@(pet.Breed is null ? "" : $", {pet.Breed}")</p>
-        <p class="card-text mb-0">@PetDisplay.Age(pet.AgeMonths), @pet.Sex, @pet.Size</p>
-        <p class="card-text text-muted mb-1">@pet.Location</p>
-        <div class="mb-1">
-            @if (pet.IsSpayedNeutered)
+    <div class="card-body d-flex flex-column">
+        <div class="d-flex align-items-start justify-content-between gap-2">
+            <h2 class="card-title h5 mb-1" id="pet-@pet.Id-name">
+                <a asp-area="" asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id">@pet.Name</a>
+            </h2>
+            <span class="badge @PetDisplay.BadgeClass(pet.Status) flex-none">@PetDisplay.Name(pet.Status)</span>
+        </div>
+        <p class="card-text mb-1">@pet.Species@(pet.Breed is null ? "" : $" · {pet.Breed}")</p>
+        <p class="card-text text-muted small mb-2">@PetDisplay.Age(pet.AgeMonths), @pet.Sex.ToString().ToLowerInvariant(), @pet.Size.ToString().ToLowerInvariant() · @pet.Location</p>
+        @if (traits.Count > 0)
+        {
+            <ul class="trait-list" aria-label="Personality">
+                @foreach (var trait in traits.Take(MaxTraits))
+                {
+                    <li>@trait</li>
+                }
+                @if (traits.Count > MaxTraits)
+                {
+                    <li class="trait-more" title="@string.Join(", ", traits.Skip(MaxTraits))">+@(traits.Count - MaxTraits) more</li>
+                }
+            </ul>
+        }
+        @if (pet.Rescuer?.VerifiedBadge is { } badge)
+        {
+            <p class="small mb-2">By @pet.Rescuer.DisplayName <span class="verified-tag">&#10003; @badge</span></p>
+        }
+        <div class="pet-card-actions mt-auto">
+            <a class="btn btn-outline-primary" asp-area="" asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id"
+               aria-label="View details of @pet.Name">View details</a>
+            @if (isOwner)
             {
-                <span class="badge text-bg-light border">Spayed/neutered</span>
+                <a class="btn btn-butter" asp-area="" asp-controller="MyPets" asp-action="Edit" asp-route-id="@pet.Id" aria-label="Edit @pet.Name">Edit</a>
+            }
+            else if (canApply)
+            {
+                <a class="btn btn-primary" asp-area="" asp-controller="AdoptionApplications" asp-action="Create" asp-route-petId="@pet.Id"
+                   aria-label="Adopt @pet.Name">Adopt</a>
             }
         </div>
-        <partial name="_VerifiedBadge" model="@(pet.Rescuer?.VerifiedBadge ?? string.Empty)" />
     </div>
-</div>
+</article>

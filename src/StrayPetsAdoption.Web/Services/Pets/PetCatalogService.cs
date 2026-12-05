@@ -21,14 +21,14 @@ public class PetCatalogService(ApplicationDbContext db, IPhilippineAddressDirect
         }
 
         return await query
-            .Include(p => p.Rescuer)
+            .Include(p => p.Rescuer).ThenInclude(r => r!.Profile)
             .OrderByDescending(p => p.CreatedAt)
             .ThenByDescending(p => p.Id)
             .ToPagedResultAsync(criteria.PageNumber, PageSize);
     }
 
     public async Task<IReadOnlyList<Pet>> LatestAsync(int count) => await Open(db.Pets.AsNoTracking().PubliclyVisible())
-        .Include(p => p.Rescuer)
+        .Include(p => p.Rescuer).ThenInclude(r => r!.Profile)
         .OrderByDescending(p => p.CreatedAt)
         .ThenByDescending(p => p.Id)
         .Take(count)
@@ -41,6 +41,38 @@ public class PetCatalogService(ApplicationDbContext db, IPhilippineAddressDirect
             .ThenByDescending(p => p.Id)
             .Take(count)
             .ToListAsync();
+
+    public async Task<IReadOnlyList<Pet>> NeedingFosterAsync(int count) =>
+        await db.Pets.AsNoTracking().PubliclyVisible()
+            .Where(p => p.Status == PetStatus.NeedsFoster)
+            .OrderByDescending(p => p.CreatedAt)
+            .ThenByDescending(p => p.Id)
+            .Take(count)
+            .ToListAsync();
+
+    public async Task<IReadOnlyList<FeaturedRescuer>> FeaturedRescuersAsync(int count)
+    {
+        // Verified as ApplicationUser.IsVerified says, which EF cannot translate itself.
+        var top = await Open(db.Pets.AsNoTracking().PubliclyVisible())
+            .Where(p => p.Rescuer!.Role != null
+                && p.Rescuer.IdVerificationStatus == IdVerificationStatus.Approved
+                && (p.Rescuer.Role != UserRole.Shelter || p.Rescuer.ShelterVerificationStatus == ShelterVerificationStatus.Approved))
+            .GroupBy(p => p.RescuerId)
+            .Select(g => new { RescuerId = g.Key, OpenPets = g.Count() })
+            .OrderByDescending(g => g.OpenPets)
+            .ThenBy(g => g.RescuerId)
+            .Take(count)
+            .ToListAsync();
+
+        var ids = top.Select(t => t.RescuerId).ToList();
+        var users = await db.Users.AsNoTracking()
+            .Include(u => u.Profile)
+            .Where(u => ids.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id);
+        return top.Where(t => users.ContainsKey(t.RescuerId))
+            .Select(t => new FeaturedRescuer(users[t.RescuerId], t.OpenPets))
+            .ToList();
+    }
 
     private static IQueryable<Pet> Open(IQueryable<Pet> pets) =>
         pets.Where(p => p.Status == PetStatus.Available || p.Status == PetStatus.NeedsFoster || p.Status == PetStatus.Pending);
@@ -105,10 +137,19 @@ public class PetCatalogService(ApplicationDbContext db, IPhilippineAddressDirect
     {
         if (!string.IsNullOrWhiteSpace(criteria.Search))
         {
+            // Name, breed, story or place ("City, Province"); a species word such as "puppies" also finds that species.
             var text = criteria.Search.Trim();
-            query = query.Where(p => p.Name.Contains(text)
-                || (p.Breed != null && p.Breed.Contains(text))
-                || p.Story.Contains(text));
+            var spoken = PetSearchCriteria.SpeciesFromText(text);
+            query = spoken is { } wanted
+                ? query.Where(p => p.Species == wanted
+                    || p.Name.Contains(text)
+                    || (p.Breed != null && p.Breed.Contains(text))
+                    || p.Story.Contains(text)
+                    || p.Location.Contains(text))
+                : query.Where(p => p.Name.Contains(text)
+                    || (p.Breed != null && p.Breed.Contains(text))
+                    || p.Story.Contains(text)
+                    || p.Location.Contains(text));
         }
 
         if (criteria.Species is { } species)

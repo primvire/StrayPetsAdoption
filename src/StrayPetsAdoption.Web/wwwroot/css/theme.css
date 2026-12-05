@@ -1,0 +1,1034 @@
+/* The Stray Pets Adoption look, from the Canva design "straypetsadoption":
+   blue header with butter-yellow links, cream pages, IBM Plex Sans, light-blue pill fields, and a scalloped yellow
+   edge (the Home pet band and the footer).
+
+   Canva swatches, and where a shade was adjusted so text on it stays readable (WCAG AA, 4.5:1):
+     background  #f9f8f3                      used as is
+     blue        #3971b8  buttons, links      header uses #2f62a5 so the yellow links on it reach 4.9:1
+     yellow      #f6e6a5  header text, soft buttons, scallops
+     light blue  #add2ee  form fields, info notices
+     green       #56992f  Available           #467f27 behind white badge text (5.2:1)
+     orange      #f3bb58  Pending             dark text on it
+     red         #f14242  destructive         #c62b2b for white text and red text on cream */
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../lib/ibm-plex-sans/ibm-plex-sans-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../lib/ibm-plex-sans/ibm-plex-sans-latin-italic.woff2") format("woff2");
+}
+
+:root {
+  --cream: #f9f8f3;
+  --paper: #fffefa;
+  --blue: #3971b8;
+  --blue-deep: #2f62a5;
+  --blue-ink: #234d84;
+  --sky: #add2ee;
+  --sky-soft: #e3eff9;
+  --butter: #f6e6a5;
+  --butter-deep: #ecd47a;
+  --green: #467f27;
+  --green-soft: #e8f1e1;
+  --orange: #f3bb58;
+  --red: #c62b2b;
+  --red-soft: #fde8e8;
+  --ink: #1d1d1b;
+  --ink-muted: #5b5a55;     /* 6.4:1 on cream */
+  --line: #e7e2cf;
+
+  /* Names the feed styles use. */
+  --brand: var(--blue);
+  --brand-hover: var(--blue-ink);
+  --brand-rgb: 57, 113, 184;
+  --brand-soft: var(--sky-soft);
+  --accent: var(--green);
+  --accent-soft: var(--green-soft);
+  --urgent: var(--red);
+  --urgent-soft: var(--red-soft);
+  --page-bg: var(--cream);
+  --card-bg: var(--paper);
+  --card-border: var(--line);
+  --text: var(--ink);
+  --text-muted: var(--ink-muted);
+  --hover-bg: #f1eee2;
+  --radius: 14px;
+  --shadow: none;
+  --offset: 5px 5px 0 var(--blue);
+  --topbar-h: 64px;
+
+  --bs-body-font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bs-primary: var(--blue);
+  --bs-primary-rgb: var(--brand-rgb);
+  --bs-link-color: var(--blue-deep);
+  --bs-link-color-rgb: 47, 98, 165;
+  --bs-link-hover-color: var(--blue-ink);
+  --bs-link-hover-color-rgb: 35, 77, 132;
+  --bs-body-color: var(--ink);
+  --bs-secondary-color: var(--ink-muted);
+  --bs-body-bg: var(--cream);
+  --bs-border-color: var(--line);
+  --bs-border-radius: 10px;
+  --bs-border-radius-lg: var(--radius);
+}
+
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--bs-body-font-family);
+}
+
+h1, .h1 { font-weight: 700; letter-spacing: -.01em; }
+h1 { font-size: clamp(1.9rem, 1.4rem + 1.8vw, 2.6rem); margin-bottom: 1rem; }
+h2, h3, .h2, .h3, .h4, .h5 { font-weight: 700; }
+
+.text-muted { color: var(--ink-muted) !important; }
+a { text-underline-offset: 2px; }
+
+/* ---- Buttons: blue for the main action (Apply to adopt, Search), butter for "List a pet" and similar */
+
+.btn { font-weight: 500; border-radius: 10px; }
+
+.btn-primary {
+  --bs-btn-bg: var(--blue);
+  --bs-btn-border-color: var(--blue);
+  --bs-btn-hover-bg: var(--blue-ink);
+  --bs-btn-hover-border-color: var(--blue-ink);
+  --bs-btn-active-bg: var(--blue-ink);
+  --bs-btn-active-border-color: var(--blue-ink);
+  --bs-btn-disabled-bg: var(--blue);
+  --bs-btn-disabled-border-color: var(--blue);
+  --bs-btn-focus-shadow-rgb: var(--brand-rgb);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--blue-deep);
+  --bs-btn-border-color: var(--blue);
+  --bs-btn-hover-bg: var(--blue);
+  --bs-btn-hover-border-color: var(--blue);
+  --bs-btn-active-bg: var(--blue-ink);
+  --bs-btn-active-border-color: var(--blue-ink);
+}
+
+.btn-butter, .btn-light, .btn-secondary {
+  --bs-btn-color: var(--ink);
+  --bs-btn-bg: var(--butter);
+  --bs-btn-border-color: var(--butter);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: var(--butter-deep);
+  --bs-btn-hover-border-color: var(--butter-deep);
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: var(--butter-deep);
+  --bs-btn-active-border-color: var(--butter-deep);
+}
+
+.btn-danger, .btn-outline-danger {
+  --bs-btn-bg: var(--red);
+  --bs-btn-border-color: var(--red);
+  --bs-btn-color: #fff;
+  --bs-btn-hover-bg: #a32222;
+  --bs-btn-hover-border-color: #a32222;
+  --bs-btn-hover-color: #fff;
+}
+
+.btn-link { --bs-btn-color: var(--blue-deep); }
+.btn-success { --bs-btn-bg: var(--green); --bs-btn-border-color: var(--green); --bs-btn-hover-bg: #376420; --bs-btn-hover-border-color: #376420; }
+
+.btn:focus-visible, .form-control:focus, .form-select:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 2px var(--cream), 0 0 0 4px var(--blue) !important;
+}
+
+/* ---- Fields: light-blue pills */
+
+.form-control, .form-select {
+  background-color: var(--sky);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--ink);
+  padding: .55rem 1.1rem;
+}
+
+.form-select { padding-right: 2.5rem; }
+textarea.form-control { border-radius: 16px; }
+.form-control::placeholder { color: #3b5269; }
+.form-control:focus, .form-select:focus { background-color: #c3def3; border-color: var(--blue); }
+.form-control[type="file"] { padding: .35rem .5rem; }
+.form-control::file-selector-button { background: var(--butter); border: 0; border-radius: 999px; margin-right: .75rem; padding: .35rem 1rem; }
+.form-control.input-validation-error, .form-select.input-validation-error { border-color: var(--red); }
+.form-label { font-weight: 500; margin-bottom: .3rem; }
+.form-check-input { border-color: var(--blue); }
+.form-check-input:checked { background-color: var(--blue); border-color: var(--blue); }
+.text-danger { color: var(--red) !important; }
+
+/* ---- Badges: the status colours used across the site */
+
+.badge { font-weight: 500; border-radius: 8px; padding: .38em .7em; }
+.badge.bg-success { background-color: var(--green) !important; color: #fff !important; }
+.badge.bg-warning { background-color: var(--orange) !important; color: var(--ink) !important; }
+.badge.bg-info { background-color: var(--sky) !important; color: var(--ink) !important; }
+.badge.bg-primary { background-color: var(--blue) !important; color: #fff !important; }
+.badge.bg-secondary { background-color: #d9d6cb !important; color: var(--ink) !important; }
+.badge.bg-danger { background-color: var(--red) !important; color: #fff !important; }
+
+/* "Verified Rescuer": green italic on a soft green tag, as in the design. */
+.verified-tag {
+  display: inline-block;
+  padding: .1em .55em;
+  border-radius: 6px;
+  background: var(--green-soft);
+  color: #3a6b1f;
+  font-style: italic;
+  font-weight: 500;
+  font-size: .85em;
+  white-space: nowrap;
+}
+
+/* ---- Notices, cards, tables */
+
+.alert { border: 0; border-radius: 12px; }
+.alert-info, .alert-primary { background: var(--sky); color: var(--ink); }
+.alert-warning { background: #fbefc4; color: var(--ink); }
+.alert-success { background: var(--green-soft); color: #2f5a19; }
+.alert-danger { background: var(--red-soft); color: #8f1d1d; }
+
+.card {
+  background: var(--paper);
+  border: 1.5px solid var(--butter-deep);
+  border-radius: var(--radius);
+}
+
+.card-img-top { border-top-left-radius: calc(var(--radius) - 2px); border-top-right-radius: calc(var(--radius) - 2px); }
+
+/* Tables with the design's heavy rules. */
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-striped-bg: rgba(173, 210, 238, .18);
+  --bs-table-hover-bg: rgba(173, 210, 238, .28);
+}
+
+.table > thead > tr > th { font-weight: 700; border-bottom: 3px solid var(--ink); padding-bottom: .5rem; }
+.table > tbody > tr > * { border-bottom: 2px solid var(--ink); padding-top: .7rem; padding-bottom: .7rem; vertical-align: middle; }
+
+/* ---- Header */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  height: var(--topbar-h);
+  background: var(--blue-deep);
+  color: var(--butter);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  flex: none;
+  color: var(--butter);
+  font-weight: 700;
+  font-size: 1.3rem;
+  letter-spacing: -.01em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand:hover, .brand:focus-visible { color: #fff6cf; }
+
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--butter);
+  color: var(--blue-deep);
+}
+
+.brand-mark .icon { width: 22px; height: 22px; }
+
+.topnav { display: flex; align-items: stretch; align-self: stretch; gap: .25rem; margin-left: .5rem; }
+
+.topnav-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 .7rem;
+  color: var(--butter);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+  border-top: 3px solid transparent;
+}
+
+.topnav-link:hover { color: #fff6cf; border-bottom-color: rgba(246, 230, 165, .45); }
+.topnav-link[aria-current="page"] { color: #fff; border-bottom-color: var(--butter); }
+
+.topbar-end { display: flex; align-items: center; gap: .6rem; margin-left: auto; min-width: 0; }
+
+.topbar-search { position: relative; width: 240px; min-width: 0; }
+
+.topbar-search input {
+  width: 100%;
+  height: 38px;
+  padding: 0 .9rem 0 2.3rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sky);
+  color: var(--ink);
+}
+
+.topbar-search input::placeholder { color: #3b5269; }
+.topbar-search input:focus { outline: 3px solid var(--butter); outline-offset: 1px; }
+
+.topbar-search-icon {
+  position: absolute;
+  left: .8rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--blue-ink);
+  pointer-events: none;
+  line-height: 0;
+}
+
+.topbar-text-link { color: var(--butter); font-size: 1.0625rem; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.topbar-text-link:hover { color: #fff6cf; text-decoration: underline; }
+
+.icon-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .12);
+  color: var(--butter);
+  text-decoration: none;
+}
+
+.icon-btn:hover { background: rgba(255, 255, 255, .22); color: #fff6cf; }
+.icon-btn-badge .badge { position: absolute; top: -4px; right: -6px; font-size: .7rem; }
+
+.account-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: 3px 10px 3px 3px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .12);
+  color: var(--butter);
+  font-weight: 500;
+}
+
+.account-btn:hover { background: rgba(255, 255, 255, .22); }
+.account-btn .avatar { background: var(--butter); color: var(--blue-ink); }
+.account-menu { min-width: 250px; border-radius: 14px; border: 1.5px solid var(--line); }
+
+.site-menu { background: var(--cream); }
+.site-menu .offcanvas-header { background: var(--blue-deep); color: var(--butter); }
+.site-menu .btn-close { filter: invert(1) sepia(1) saturate(3) hue-rotate(5deg); }
+
+@media (max-width: 991.98px) {
+  .topbar-search { width: auto; flex: 1 1 auto; }
+  .topbar-end { flex: 1 1 auto; }
+}
+
+/* ---- Scalloped edges: the design's signature. A row of half-circles in butter. */
+
+.scallop-top, .scallop-bottom { position: relative; }
+
+.scallop-top::before, .scallop-bottom::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 28px;
+  background: radial-gradient(circle at 28px 28px, var(--butter) 27px, transparent 28px) repeat-x;
+  background-size: 56px 28px;
+  pointer-events: none;
+}
+
+.scallop-top::before { top: -27px; }
+.scallop-bottom::after { bottom: -27px; transform: scaleY(-1); }
+
+.site-footer {
+  margin-top: 4rem;
+  padding: 1.25rem 0 1.75rem;
+  background: var(--butter);
+  color: var(--ink);
+  font-size: .9375rem;
+  text-align: center;
+}
+
+.site-footer a { color: var(--ink); font-weight: 500; }
+.site-footer p { margin: 0; }
+
+.page-container { padding-top: 2rem; }
+.skip-link { position: absolute; top: .5rem; left: .5rem; z-index: 2000; background: #fff; padding: .5rem 1rem; border-radius: 8px; }
+
+@media print {
+  .site-footer, .topbar { display: none !important; }
+}
+
+/* ---- Page frame: the footer sits at the bottom of short pages */
+
+body { min-height: 100vh; display: flex; flex-direction: column; }
+.page-container, .feed-shell { flex: 1 0 auto; width: 100%; }
+
+.section-title { font-size: clamp(1.4rem, 1.2rem + .8vw, 1.85rem); font-weight: 700; margin-bottom: 1rem; }
+.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem 1rem; }
+.rot-90 { transform: rotate(90deg); }
+.rot-270 { transform: rotate(-90deg); }
+
+/* ---- Home */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 2rem;
+  padding: clamp(1.75rem, 4vw, 3.5rem);
+  border-radius: 24px;
+  background: var(--sky);
+  overflow: hidden;
+}
+
+.hero-title {
+  font-size: clamp(2.4rem, 1.6rem + 3.4vw, 4.2rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -.025em;
+  max-width: 11ch;
+  margin-bottom: 1rem;
+}
+
+.hero-lead { font-size: 1.125rem; max-width: 48ch; margin-bottom: 1.5rem; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+/* Up to three of the newest pets, stacked like prints on a table. */
+.hero-photos { position: relative; height: clamp(240px, 30vw, 360px); }
+
+.hero-photo {
+  position: absolute;
+  width: 58%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 18px;
+  border: 3px solid var(--paper);
+  box-shadow: var(--offset);
+}
+
+.hero-photo-0 { right: 4%; top: 0; transform: rotate(3deg); z-index: 3; }
+.hero-photo-1 { left: 2%; top: 10%; transform: rotate(-5deg); z-index: 2; }
+.hero-photo-2 { right: 22%; top: 18%; transform: rotate(-1deg); z-index: 1; }
+
+.hero-photo-empty {
+  display: grid;
+  place-items: center;
+  right: 20%;
+  background: var(--butter);
+  color: var(--blue-deep);
+}
+
+.hero-photo-empty .icon { width: 40%; height: 40%; }
+
+.how { margin-top: 3rem; }
+
+.how-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+/* The design's cards: a thin blue outline and a solid blue shadow offset down and right. */
+.offset-card {
+  padding: 1.4rem 1.5rem;
+  border: 1.5px solid var(--blue);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--offset);
+}
+
+.how-steps .offset-card { counter-increment: step; }
+.how-steps h3::before {
+  content: counter(step);
+  display: inline-grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  margin-right: .6rem;
+  border-radius: 50%;
+  background: var(--butter);
+  font-size: 1rem;
+  vertical-align: 1px;
+}
+
+.saved-strip { margin-top: 3rem; }
+
+.browse-block { margin-top: 3.25rem; }
+
+/* The big rounded search from the design. */
+.browse-pill {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .6rem;
+  border-radius: 999px;
+  background: var(--sky);
+}
+
+.browse-pill-input, .browse-pill-select {
+  min-width: 0;
+  height: 3rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0 1.25rem;
+}
+
+.browse-pill-input { flex: 1 1 auto; }
+.browse-pill-select { flex: 0 0 auto; padding-right: 1rem; }
+.browse-pill-input:focus, .browse-pill-select:focus { outline: 3px solid var(--blue); outline-offset: 1px; }
+.browse-pill .btn { height: 3rem; padding: 0 1.75rem; border-radius: 999px; }
+
+/* The butter band with scalloped edges, full width under the centred page. */
+.pet-band {
+  margin: 4.5rem calc(50% - 50vw) 1rem;
+  padding: 2.25rem 0 2.5rem;
+  background: var(--butter);
+}
+
+.carousel-shell { display: flex; align-items: center; gap: .75rem; }
+
+.band-row {
+  display: flex;
+  gap: 1.5rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: .5rem .25rem 1rem;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+
+.band-row::-webkit-scrollbar { display: none; }
+.band-row:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; border-radius: 12px; }
+
+.band-card {
+  position: relative;
+  flex: 0 0 clamp(200px, 26%, 250px);
+  scroll-snap-align: start;
+  border-radius: 14px;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.band-photo { position: relative; aspect-ratio: 4 / 3.4; background: var(--cream); }
+.band-photo img { width: 100%; height: 100%; object-fit: cover; }
+.band-body { display: flex; flex-direction: column; align-items: flex-start; padding: .75rem 1rem 1rem; line-height: 1.35; }
+.band-name { color: var(--ink); font-weight: 700; font-size: 1.1rem; text-decoration: none; }
+.band-name:hover { text-decoration: underline; }
+.band-card:has(.band-name:focus-visible) { outline: 3px solid var(--blue); outline-offset: 3px; }
+
+.carousel-step {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--blue-deep);
+}
+
+.carousel-step:hover { background: #fff; color: var(--blue-ink); }
+.carousel-step:disabled { opacity: .4; }
+
+.carousel-dots { display: flex; justify-content: center; gap: .45rem; margin-top: .25rem; }
+.carousel-dots span { width: 8px; height: 8px; border-radius: 50%; background: #d8bf63; transition: background .2s, transform .2s; }
+.carousel-dots span.is-active { background: var(--blue-deep); transform: scale(1.25); }
+.band-more { color: var(--ink); font-weight: 600; }
+
+@media (max-width: 767.98px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero-photos { height: 220px; }
+  .hero-photo { width: 42%; }
+  .how-steps { grid-template-columns: 1fr; gap: 1.25rem; }
+  .browse-pill { flex-wrap: wrap; border-radius: 22px; }
+  .browse-pill-input { flex-basis: 100%; }
+  .browse-pill-select { flex: 1 1 auto; }
+  .carousel-step { display: none; }
+  .band-card { flex-basis: 72%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .band-row { scroll-behavior: auto; }
+  .carousel-dots span { transition: none; }
+}
+
+/* ---- Pet details */
+
+.pet-name { font-size: clamp(2.2rem, 1.6rem + 2.4vw, 3.4rem); line-height: 1.05; }
+.pet-status { font-size: 1.15rem !important; vertical-align: middle; padding: .35em .75em; }
+
+.facts dt { font-weight: 700; }
+.facts dd { margin-bottom: .45rem; }
+
+/* A pet photo whose file is missing (feed.js swaps it in). */
+.photo-missing {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 160px;
+  aspect-ratio: 4 / 3;
+  background: var(--sky-soft);
+  color: var(--blue);
+}
+
+.heart-btn { background: var(--paper); border: 0; }
+.heart-btn:hover { background: #fff; }
+
+@media (min-width: 1200px) {
+  .topbar-search { width: 290px; }
+}
+.hero-photo.photo-missing { width: 58%; min-height: 0; aspect-ratio: 4 / 5; border-radius: 18px; }
+.band-photo .photo-missing { height: 100%; min-height: 0; aspect-ratio: auto; }
+.post-media .photo-missing { aspect-ratio: 4 / 3; }
+
+@media (max-width: 767.98px) {
+  .hero-photo.photo-missing { width: 42%; }
+}
+
+/* ---- Pet cards (Browse grid, rescuer profiles) */
+
+.pet-card {
+  border: 1.5px solid var(--line);
+  background: var(--paper);
+  overflow: hidden;
+  transition: box-shadow .15s, border-color .15s;
+}
+
+.pet-card:hover, .pet-card:focus-within { border-color: var(--blue); box-shadow: var(--offset); }
+.pet-card-photo { position: relative; }
+
+/* One photo shape for every card, so rows line up whatever the upload. */
+.pet-card .card-img-top { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0; }
+.pet-card .card-img-top.photo-missing { min-height: 0; }
+.pet-card .card-title a { color: var(--ink); text-decoration: none; }
+.pet-card .card-title a:hover { text-decoration: underline; }
+.flex-none { flex: none; }
+
+.trait-list { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 .75rem; padding: 0; list-style: none; }
+.trait-list li { padding: .12rem .6rem; border-radius: 999px; background: var(--sky-soft); color: var(--blue-ink); font-size: .8125rem; font-weight: 500; }
+.trait-list .trait-more { background: transparent; color: var(--ink-muted); padding-left: .2rem; }
+
+.pet-card-actions { display: flex; gap: .5rem; }
+.pet-card-actions .btn { flex: 1 1 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-card { transition: none; }
+}
+
+/* ---- Social links on profiles: a labelled pill per network, each with its own mark */
+
+.social-links { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0 0 1.25rem; padding: 0; list-style: none; }
+
+.social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .45rem .95rem .45rem .7rem;
+  border: 1.5px solid var(--blue);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--blue-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.social-link:hover { background: var(--blue); color: #fff; }
+.social-link:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.social-label { display: inline-flex; align-items: center; gap: .4rem; }
+.social-label .icon { color: var(--blue-deep); }
+
+/* Trait pills on the listing form: selected ones are filled blue with a tick. */
+.trait-picker { display: flex; flex-wrap: wrap; gap: .45rem; }
+.trait-picker .tag-toggle { padding: .35rem .9rem; background: var(--paper); border: 1.5px solid var(--sky); }
+.trait-picker .btn-check:checked + .tag-toggle { background: var(--blue); border-color: var(--blue); color: #fff; }
+.trait-picker .btn-check:checked + .tag-toggle::before { content: "✓ "; }
+.pet-card-actions .btn { white-space: nowrap; padding-left: .5rem; padding-right: .5rem; }
+h1 .verified-tag { font-size: .4em; vertical-align: middle; }
+
+/* ---- Profile page: a sky cover with a scalloped edge, the avatar overlapping it, then About and the pets */
+
+.profile-card {
+  position: relative;
+  margin-bottom: 2rem;
+  border: 1.5px solid var(--blue);
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: var(--offset);
+  overflow: hidden;
+}
+
+.profile-cover { height: 130px; background: var(--sky); }
+.profile-cover.scallop-bottom::after { background-image: radial-gradient(circle at 28px 28px, var(--sky) 27px, transparent 28px); }
+
+.profile-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 1.5rem;
+  padding: 2.25rem 2rem 1.5rem; /* clears the cover's scallops */
+  position: relative;
+}
+
+.profile-avatar {
+  width: 128px;
+  height: 128px;
+  flex: none;
+  border-radius: 50%;
+  border: 5px solid var(--butter);
+  background: var(--butter);
+  object-fit: cover;
+  margin-top: -100px; /* only the avatar overlaps the cover */
+  position: relative;
+  z-index: 1;
+}
+
+.profile-avatar-initials {
+  display: grid;
+  place-items: center;
+  color: var(--blue-ink);
+  font-size: 2.6rem;
+  font-weight: 700;
+}
+
+.profile-who { flex: 1 1 260px; min-width: 0; padding-bottom: .25rem; }
+.profile-name { margin: 0 0 .35rem; font-size: clamp(1.9rem, 1.4rem + 1.6vw, 2.6rem); line-height: 1.1; overflow-wrap: anywhere; }
+.profile-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0 0 .25rem; color: var(--ink-muted); }
+.profile-place { display: flex; align-items: center; gap: .3rem; margin: 0; color: var(--ink-muted); }
+.profile-actions { display: flex; flex-wrap: wrap; gap: .5rem; padding-bottom: .35rem; }
+.profile-links { padding: 0 2rem 1.5rem; margin: 0; }
+
+.profile-about { margin-bottom: 2rem; max-width: 70ch; }
+.profile-bio { white-space: pre-line; }
+.profile-empty { padding: 1.5rem; border: 1.5px dashed var(--butter-deep); border-radius: 16px; background: var(--paper); }
+
+@media (max-width: 575.98px) {
+  .profile-head { padding: 2rem 1.25rem 1.25rem; }
+  .profile-avatar { width: 112px; height: 112px; margin-top: -96px; }
+  .profile-links { padding: 0 1.25rem 1.25rem; }
+  .profile-actions { width: 100%; }
+  .profile-actions .btn { flex: 1 1 auto; }
+}
+
+/* ---- Password fields with the show/hide eye inside the pill */
+
+.password-field { position: relative; }
+.password-field .form-control { padding-right: 3.25rem; }
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: .4rem;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--blue-ink);
+}
+
+.password-toggle:hover { background: rgba(255, 255, 255, .55); }
+.password-toggle:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+.password-toggle span { line-height: 0; }
+
+/* ---- Listing forms (List a Pet, Edit listing): details left, location and photos right, Save under the details */
+
+.listing-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "main" "side" "actions";
+  gap: 0 3rem;
+}
+
+.listing-main { grid-area: main; }
+.listing-side { grid-area: side; }
+.listing-actions { grid-area: actions; display: flex; align-items: center; gap: .5rem; padding-top: .5rem; }
+
+@media (min-width: 992px) {
+  .listing-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-areas: "main side" "actions side";
+    grid-template-rows: auto 1fr;
+  }
+
+  .listing-actions { align-self: start; }
+}
+
+.location-stack { display: grid; gap: .6rem; }
+
+/* Photo tiles: the listing's photos and the previews of chosen ones */
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photo-tile {
+  position: relative;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.photo-tile.is-cover { border-color: var(--blue); box-shadow: 3px 3px 0 var(--blue); }
+.photo-tile img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+
+.photo-badge {
+  position: absolute;
+  top: .4rem;
+  left: .4rem;
+  padding: .1rem .5rem;
+  border-radius: 999px;
+  background: var(--blue);
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 600;
+}
+
+.photo-tile-actions { display: flex; flex-wrap: wrap; gap: .3rem; padding: .4rem; }
+
+.photo-chip {
+  flex: 1 1 auto;
+  padding: .2rem .5rem;
+  border: 1px solid var(--sky);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--blue-ink);
+  font-size: .8rem;
+  font-weight: 500;
+}
+
+.photo-chip:hover { background: var(--sky-soft); }
+.photo-chip-danger { border-color: #f3c4c4; color: var(--red); }
+.photo-chip-danger:hover { background: var(--red-soft); }
+.fw-medium { font-weight: 500; }
+
+/* ---- Admin Inspect */
+
+.inspect-name { font-size: clamp(2.2rem, 1.6rem + 2.2vw, 3.2rem); margin-bottom: .5rem; }
+.inspect-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.5rem; }
+.inspect-photos { max-width: 460px; }
+.inspect-section { padding-top: 1.25rem; margin-top: 1.25rem; border-top: 2px solid var(--line); }
+.inspect-right { padding-top: .5rem; }
+.topbar-logout { border: 0; background: none; padding: 0; }
+.topbar .verified-tag { background: var(--green-soft); }
+
+/* ---- Photo gallery (pet page, admin Inspect): a small stack of prints.
+   The front card holds the photo on show; the next photos lie under it as layers turned a few degrees, with the
+   same rounded corners and soft shadows, so the edges fan out evenly. Thumbnails sit below, clear of the stack. */
+
+.gallery { --stack-turn: 3deg; --stack-shift: 10px; }
+
+.gallery-stack {
+  position: relative;
+  isolation: isolate;
+  /* Room for the turned layers, so their corners never touch the column edge or the thumbnails. */
+  margin: .5rem calc(var(--stack-shift) + .75rem) calc(var(--stack-shift) * 2 + 1.25rem) calc(var(--stack-shift) + .5rem);
+}
+
+.gallery-card,
+.stack-layer {
+  padding: .6rem;
+  border: 1px solid rgba(29, 29, 27, .08);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+/* The front card wears the site's card style (as on How it works and the profile): a blue outline with the solid
+   blue offset shadow. The layers under it take the other two theme colours, so the stack reads in the palette. */
+.gallery-card {
+  position: relative;
+  z-index: 3;
+  border: 1.5px solid var(--blue);
+  box-shadow: var(--offset);
+}
+
+.stack-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(29, 29, 27, .05), 0 10px 24px -14px rgba(29, 29, 27, .22);
+  transition: transform .35s ease;
+}
+
+/* The layer photo fills its card like the front one, slightly muted so the front photo leads. */
+.stack-layer img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: cover;
+  opacity: .82;
+  filter: saturate(.85);
+}
+
+.stack-layer-1 { z-index: 2; border: 1.5px solid var(--sky); background: var(--sky-soft); transform: translate(calc(var(--stack-shift) * -.6), calc(var(--stack-shift) * .5)) rotate(calc(var(--stack-turn) * -1)); }
+.stack-layer-2 { z-index: 1; border: 1.5px solid var(--butter-deep); background: #fdf6dc; transform: translate(calc(var(--stack-shift) * .8), var(--stack-shift)) rotate(calc(var(--stack-turn) * 1.2)); }
+
+/* A small settle as the stack moves on to the next photo. */
+.gallery-stack.is-turning .stack-layer-1 { transform: translate(calc(var(--stack-shift) * -.3), calc(var(--stack-shift) * .3)) rotate(calc(var(--stack-turn) * -.5)); }
+
+.pet-gallery { position: relative; }
+
+.gallery-stage {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  background: #f1efe8;
+  overflow: hidden;
+}
+
+.gallery-stage .carousel-item { height: 100%; }
+
+/* The whole photo, never cropped or stretched; the stage colour fills any space around it. */
+.gallery-photo { display: block; width: 100%; height: 100%; object-fit: contain; }
+.gallery-stage .photo-missing { position: absolute; inset: 0; width: auto; min-height: 0; aspect-ratio: auto; }
+.gallery-stage.photo-missing { display: grid; place-items: center; color: var(--blue); }
+
+.gallery-caption {
+  position: absolute;
+  left: 3.75rem;
+  right: 3.75rem;
+  bottom: .75rem;
+  padding: .35rem .75rem;
+  border-radius: 8px;
+  background: rgba(29, 29, 27, .62);
+  color: #fff;
+  font-size: .875rem;
+  text-align: center;
+}
+
+/* Previous/next: on the left and right edges of the front photo, centred top to bottom. */
+.gallery-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 254, 250, .9);
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(29, 29, 27, .2);
+  transform: translateY(-50%);
+  transition: background-color .15s, box-shadow .15s, transform .15s;
+}
+
+.gallery-nav-prev { left: .75rem; }
+.gallery-nav-next { right: .75rem; }
+.gallery-nav:hover { background: #fff; box-shadow: 0 4px 12px rgba(29, 29, 27, .26); transform: translateY(-50%) scale(1.06); }
+.gallery-nav:active { transform: translateY(-50%) scale(.97); }
+.gallery-nav:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.gallery-count {
+  position: absolute;
+  top: .75rem;
+  right: .75rem;
+  z-index: 2;
+  padding: .1rem .55rem;
+  border-radius: 999px;
+  background: rgba(29, 29, 27, .6);
+  color: #fff;
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.gallery-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: .5rem;
+  /* Lined up with the front card's left edge. */
+  padding: 0 calc(var(--stack-shift) + .5rem);
+}
+
+.gallery-thumbs button {
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: #f1efe8;
+  overflow: hidden;
+  opacity: .7;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: opacity .15s, outline-color .15s;
+}
+
+.gallery-thumbs img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.gallery-thumbs button:hover { opacity: 1; }
+.gallery-thumbs button.active { opacity: 1; outline-color: var(--blue); }
+.gallery-thumbs button:focus-visible { opacity: 1; outline-color: var(--blue-ink); }
+
+@media (min-width: 576px) {
+  .gallery-thumbs { grid-template-columns: repeat(auto-fill, minmax(76px, 92px)); }
+}
+
+@media (max-width: 575.98px) {
+  .gallery { --stack-turn: 2deg; --stack-shift: 7px; }
+  .gallery-card, .stack-layer { padding: .45rem; border-radius: 14px; }
+  .gallery-card { box-shadow: 4px 4px 0 var(--blue); }
+  .gallery-stage, .stack-layer img { border-radius: 10px; }
+  .gallery-nav { width: 2.25rem; height: 2.25rem; }
+  .gallery-nav-prev { left: .5rem; }
+  .gallery-nav-next { right: .5rem; }
+  .gallery-caption { left: 3rem; right: 3rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stack-layer, .gallery-nav, .gallery-thumbs button { transition: none; }
+  .gallery-nav:hover, .gallery-nav:active { transform: translateY(-50%); }
+}

@@ -1,36 +1,84 @@
+@using StrayPetsAdoption.Web.Models.Enums
+@using StrayPetsAdoption.Web.ViewModels.Feed
 @using StrayPetsAdoption.Web.ViewModels.Pets
 @model PetBrowseViewModel
 @{
     ViewData["Title"] = "Browse pets";
+    ViewData["Feed"] = true;
     var results = Model.Results;
+    var criteria = Model.Criteria;
+    var heading = criteria.SavedOnly ? "Your saved pets"
+        : criteria.Status == PetStatus.NeedsFoster ? "Urgent fosters"
+        : criteria.Species == PetSpecies.Dog ? "Dogs"
+        : criteria.Species == PetSpecies.Cat ? "Cats"
+        : "Browse pets";
+    // The full filter form starts open when it holds a filter the quick filters and search box cannot show, or an error.
+    var advanced = !ViewData.ModelState.IsValid
+        || criteria.MinAgeMonths is not null || criteria.MaxAgeMonths is not null
+        || criteria.Size is not null || criteria.Sex is not null || criteria.SpayedNeutered
+        || (criteria.Status is not null && criteria.Status != PetStatus.NeedsFoster);
 }
-<h1>Browse pets</h1>
-<partial name="_SearchForm" model="Model.Criteria" />
 @section Scripts {
     <script src="~/js/address-cascade.js" asp-append-version="true"></script>
 }
-<p>@results.TotalCount @(results.TotalCount == 1 ? "pet" : "pets") found</p>
-@if (Model.Criteria.SavedOnly && results.TotalCount == 0)
+<section class="feed-card feed-header" aria-labelledby="browse-title">
+    <div class="feed-header-row">
+        <div>
+            <h1 class="h4 mb-0" id="browse-title">@heading</h1>
+            <p class="text-muted small mb-0" role="status">
+                @results.TotalCount @(results.TotalCount == 1 ? "pet" : "pets") found@(string.IsNullOrWhiteSpace(criteria.Search) ? "" : $" for “{criteria.Search}”")@(string.IsNullOrEmpty(criteria.Province) ? "" : $" in {(string.IsNullOrEmpty(criteria.CityOrMunicipality) ? criteria.Province : criteria.CityOrMunicipality)}")
+            </p>
+        </div>
+        <button class="btn btn-light rounded-pill d-inline-flex align-items-center gap-1" type="button" data-bs-toggle="collapse" data-bs-target="#browse-filters"
+                aria-expanded="@(advanced ? "true" : "false")" aria-controls="browse-filters">
+            @FeedDisplay.Icon("sliders", cssClass: "icon icon-sm") Filters
+        </button>
+    </div>
+    <div class="collapse @(advanced ? "show" : "")" id="browse-filters">
+        <div class="pt-3">
+            <partial name="_SearchForm" model="criteria" />
+        </div>
+    </div>
+</section>
+
+@if (User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Rescuer) || User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Shelter))
 {
-    <p>None of your saved pets matches. Tap the &#9825; on a pet to save it.</p>
+    <partial name="_Composer" />
 }
-<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
-    @foreach (var pet in results.Items)
-    {
-        <div class="col"><partial name="_PetCard" model="new StrayPetsAdoption.Web.ViewModels.SavedPets.PetCardModel(pet, Model.Hearts)" /></div>
-    }
-</div>
+
+@if (criteria.SavedOnly && results.TotalCount == 0)
+{
+    <div class="feed-card feed-empty"><p class="mb-0">None of your saved pets matches. Tap Save on a pet to keep it here.</p></div>
+}
+else if (results.TotalCount == 0)
+{
+    <div class="feed-card feed-empty">
+        <p class="mb-2">No pets match this search.</p>
+        <a href="@Url.Action("Index")" class="btn btn-light btn-sm rounded-pill">Show all pets</a>
+    </div>
+}
+
+@if (results.Items.Count > 0)
+{
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-4 pet-grid">
+        @foreach (var pet in results.Items)
+        {
+            <div class="col"><partial name="_PetCard" model="new StrayPetsAdoption.Web.ViewModels.SavedPets.PetCardModel(pet, Model.Hearts)" /></div>
+        }
+    </div>
+}
+
 @if (results.TotalPages > 1)
 {
-    <nav class="mt-3 d-flex gap-3" aria-label="Pages">
+    <nav class="feed-pager" aria-label="Pages">
         @if (results.PageNumber > 1)
         {
-            <a asp-action="Index" asp-all-route-data="Model.Criteria.ToRouteValues(results.PageNumber - 1)">Previous</a>
+            <a class="btn btn-light rounded-pill" asp-action="Index" asp-all-route-data="criteria.ToRouteValues(results.PageNumber - 1)">Previous</a>
         }
-        <span>Page @results.PageNumber of @results.TotalPages</span>
+        <span class="text-muted small">Page @results.PageNumber of @results.TotalPages</span>
         @if (results.PageNumber < results.TotalPages)
         {
-            <a asp-action="Index" asp-all-route-data="Model.Criteria.ToRouteValues(results.PageNumber + 1)">Next</a>
+            <a class="btn btn-light rounded-pill" asp-action="Index" asp-all-route-data="criteria.ToRouteValues(results.PageNumber + 1)">Next</a>
         }
     </nav>
 }

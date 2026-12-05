@@ -1,5 +1,6 @@
 @model int
-<a class="nav-link text-dark" href="/SavedPets" data-saved-link aria-label="Saved pets, @Model saved">
-    &#9829; Saved
+@* An icon in the top bar; saved-pets.js keeps the count and the label current. *@
+<a class="icon-btn icon-btn-badge" href="/SavedPets" data-saved-link aria-label="Saved pets, @Model saved" title="Saved pets">
+    @StrayPetsAdoption.Web.ViewModels.Feed.FeedDisplay.Icon("heart")
     <span class="badge rounded-pill bg-danger" data-saved-count aria-hidden="true" hidden="@(Model == 0)">@Model</span>
 </a>

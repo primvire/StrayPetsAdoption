@@ -1,0 +1,14 @@
+@using StrayPetsAdoption.Web.ViewModels.Feed
+@model IReadOnlyList<QuickFilter>
+@* On phones: one row that scrolls sideways, like the rail's links. *@
+<ul class="chip-row">
+    @foreach (var filter in Model)
+    {
+        <li>
+            <a class="chip @(filter.Tone is null ? "" : $"tone-{filter.Tone}")" href="@filter.Url" aria-current="@(filter.IsActive ? "page" : "false")"
+               title="@filter.Hint">
+                @FeedDisplay.Icon(filter.Icon, cssClass: "icon icon-sm") @filter.Label
+            </a>
+        </li>
+    }
+</ul>

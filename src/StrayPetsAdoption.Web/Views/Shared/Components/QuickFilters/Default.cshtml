@@ -1,0 +1,20 @@
+@using StrayPetsAdoption.Web.ViewModels.Feed
+@model IReadOnlyList<QuickFilter>
+<h2 class="rail-heading">Find a pet</h2>
+<ul class="rail-list">
+    @foreach (var filter in Model)
+    {
+        <li>
+            <a class="rail-link @(filter.Tone is null ? "" : $"tone-{filter.Tone}")" href="@filter.Url" aria-current="@(filter.IsActive ? "page" : "false")">
+                <span class="rail-icon">@FeedDisplay.Icon(filter.Icon)</span>
+                <span class="rail-text">
+                    @filter.Label
+                    @if (filter.Hint is not null)
+                    {
+                        <small class="rail-hint">@filter.Hint</small>
+                    }
+                </span>
+            </a>
+        </li>
+    }
+</ul>

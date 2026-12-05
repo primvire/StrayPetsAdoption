@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Accounts;
 using StrayPetsAdoption.Web.Validation;
@@ -7,8 +8,15 @@ namespace StrayPetsAdoption.Web.ViewModels.Account;
 
 public class RegisterViewModel : IValidatableObject
 {
-    [Required, StringLength(150), Display(Name = "Full name")]
-    public string FullName { get; set; } = string.Empty;
+    // The name as on the valid ID, so administrators can match the two.
+    [Required(ErrorMessage = "Enter your name."), StringLength(PersonName.MaxGivenName), Display(Name = "Name")]
+    public string GivenName { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Enter your surname."), StringLength(PersonName.MaxSurname), Display(Name = "Surname")]
+    public string Surname { get; set; } = string.Empty;
+
+    [StringLength(PersonName.MaxSuffix), Display(Name = "Suffix (optional)")]
+    public string? Suffix { get; set; }
 
     [Required, EmailAddress, StringLength(256)]
     public string Email { get; set; } = string.Empty;
@@ -38,6 +46,12 @@ public class RegisterViewModel : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        if (!string.IsNullOrWhiteSpace(Suffix) && PersonName.NormalizeSuffix(Suffix) is null)
+        {
+            yield return new ValidationResult(
+                $"Choose a suffix from the list ({string.Join(", ", PersonName.Suffixes)}), or leave it blank.", [nameof(Suffix)]);
+        }
+
         if (Role != UserRole.Shelter)
         {
             yield break;
@@ -56,5 +70,5 @@ public class RegisterViewModel : IValidatableObject
 
     /// <summary>Call only when model validation has passed.</summary>
     public RegistrationRequest ToRequest() =>
-        new(FullName, Email, Password, Role!.Value, ValidId!, ShelterName, ShelterCertificate, AcceptTerms);
+        new(GivenName, Surname, Suffix, Email, Password, Role!.Value, ValidId!, ShelterName, ShelterCertificate, AcceptTerms);
 }

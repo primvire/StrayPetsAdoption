@@ -94,7 +94,7 @@ public sealed class AccountTestHost : IDisposable
     }
 
     public static RegistrationRequest Registration(string email, bool acceptedTerms = true) => new(
-        "New Adopter", email, Password, UserRole.Adopter, new FakeFile(), ShelterName: null, ShelterCertificate: null, acceptedTerms);
+        "New", "Adopter", Suffix: null, email, Password, UserRole.Adopter, new FakeFile(), ShelterName: null, ShelterCertificate: null, acceptedTerms);
 
     public void Dispose() => _services.Dispose();
 

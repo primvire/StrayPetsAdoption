@@ -1,0 +1,67 @@
+@using StrayPetsAdoption.Web.Identity
+@using StrayPetsAdoption.Web.Models.Common
+@using StrayPetsAdoption.Web.ViewModels.Feed
+@*
+    The "List a stray" box at the top of the feed. Rescuers and shelters type a story and pick tags here; it opens
+    the listing form with them filled in (MyPets/Create), where they add the photo and the rest before anything is
+    posted. Visitors get a prompt to log in, adopters a prompt to search, and administrators nothing.
+*@
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var isPetManager = User.IsInRole(AppRoles.Rescuer) || User.IsInRole(AppRoles.Shelter);
+    var firstName = User.FindFirst(AppClaimTypes.FirstName)?.Value;
+}
+@if (isPetManager)
+{
+    <section class="feed-card composer" aria-labelledby="composer-title">
+        <h2 class="visually-hidden" id="composer-title">List a pet</h2>
+        <form asp-area="" asp-controller="MyPets" asp-action="Create" method="get">
+            <div class="composer-top">
+                <span class="avatar" aria-hidden="true">@FeedDisplay.Initials(firstName)</span>
+                <label for="composer-story" class="visually-hidden">The pet's story</label>
+                <textarea id="composer-story" name="story" class="composer-input" rows="1" maxlength="4000"
+                          placeholder="Found a stray@(firstName is null ? "" : $", {firstName}")? Tell their story…"></textarea>
+            </div>
+            <fieldset class="composer-tags">
+                <legend class="visually-hidden">Tags</legend>
+                <input type="checkbox" class="btn-check" id="composer-urgent" name="urgent" value="true" autocomplete="off" />
+                <label class="tag-toggle tone-urgent" for="composer-urgent">@FeedDisplay.Icon("alert", cssClass: "icon icon-sm") Urgent foster</label>
+                <input type="radio" class="btn-check" id="composer-kitten" name="species" value="Cat" autocomplete="off" />
+                <label class="tag-toggle" for="composer-kitten">@FeedDisplay.Icon("cat", cssClass: "icon icon-sm") Kitten / cat</label>
+                <input type="radio" class="btn-check" id="composer-puppy" name="species" value="Dog" autocomplete="off" />
+                <label class="tag-toggle" for="composer-puppy">@FeedDisplay.Icon("dog", cssClass: "icon icon-sm") Puppy / dog</label>
+                <input type="checkbox" class="btn-check" id="composer-vaccinated" name="vaccinated" value="true" autocomplete="off" />
+                <label class="tag-toggle" for="composer-vaccinated">@FeedDisplay.Icon("shield", cssClass: "icon icon-sm") Vaccinated</label>
+            </fieldset>
+            <div class="composer-actions">
+                <button type="submit" class="post-action" aria-describedby="composer-photo-help">
+                    <span class="tone-photo">@FeedDisplay.Icon("camera")</span> <span>Photo</span>
+                </button>
+                <span id="composer-photo-help" class="visually-hidden">Opens the listing form, where you choose the photo.</span>
+                <button type="submit" class="btn btn-butter post-cta">List a pet</button>
+            </div>
+        </form>
+    </section>
+}
+else if (!signedIn)
+{
+    <section class="feed-card composer composer-prompt" aria-labelledby="composer-title">
+        <span class="avatar" aria-hidden="true">@FeedDisplay.Icon("paw")</span>
+        <div class="flex-grow-1">
+            <h2 class="h6 mb-1" id="composer-title">Found a stray?</h2>
+            <p class="small text-muted mb-0">Rescuers and shelters can list pets once their ID is verified.</p>
+        </div>
+        <a class="btn btn-butter btn-sm rounded-pill" href="/Account/Login?ReturnUrl=@Uri.EscapeDataString("/MyPets/Create")">List a pet</a>
+    </section>
+}
+else if (User.IsInRole(AppRoles.Adopter))
+{
+    <section class="feed-card composer composer-prompt" aria-labelledby="composer-title">
+        <span class="avatar" aria-hidden="true">@FeedDisplay.Initials(firstName)</span>
+        <div class="flex-grow-1">
+            <h2 class="h6 mb-1" id="composer-title">Looking for a companion@(firstName is null ? "" : $", {firstName}")?</h2>
+            <p class="small text-muted mb-0">Save the pets you like with ♡, then compare them before you apply.</p>
+        </div>
+        <a class="btn btn-light btn-sm rounded-pill" asp-area="" asp-controller="AdoptionApplications" asp-action="Index">My applications</a>
+    </section>
+}

@@ -1,106 +1,155 @@
 @using StrayPetsAdoption.Web.Models.Common
+@using StrayPetsAdoption.Web.Models.Enums
+@using StrayPetsAdoption.Web.ViewModels.Feed
+@using StrayPetsAdoption.Web.ViewModels.Pets
 @using StrayPetsAdoption.Web.ViewModels.SavedPets
 @model HomeViewModel
+@*
+    Home, as laid out in the Canva design: the hero, How it works, a Browse Pets search, and the newest pets on the
+    scalloped butter band.
+*@
 @{
     ViewData["Title"] = "Home";
     var isSignedIn = User.Identity?.IsAuthenticated == true;
+    var isPetManager = User.IsInRole(AppRoles.Rescuer) || User.IsInRole(AppRoles.Shelter);
+    var heroPets = Model.Latest.Where(p => p.PhotoUrl is not null).Take(3).ToList();
 }
-<section class="py-5 text-center">
-    <h1 class="display-5 fw-bold">Give a stray pet a home</h1>
-    <p class="lead mx-auto col-lg-8">
-        Browse pets listed by rescuers and shelters in the Philippines, and apply to adopt the one that fits your family.
-    </p>
-    <div class="d-flex flex-wrap justify-content-center gap-2">
-        <a asp-controller="Pets" asp-action="Index" class="btn btn-primary btn-lg">Browse pets</a>
-        <a asp-controller="Home" asp-action="HowToAdopt" class="btn btn-outline-secondary btn-lg">How to adopt</a>
-        @if (!isSignedIn)
+
+<section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+        <h1 class="hero-title" id="hero-title">Give a stray pet a home</h1>
+        <p class="hero-lead">
+            Every cat and dog here was rescued from the street by someone in the Philippines who is caring for them now.
+            Meet them, then apply to adopt the one that fits your family.
+        </p>
+        <div class="hero-actions">
+            <a asp-controller="Pets" asp-action="Index" class="btn btn-primary btn-lg">Browse pets</a>
+            @if (!isSignedIn)
+            {
+                <a asp-controller="Account" asp-action="Register" class="btn btn-butter btn-lg">Create an account</a>
+            }
+            else if (isPetManager)
+            {
+                <a asp-controller="MyPets" asp-action="Create" class="btn btn-butter btn-lg">List a pet</a>
+            }
+            else if (User.IsInRole(AppRoles.Adopter))
+            {
+                <a asp-controller="AdoptionApplications" asp-action="Index" class="btn btn-butter btn-lg">My applications</a>
+            }
+            else if (User.IsInRole(AppRoles.Admin))
+            {
+                <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="btn btn-butter btn-lg">Admin dashboard</a>
+            }
+        </div>
+    </div>
+    <div class="hero-photos" aria-hidden="true">
+        @if (heroPets.Count == 0)
         {
-            <a asp-controller="Account" asp-action="Register" class="btn btn-outline-primary btn-lg">Create an account</a>
+            <div class="hero-photo hero-photo-empty">@FeedDisplay.Icon("paw")</div>
         }
-        else if (User.IsInRole(AppRoles.Adopter))
+        @for (var i = 0; i < heroPets.Count; i++)
         {
-            <a asp-controller="AdoptionApplications" asp-action="Index" class="btn btn-outline-primary btn-lg">My applications</a>
-        }
-        else if (User.IsInRole(AppRoles.Rescuer) || User.IsInRole(AppRoles.Shelter))
-        {
-            <a asp-controller="MyPets" asp-action="Index" class="btn btn-outline-primary btn-lg">My pets</a>
-        }
-        else if (User.IsInRole(AppRoles.Admin))
-        {
-            <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-primary btn-lg">Admin dashboard</a>
+            <img class="hero-photo hero-photo-@i" src="@heroPets[i].PhotoUrl" alt="" />
         }
     </div>
 </section>
 
+<section class="how" aria-labelledby="how-title">
+    <h2 class="section-title text-center" id="how-title">How it works</h2>
+    <ol class="how-steps">
+        <li class="offset-card">
+            <h3 class="h5">Get verified</h3>
+            <p class="mb-0">Register, confirm your email and upload a valid ID. An administrator checks it before you can list or adopt.</p>
+        </li>
+        <li class="offset-card">
+            <h3 class="h5">Find a pet</h3>
+            <p class="mb-0">Filter by species, age, size, sex and location, and look for the Verified tag on rescuers and shelters.</p>
+        </li>
+        <li class="offset-card">
+            <h3 class="h5">Apply to adopt</h3>
+            <p class="mb-0">Tell the rescuer about your home, then follow your application until they decide.</p>
+        </li>
+    </ol>
+</section>
+
 @if (Model.SavedStrip.Count > 0)
 {
-    <section class="pb-4" aria-labelledby="continue-saved">
-        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
-            <h2 class="h4 mb-0" id="continue-saved">&#9829; Continue reviewing your saved cats</h2>
+    <section class="saved-strip" aria-labelledby="continue-saved">
+        <div class="section-head">
+            <h2 class="section-title" id="continue-saved">Continue reviewing your saved pets</h2>
             <a asp-controller="SavedPets" asp-action="Index">See all @Model.SavedCount saved</a>
         </div>
-        <div class="row row-cols-2 row-cols-md-4 g-2">
+        <ul class="stories-row">
             @foreach (var pet in Model.SavedStrip)
             {
-                <div class="col">
-                    <a asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id" class="card h-100 text-decoration-none text-reset">
+                <li>
+                    <a class="story" asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id">
                         @if (pet.PhotoUrl is not null)
                         {
-                            <img src="@pet.PhotoUrl" class="card-img-top object-fit-cover" height="110" alt="" loading="lazy" />
+                            <img src="@pet.PhotoUrl" alt="" loading="lazy" />
                         }
-                        <div class="card-body p-2">
-                            <div class="fw-semibold">@pet.Name</div>
-                            <span class="badge @StrayPetsAdoption.Web.ViewModels.Pets.PetDisplay.BadgeClass(pet.Status)">@StrayPetsAdoption.Web.ViewModels.Pets.PetDisplay.Name(pet.Status)</span>
-                        </div>
+                        <span class="story-caption">
+                            <span class="story-name">@pet.Name</span>
+                            <span class="badge @PetDisplay.BadgeClass(pet.Status)">@PetDisplay.Name(pet.Status)</span>
+                        </span>
                     </a>
-                </div>
+                </li>
             }
-        </div>
+        </ul>
     </section>
 }
 
-@if (Model.Latest.Count > 0)
-{
-    <section class="pb-5" aria-labelledby="latest">
-        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
-            <h2 class="h4 mb-0" id="latest">Recently listed</h2>
-            <a asp-controller="Pets" asp-action="Index">Browse all pets</a>
-        </div>
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
-            @foreach (var pet in Model.Latest)
-            {
-                <div class="col"><partial name="_PetCard" model="new PetCardModel(pet, Model.Hearts)" /></div>
-            }
-        </div>
-    </section>
-}
+<section class="browse-block" aria-labelledby="browse-title">
+    <h2 class="section-title" id="browse-title">Browse Pets</h2>
+    <form class="browse-pill" asp-controller="Pets" asp-action="Index" method="get" role="search">
+        <label for="home-search" class="visually-hidden">Name, breed, city or species</label>
+        <input id="home-search" type="search" name="Search" class="browse-pill-input" maxlength="100" placeholder="Search by name, breed, city or species" />
+        <label for="home-species" class="visually-hidden">Species</label>
+        <select id="home-species" name="Species" class="browse-pill-select">
+            <option value="">Cats and dogs</option>
+            <option value="@PetSpecies.Cat">Cats</option>
+            <option value="@PetSpecies.Dog">Dogs</option>
+            <option value="@PetSpecies.Other">Other pets</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Search</button>
+    </form>
+</section>
 
-<section class="pb-5">
-    <h2 class="h3 text-center mb-4">How it works</h2>
-    <div class="row row-cols-1 row-cols-md-3 g-3">
-        <div class="col">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h3 class="h5">1. Get verified</h3>
-                    <p class="mb-0">Register, confirm your email and submit a valid ID. An administrator checks it before you can list or adopt.</p>
-                </div>
+<section class="pet-band scallop-top scallop-bottom" aria-labelledby="band-title">
+    <div class="container">
+        <h2 class="visually-hidden" id="band-title">Recently listed</h2>
+        @if (Model.Latest.Count == 0)
+        {
+            <p class="text-center mb-0 py-4">No pets are listed yet. Rescuers add new ones every week, so check back soon.</p>
+        }
+        else
+        {
+            <div class="carousel-shell" data-carousel>
+                <button type="button" class="carousel-step" data-carousel-prev aria-label="Previous pets" hidden>@FeedDisplay.Icon("chevron", cssClass: "icon rot-90")</button>
+                <ul class="band-row" data-carousel-track tabindex="0" aria-label="Recently listed pets, scroll sideways">
+                    @foreach (var pet in Model.Latest)
+                    {
+                        <li class="band-card">
+                            <div class="band-photo">
+                                @if (pet.PhotoUrl is not null)
+                                {
+                                    <img src="@pet.PhotoUrl" alt="Photo of @pet.Name" loading="lazy" />
+                                }
+                                <div class="heart-slot"><partial name="_SaveHeart" model="(pet, Model.Hearts)" /></div>
+                            </div>
+                            <div class="band-body">
+                                <a class="band-name stretched-link" asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id">@pet.Name</a>
+                                <span>@pet.Species@(pet.Breed is null ? "" : $", {pet.Breed}")</span>
+                                <span>@PetDisplay.Age(pet.AgeMonths)</span>
+                                <span class="badge @PetDisplay.BadgeClass(pet.Status) mt-1">@PetDisplay.Name(pet.Status)</span>
+                            </div>
+                        </li>
+                    }
+                </ul>
+                <button type="button" class="carousel-step" data-carousel-next aria-label="Next pets" hidden>@FeedDisplay.Icon("chevron", cssClass: "icon rot-270")</button>
             </div>
-        </div>
-        <div class="col">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h3 class="h5">2. Find a pet</h3>
-                    <p class="mb-0">Filter by species, age, size, sex and location. Look for the Verified badge on rescuers and shelters.</p>
-                </div>
-            </div>
-        </div>
-        <div class="col">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h3 class="h5">3. Apply to adopt</h3>
-                    <p class="mb-0">Tell the rescuer or shelter about your home, then follow your application until they decide.</p>
-                </div>
-            </div>
-        </div>
+            <div class="carousel-dots" data-carousel-dots aria-hidden="true"></div>
+        }
+        <p class="text-center mt-3 mb-0"><a asp-controller="Pets" asp-action="Index" class="band-more">See every pet looking for a home</a></p>
     </div>
 </section>
