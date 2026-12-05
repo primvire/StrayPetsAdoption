@@ -35,9 +35,10 @@ public class AccountService(
         {
             UserName = email,
             Email = email,
-            FullName = request.FullName.Trim(),
+            FullName = string.Empty, // set from the parts just below
             Role = request.Role,
         };
+        user.SetName(request.GivenName, request.Surname, request.Suffix);
         user.AcceptTerms(LegalTerms.CurrentVersion, timeProvider.GetUtcNow());
 
         // Checked before any upload is processed.

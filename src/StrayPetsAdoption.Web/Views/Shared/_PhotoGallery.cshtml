@@ -1,0 +1,79 @@
+@using StrayPetsAdoption.Web.Models.Entities
+@using StrayPetsAdoption.Web.ViewModels.Feed
+@model (IReadOnlyList<PetPhoto> Photos, string PetName)
+@*
+    A pet's photos as a small stack of prints: the photo on show sits on the front card, and the next photos lie
+    under it as gently turned layers (one layer for two photos, two for three or more; none for a single photo), so
+    the stack's depth says there is more to see. Previous/next buttons sit on the front photo; the thumbnails are
+    underneath, clear of the stack. feed.js keeps the layers showing the photos that come next.
+    Used on the pet's page and the admin Inspect page.
+*@
+@{
+    var (photos, name) = Model;
+    var id = $"gallery-{Guid.NewGuid():N}"[..16];
+    var depth = Math.Min(photos.Count - 1, 2);
+}
+<div class="gallery">
+    <div class="gallery-stack" data-depth="@Math.Max(depth, 0)" data-gallery-stack="@id">
+        @for (var layer = depth; layer >= 1; layer--)
+        {
+            <div class="stack-layer stack-layer-@layer" aria-hidden="true">
+                <img src="@photos[layer].PhotoUrl" alt="" loading="lazy" data-stack-layer="@layer" />
+            </div>
+        }
+
+        <div class="gallery-card">
+            @if (photos.Count > 1)
+            {
+                <div id="@id" class="carousel slide pet-gallery" aria-label="Photos of @name">
+                    <div class="carousel-inner gallery-stage">
+                        @for (var i = 0; i < photos.Count; i++)
+                        {
+                            <div class="carousel-item @(i == 0 ? "active" : "")">
+                                <img src="@photos[i].PhotoUrl" class="gallery-photo" alt="@(photos[i].Caption ?? $"Photo {i + 1} of {name}")" />
+                                @if (photos[i].Caption is not null)
+                                {
+                                    <div class="gallery-caption">@photos[i].Caption</div>
+                                }
+                            </div>
+                        }
+                    </div>
+                    <button class="gallery-nav gallery-nav-prev" type="button" data-bs-target="#@id" data-bs-slide="prev" aria-label="Previous photo">
+                        @FeedDisplay.Icon("chevron", cssClass: "icon rot-90")
+                    </button>
+                    <button class="gallery-nav gallery-nav-next" type="button" data-bs-target="#@id" data-bs-slide="next" aria-label="Next photo">
+                        @FeedDisplay.Icon("chevron", cssClass: "icon rot-270")
+                    </button>
+                    <span class="gallery-count" aria-hidden="true"><span data-gallery-index>1</span> / @photos.Count</span>
+                </div>
+            }
+            else if (photos.Count == 1)
+            {
+                <div class="gallery-stage">
+                    <img src="@photos[0].PhotoUrl" class="gallery-photo" alt="@(photos[0].Caption ?? $"Photo of {name}")" />
+                    @if (photos[0].Caption is not null)
+                    {
+                        <div class="gallery-caption">@photos[0].Caption</div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="gallery-stage photo-missing" role="img" aria-label="No photo of @name">@FeedDisplay.Icon("paw")</div>
+            }
+        </div>
+    </div>
+
+    @if (photos.Count > 1)
+    {
+        <div class="gallery-thumbs">
+            @for (var i = 0; i < photos.Count; i++)
+            {
+                <button type="button" data-bs-target="#@id" data-bs-slide-to="@i" class="@(i == 0 ? "active" : "")" aria-current="@(i == 0 ? "true" : "false")"
+                        aria-label="Show photo @(i + 1) of @photos.Count@(photos[i].IsPrimary ? " (main photo)" : "")">
+                    <img src="@photos[i].PhotoUrl" alt="" loading="lazy" />
+                </button>
+            }
+        </div>
+    }
+</div>

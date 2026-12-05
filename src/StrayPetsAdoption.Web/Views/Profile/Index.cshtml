@@ -1,17 +1,23 @@
 @using StrayPetsAdoption.Web.Models.Enums
 @model StrayPetsAdoption.Web.ViewModels.Profile.ProfileViewModel
 @{
-    ViewData["Title"] = "My profile";
+    // Account settings and ID checks. "My profile" everywhere means the public page (Details), so it has its own name.
+    ViewData["Title"] = "Account and verification";
     var user = Model.User;
 }
-<h1>@user.DisplayName <partial name="_VerifiedBadge" model="@(user.VerifiedBadge ?? string.Empty)" /></h1>
+<h1>Account and verification</h1>
+<p class="lead mb-3">@user.DisplayName <partial name="_VerifiedBadge" model="@(user.VerifiedBadge ?? string.Empty)" /></p>
 <dl class="row">
     <dt class="col-sm-3">Name</dt><dd class="col-sm-9">@user.FullName</dd>
     <dt class="col-sm-3">Email</dt><dd class="col-sm-9">@user.Email</dd>
     <dt class="col-sm-3">Account type</dt><dd class="col-sm-9">@user.Role</dd>
 </dl>
 <p>
-    <a asp-action="Edit" class="btn btn-primary">Edit public profile</a>
+    <a asp-action="Edit" class="btn btn-butter">Edit public profile</a>
+    @if (!User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Admin))
+    {
+        <a asp-action="Details" asp-route-id="@user.Id" class="btn btn-outline-primary">View my profile</a>
+    }
 </p>
 
 <h2 class="h4">Valid ID</h2>

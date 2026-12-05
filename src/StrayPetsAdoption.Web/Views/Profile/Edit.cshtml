@@ -23,7 +23,7 @@
 
     @if (Model.ShelterName is not null)
     {
-        <p>Shelter name: <strong>@Model.ShelterName</strong>. <span class="text-muted">It changes only through shelter verification on <a asp-action="Index">My profile</a>.</span></p>
+        <p>Shelter name: <strong>@Model.ShelterName</strong>. <span class="text-muted">It changes only through shelter verification on <a asp-action="Index">Account and verification</a>.</span></p>
     }
 
     <div class="mb-3">
@@ -80,29 +80,29 @@
     <fieldset class="mb-3">
         <legend class="h6">Links (optional, https:// only)</legend>
         <div class="mb-2">
-            <label asp-for="FacebookUrl" class="form-label"></label>
+            <label asp-for="FacebookUrl" class="form-label social-label social-facebook">@StrayPetsAdoption.Web.ViewModels.Feed.FeedDisplay.Icon("facebook") Facebook</label>
             <input asp-for="FacebookUrl" class="form-control" placeholder="https://www.facebook.com/yourpage" />
             <span asp-validation-for="FacebookUrl" class="text-danger"></span>
         </div>
         <div class="mb-2">
-            <label asp-for="InstagramUrl" class="form-label"></label>
+            <label asp-for="InstagramUrl" class="form-label social-label social-instagram">@StrayPetsAdoption.Web.ViewModels.Feed.FeedDisplay.Icon("instagram") Instagram</label>
             <input asp-for="InstagramUrl" class="form-control" placeholder="https://www.instagram.com/yourname" />
             <span asp-validation-for="InstagramUrl" class="text-danger"></span>
         </div>
         <div class="mb-2">
-            <label asp-for="TikTokUrl" class="form-label"></label>
+            <label asp-for="TikTokUrl" class="form-label social-label social-tiktok">@StrayPetsAdoption.Web.ViewModels.Feed.FeedDisplay.Icon("tiktok") TikTok</label>
             <input asp-for="TikTokUrl" class="form-control" placeholder="https://www.tiktok.com/@@yourname" />
             <span asp-validation-for="TikTokUrl" class="text-danger"></span>
         </div>
         <div class="mb-2">
-            <label asp-for="WebsiteUrl" class="form-label"></label>
+            <label asp-for="WebsiteUrl" class="form-label social-label social-globe">@StrayPetsAdoption.Web.ViewModels.Feed.FeedDisplay.Icon("globe") Website</label>
             <input asp-for="WebsiteUrl" class="form-control" placeholder="https://example.org" />
             <span asp-validation-for="WebsiteUrl" class="text-danger"></span>
         </div>
     </fieldset>
 
-    <button type="submit" class="btn btn-primary">Save profile</button>
-    <a asp-action="Index" class="btn btn-link">Back to my profile</a>
+    <button type="submit" class="btn btn-butter px-4">Save profile</button>
+    <a asp-action="Details" asp-route-id="@StrayPetsAdoption.Web.Controllers.ClaimsPrincipalExtensions.GetUserId(User)" class="btn btn-link">Back to my profile</a>
 </form>
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

@@ -1,0 +1,7 @@
+@model StrayPetsAdoption.Web.ViewModels.Pets.PetFormViewModel
+@* Listing form, part 1 of 4: the name. The page hosting the parts adds RowVersion and the validation summary. *@
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" placeholder="e.g. Mingming" />
+    <span asp-validation-for="Name" class="text-danger"></span>
+</div>

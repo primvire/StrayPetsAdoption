@@ -35,8 +35,14 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos,
         await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == rescuerId)
             is { IsVerified: true, IsSuspended: false };
 
-    public async Task<PetSaveResult> CreateAsync(string rescuerId, PetDetails details, IFormFile photo, bool fosterNeeded = false)
+    public async Task<PetSaveResult> CreateAsync(
+        string rescuerId, PetDetails details, IReadOnlyList<IFormFile> photoFiles, int primaryIndex = 0, bool fosterNeeded = false)
     {
+        if (PhotoCountError(photoFiles.Count, existing: 0) is { } countError)
+        {
+            return PetSaveResult.InvalidPhoto(countError);
+        }
+
         if (!await CanPublishAsync(rescuerId))
         {
             return PetSaveResult.Unverified;
@@ -48,10 +54,14 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos,
         }
 
         details = located;
-        var upload = await photos.SaveAsync(photo, PhotoCategory.Pets);
-        if (upload.Error is not null)
+
+        // The chosen main photo goes first, so it becomes primary; the rest keep the order they were picked in.
+        var primary = primaryIndex >= 0 && primaryIndex < photoFiles.Count ? primaryIndex : 0;
+        var ordered = photoFiles.Skip(primary).Take(1).Concat(photoFiles.Where((_, i) => i != primary)).ToList();
+        var (urls, photoError) = await SaveAllAsync(ordered);
+        if (photoError is not null)
         {
-            return PetSaveResult.InvalidPhoto(upload.Error);
+            return PetSaveResult.InvalidPhoto(photoError);
         }
 
         var pet = new Pet
@@ -68,9 +78,13 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos,
         };
         details.ApplyTo(pet);
         pet.SetFosterNeeded(fosterNeeded, hasPendingApplications: false);
-        pet.AddPhoto(upload.Url!);
+        foreach (var url in urls)
+        {
+            pet.AddPhoto(url);
+        }
+
         db.Pets.Add(pet);
-        await SaveOrDiscardPhotoAsync(upload.Url);
+        await SaveOrDiscardPhotosAsync(urls);
 
         return new PetSaveResult(pet.Id);
     }
@@ -109,6 +123,44 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos,
         }
 
         return new PetSaveResult(pet.Id);
+    }
+
+    public async Task<PhotoChangeResult> AddPhotosAsync(int petId, string rescuerId, IReadOnlyList<IFormFile> files)
+    {
+        var pet = await FindEditableAsync(petId, rescuerId);
+        if (pet is null)
+        {
+            return PhotoChangeResult.NotFound;
+        }
+
+        if (!await CanPublishAsync(rescuerId))
+        {
+            return PhotoChangeResult.Unverified;
+        }
+
+        if (files.Count == 0)
+        {
+            return PhotoChangeResult.Success;
+        }
+
+        if (PhotoCountError(files.Count, pet.Photos.Count) is { } countError)
+        {
+            return PhotoChangeResult.Failed(countError);
+        }
+
+        var (urls, photoError) = await SaveAllAsync(files);
+        if (photoError is not null)
+        {
+            return PhotoChangeResult.Failed(photoError);
+        }
+
+        foreach (var url in urls)
+        {
+            pet.AddPhoto(url);
+        }
+
+        await SaveOrDiscardPhotosAsync(urls);
+        return PhotoChangeResult.Success;
     }
 
     public async Task<PhotoChangeResult> AddPhotoAsync(int petId, string rescuerId, IFormFile file, string? caption)
@@ -214,6 +266,54 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos,
 
         await db.SaveChangesAsync();
         return PhotoChangeResult.Success;
+    }
+
+    /// <summary>Null when a listing that has <paramref name="existing"/> photos may take <paramref name="adding"/> more.</summary>
+    public static string? PhotoCountError(int adding, int existing) =>
+        existing == 0 && adding == 0 ? "Choose at least one photo."
+        : existing + adding > Pet.MaxPhotos
+            ? existing == 0
+                ? $"Choose up to {Pet.MaxPhotos} photos."
+                : $"A listing can have at most {Pet.MaxPhotos} photos. It has {existing}, so you can add {Math.Max(Pet.MaxPhotos - existing, 0)} more."
+            : null;
+
+    /// <summary>
+    /// Checks and stores every file (type, size and a re-encode, by <see cref="IPhotoStorage"/>). If one is refused,
+    /// the ones already stored are deleted and the error names the file.
+    /// </summary>
+    private async Task<(List<string> Urls, string? Error)> SaveAllAsync(IReadOnlyList<IFormFile> files)
+    {
+        var urls = new List<string>();
+        foreach (var file in files)
+        {
+            var upload = await photos.SaveAsync(file, PhotoCategory.Pets);
+            if (upload.Error is not null)
+            {
+                urls.ForEach(photos.Delete);
+                return ([], $"{Path.GetFileName(file.FileName)}: {upload.Error}");
+            }
+
+            urls.Add(upload.Url!);
+        }
+
+        return (urls, null);
+    }
+
+    private async Task SaveOrDiscardPhotosAsync(IReadOnlyList<string> newPhotoUrls)
+    {
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch
+        {
+            foreach (var url in newPhotoUrls)
+            {
+                photos.Delete(url);
+            }
+
+            throw;
+        }
     }
 
     private async Task SaveOrDiscardPhotoAsync(string? newPhotoUrl)

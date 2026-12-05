@@ -1,0 +1,65 @@
+@using StrayPetsAdoption.Web.Models.Entities
+@using StrayPetsAdoption.Web.ViewModels.Pets
+@model OwnerPetFormViewModel
+@*
+    The listing form's photos. Create: choose several at once, preview them, pick the cover and drop any before
+    saving. Edit: the listing's photos with Make main and Delete (forms rendered by the Edit page, linked with the
+    form attribute), then the same picker for adding more. photo-picker.js adds the previews; without it, the file
+    box still takes several files and the first becomes the main photo. The server checks every file again.
+*@
+@{
+    var isEdit = Model.PetId is not null;
+    var left = Model.PhotosLeft;
+}
+<fieldset class="mb-3">
+    <legend class="form-label fw-medium fs-6 mb-2">@(isEdit ? "Photos" : OwnerPetFormViewModel.PhotosLabel)</legend>
+
+    @if (isEdit)
+    {
+        <ul class="photo-grid mb-3" aria-label="Photos of the listing">
+            @foreach (var photo in Model.ExistingPhotos)
+            {
+                <li class="photo-tile @(photo.IsPrimary ? "is-cover" : "")">
+                    <img src="@photo.PhotoUrl" alt="@(photo.Caption ?? $"Photo of {Model.Name}")" loading="lazy" />
+                    @if (photo.IsPrimary)
+                    {
+                        <span class="photo-badge">Main photo</span>
+                    }
+                    <div class="photo-tile-actions">
+                        @if (!photo.IsPrimary)
+                        {
+                            <button type="submit" form="photo-main-@photo.Id" class="photo-chip">Make main</button>
+                        }
+                        @if (Model.ExistingPhotos.Count > 1)
+                        {
+                            <button type="submit" form="photo-delete-@photo.Id" class="photo-chip photo-chip-danger"
+                                    aria-label="Delete this photo">Delete</button>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+        <p class="form-text mt-0">Make main and Delete apply straight away, so save other changes first.
+            <a asp-action="Photos" asp-route-id="@Model.PetId">Add captions</a></p>
+    }
+
+    @if (left > 0)
+    {
+        <label for="Photos" class="form-label small text-muted mb-1">@(isEdit ? $"Add photos (JPG, PNG, or WebP, up to 5 MB each; {left} more allowed)" : $"Choose up to {Pet.MaxPhotos}")</label>
+        <input type="file" id="Photos" name="Photos" class="form-control" multiple accept="image/jpeg,image/png,image/webp"
+               data-photo-picker data-max="@left" data-max-bytes="@StrayPetsAdoption.Web.Services.Photos.LocalPhotoStorage.MaxBytes"
+               data-choose-cover="@(isEdit ? "false" : "true")" aria-describedby="photos-help photos-status" />
+        @if (!isEdit)
+        {
+            <input type="hidden" name="PrimaryPhotoIndex" value="0" data-primary-index />
+        }
+        <div id="photos-help" class="form-text">@(isEdit ? "New photos are added after your current ones." : "The first photo is the cover. You can pick another one below.")</div>
+        <div id="photos-status" class="text-danger small" role="status" aria-live="polite" data-photo-status></div>
+        <span asp-validation-for="Photos" class="text-danger"></span>
+        <ul class="photo-grid mt-2" data-photo-preview aria-label="Chosen photos" hidden></ul>
+    }
+    else
+    {
+        <p class="form-text">This listing has the maximum of @Pet.MaxPhotos photos. Delete one to add another.</p>
+    }
+</fieldset>

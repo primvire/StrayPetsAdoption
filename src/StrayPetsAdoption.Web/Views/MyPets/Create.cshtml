@@ -1,24 +1,36 @@
 @model StrayPetsAdoption.Web.ViewModels.Pets.OwnerPetFormViewModel
+@*
+    List a Pet, laid out as in the wireframe: the pet's details on the left with Save and Cancel under them, the
+    location and photos on the right. Traits and health details follow the photos.
+*@
 @{
-    ViewData["Title"] = "List a pet";
+    ViewData["Title"] = "List a Pet";
 }
-<h1>List a pet</h1>
-<form asp-action="Create" method="post" enctype="multipart/form-data" class="col-md-7">
-    <partial name="_PetForm" />
-    <div class="mb-3">
-        <label asp-for="Photo" class="form-label"></label>
-        <input asp-for="Photo" class="form-control" accept="image/jpeg,image/png,image/webp" />
-        <span asp-validation-for="Photo" class="text-danger"></span>
-        <div class="form-text">You can add up to 8 photos once the listing is saved.</div>
+<h1>List a Pet</h1>
+<form asp-action="Create" method="post" enctype="multipart/form-data" class="listing-form">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="listing-grid">
+        <div class="listing-main">
+            <partial name="_PetFormName" />
+            <partial name="_PetFormBasics" />
+        </div>
+        <div class="listing-side">
+            <partial name="_PetFormLocation" />
+            <partial name="_PhotoPicker" />
+            <partial name="_PetFormMore" />
+            <div class="form-check mb-3">
+                <input asp-for="FosterNeeded" class="form-check-input" />
+                <label asp-for="FosterNeeded" class="form-check-label"></label>
+            </div>
+        </div>
+        <div class="listing-actions">
+            <button type="submit" class="btn btn-butter btn-lg px-5">Save</button>
+            <a asp-action="Index" class="btn btn-link btn-lg">Cancel</a>
+        </div>
     </div>
-    <div class="form-check mb-3">
-        <input asp-for="FosterNeeded" class="form-check-input" />
-        <label asp-for="FosterNeeded" class="form-check-label"></label>
-    </div>
-    <button type="submit" class="btn btn-primary">Save</button>
-    <a asp-action="Index" class="btn btn-link">Cancel</a>
 </form>
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/address-cascade.js" asp-append-version="true"></script>
+    <script src="~/js/photo-picker.js" asp-append-version="true"></script>
 }

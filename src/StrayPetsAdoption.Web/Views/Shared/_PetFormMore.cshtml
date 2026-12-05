@@ -1,0 +1,41 @@
+@using StrayPetsAdoption.Web.Models.Enums
+@using StrayPetsAdoption.Web.ViewModels.Pets
+@model StrayPetsAdoption.Web.ViewModels.Pets.PetFormViewModel
+@* Listing form, part 4 of 4: personality traits and health details. *@
+@* Saved traits start selected; each pill is a checkbox posting "Traits", combined into one value on save. *@
+<fieldset class="mb-3">
+    <legend class="h6 mb-1">@Html.DisplayNameFor(m => m.Traits)</legend>
+    <p class="form-text mt-0 mb-2">Choose any that fit. Tap again to remove one.</p>
+    <div class="trait-picker">
+        @foreach (var trait in PetDisplay.AllTraits)
+        {
+            <input class="btn-check" type="checkbox" name="Traits" value="@trait" id="trait-@trait" autocomplete="off" checked="@Model.Traits.Contains(trait)" />
+            <label class="tag-toggle" for="trait-@trait">@PetDisplay.Name(trait)</label>
+        }
+    </div>
+</fieldset>
+
+<fieldset class="mb-3">
+    <legend class="h6">Health details</legend>
+    <div class="row">
+        <div class="col-sm-4 mb-3 d-flex align-items-end">
+            <div class="form-check">
+                <input asp-for="IsSpayedNeutered" class="form-check-input" />
+                <label asp-for="IsSpayedNeutered" class="form-check-label"></label>
+            </div>
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label asp-for="VaccinationStatus" class="form-label"></label>
+            <select asp-for="VaccinationStatus" asp-items="Html.GetEnumSelectList<VaccinationStatus>()" class="form-select"></select>
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label asp-for="FivFelvStatus" class="form-label"></label>
+            <select asp-for="FivFelvStatus" asp-items="Html.GetEnumSelectList<FivFelvStatus>()" class="form-select"></select>
+        </div>
+    </div>
+    <div class="mb-3">
+        <label asp-for="MedicalNotes" class="form-label"></label>
+        <textarea asp-for="MedicalNotes" class="form-control" rows="3" placeholder="Treatments, conditions or care the adopter should know about"></textarea>
+        <span asp-validation-for="MedicalNotes" class="text-danger"></span>
+    </div>
+</fieldset>

@@ -4,8 +4,11 @@ namespace StrayPetsAdoption.Web.Services.Accounts;
 
 /// <param name="ShelterName">Required, with the certificate, for shelters; ignored for everyone else.</param>
 /// <param name="AcceptedTerms">The member ticked the Terms of Service and Privacy Policy box.</param>
+/// <param name="Suffix">Jr., Sr., II and so on, or null.</param>
 public record RegistrationRequest(
-    string FullName,
+    string GivenName,
+    string Surname,
+    string? Suffix,
     string Email,
     string Password,
     UserRole Role,
