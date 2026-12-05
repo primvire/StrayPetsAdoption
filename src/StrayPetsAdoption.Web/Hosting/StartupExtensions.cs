@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
@@ -44,15 +45,53 @@ public static class StartupExtensions
         app.Services.GetRequiredService<LegacyStorageImporter>().Import();
     }
 
-    /// <summary>Applies pending migrations unless Database:MigrateOnStartup is false.</summary>
+    /// <summary>
+    /// Applies pending migrations unless Database:MigrateOnStartup is false. An up-to-date database is left alone,
+    /// so restarts are safe. A database server that is still starting (a SQL Server container deployed beside the
+    /// app) is retried for Database:StartupRetrySeconds; after that the app stops and the platform restarts it.
+    /// </summary>
     public static async Task MigrateDatabaseAsync(this WebApplication app)
     {
+        var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(StartupExtensions));
         if (!app.Configuration.GetValue(MigrateOnStartupKey, defaultValue: true))
         {
+            logger.LogInformation("Database migrations skipped: {Key} is false.", MigrateOnStartupKey);
             return;
         }
 
+        var giveUpAt = DateTimeOffset.UtcNow.AddSeconds(app.Configuration.GetValue(StartupRetrySecondsKey, defaultValue: 60));
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await ApplyPendingMigrationsAsync(app, logger);
+                return;
+            }
+            catch (DbException ex) when (DateTimeOffset.UtcNow + StartupRetryDelay < giveUpAt)
+            {
+                logger.LogWarning("Database not reachable yet (attempt {Attempt}): {Message} Retrying in {Delay} seconds.",
+                    attempt, ex.Message, StartupRetryDelay.TotalSeconds);
+                await Task.Delay(StartupRetryDelay);
+            }
+        }
+    }
+
+    private const string StartupRetrySecondsKey = "Database:StartupRetrySeconds";
+
+    private static readonly TimeSpan StartupRetryDelay = TimeSpan.FromSeconds(5);
+
+    private static async Task ApplyPendingMigrationsAsync(WebApplication app, ILogger logger)
+    {
         await using var scope = app.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+        var database = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database;
+        var pending = (await database.GetPendingMigrationsAsync()).ToList();
+        if (pending.Count == 0)
+        {
+            logger.LogInformation("Database is up to date.");
+            return;
+        }
+
+        logger.LogInformation("Applying {Count} database migrations: {Migrations}.", pending.Count, string.Join(", ", pending));
+        await database.MigrateAsync();
     }
 }

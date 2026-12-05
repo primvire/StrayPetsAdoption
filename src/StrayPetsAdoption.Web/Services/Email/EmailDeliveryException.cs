@@ -1,4 +1,14 @@
 namespace StrayPetsAdoption.Web.Services.Email;
 
-public class EmailDeliveryException(string message, Exception innerException)
-    : Exception(message, innerException);
+public class EmailDeliveryException : Exception
+{
+    public EmailDeliveryException(string message)
+        : base(message)
+    {
+    }
+
+    public EmailDeliveryException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
