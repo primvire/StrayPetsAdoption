@@ -82,5 +82,62 @@ public class PersonNameTests : IDisposable
         Assert.Equal("Juan Dela Cruz Jr.", user.FullName);
     }
 
+    [Fact]
+    public async Task The_header_greets_the_member_by_their_given_name()
+    {
+        using var host = new AccountTestHost(_database);
+        var request = AccountTestHost.Registration("greet@test.example") with { GivenName = "Maria Clara", Surname = "Santos", Suffix = null };
+        Assert.True((await host.Accounts().RegisterAsync(request)).Succeeded);
+
+        await using var db = _database.CreateContext();
+        var user = await db.Users.AsNoTracking().SingleAsync(u => u.Email == "greet@test.example");
+        var principal = await host.PrincipalForAsync(user.Id);
+
+        Assert.Equal("Maria", principal.FindFirst(StrayPetsAdoption.Web.Identity.AppClaimTypes.FirstName)?.Value);
+        Assert.Null(user.Suffix);
+    }
+
+    [Fact]
+    public async Task Accounts_from_before_the_name_parts_keep_their_full_name()
+    {
+        // Created the old way, with only a full name; the new columns stay empty and nothing else changes.
+        var legacy = await _database.AddUserAsync(UserRole.Adopter);
+
+        await using var db = _database.CreateContext();
+        var user = await db.Users.AsNoTracking().SingleAsync(u => u.Id == legacy.Id);
+        Assert.Equal(legacy.FullName, user.FullName);
+        Assert.Null(user.GivenName);
+        Assert.Null(user.Surname);
+        Assert.Null(user.Suffix);
+    }
+
+    [Fact]
+    public void Changing_the_parts_rebuilds_the_full_name()
+    {
+        var user = new Web.Models.Entities.ApplicationUser { FullName = "Old Name" };
+
+        user.SetName("Jose", "Reyes", "sr");
+        Assert.Equal(("Jose", "Reyes", "Sr.", "Jose Reyes Sr."), (user.GivenName, user.Surname, user.Suffix, user.FullName));
+
+        user.SetName("Jose", "Reyes", "   ");
+        Assert.Equal((null, "Jose Reyes"), (user.Suffix, user.FullName));
+    }
+
+    [Fact]
+    public void Name_parts_respect_the_column_lengths()
+    {
+        var model = new RegisterViewModel
+        {
+            GivenName = new string('a', PersonName.MaxGivenName + 1), Surname = new string('b', PersonName.MaxSurname + 1),
+            Email = "long@test.example", Password = AccountTestHost.Password, ConfirmPassword = AccountTestHost.Password,
+            Role = UserRole.Adopter, ValidId = new FakeFile(), AcceptTerms = true,
+        };
+
+        var results = new List<ValidationResult>();
+        Assert.False(Validator.TryValidateObject(model, new ValidationContext(model), results, validateAllProperties: true));
+        Assert.Contains(results, r => r.MemberNames.Contains(nameof(RegisterViewModel.GivenName)));
+        Assert.Contains(results, r => r.MemberNames.Contains(nameof(RegisterViewModel.Surname)));
+    }
+
     public void Dispose() => _database.Dispose();
 }
