@@ -11,19 +11,25 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 3. Verified rescuers and shelters list pets, and verified adopters apply.
 4. The rescuer or shelter approves one application. The pet becomes adopted and competing applications are closed automatically.
 
+The interface follows the project's Canva design: a blue header with butter-yellow links, cream pages, IBM Plex Sans, light-blue rounded fields and a scalloped yellow footer.
+
 ## Features by role
 
 ### Everyone
-- Browse pets with search and filters for species, age, size, sex, status, spayed/neutered and location, chosen from Region > Province > City or municipality lists (older listings with a typed location are found too)
-- See each pet's photos, story, personality and health checklist, and whether it was posted by a Verified Rescuer or Verified Shelter
+- Search from the header by name, breed, city or species; species words in English or Filipino ("dogs", "puppy", "aso", "pusa", "kuting") find every pet of that species
+- Browse pets as a grid of cards (photo, name, species and breed, age, status, up to three traits, the lister's Verified tag, **View details** and **Adopt**), with quick filters for All pets, Dogs, Cats, Urgent fosters, Saved and Near me (the province on the member's profile), and full filters for species, age, size, sex, status, spayed/neutered and location, chosen from Region > Province > City or municipality lists (older listings with a typed location are found too)
+- On wide screens, a community rail beside Browse with pets that urgently need a foster, featured verified rescuers and shelters, and two care tips that change daily
+- On Home, a hero with the newest pets, How it works, a Browse Pets search and a carousel of recent listings
+- See each pet's photos in a stacked gallery (previous/next, a counter and thumbnails), story, personality and health checklist, and whether it was posted by a Verified Rescuer or Verified Shelter
 - View members' public profiles, including a rescuer's open pets and how often members saved them
-- Register, agreeing to the Terms of Service and Privacy Policy (the version and time are recorded), and confirm the email with a 6-digit code sent at once
-- Log in; an unverified account gets a new code, and an email with no account is offered registration
+- Register with the name in parts, as on the valid ID: **Name** (given names, e.g. Juan or Maria Clara), **Surname** (e.g. Dela Cruz or Santos) and an optional **Suffix** (Jr., Sr., II, III, IV or V); agree to the Terms of Service and Privacy Policy (the version and time are recorded), and confirm the email with a 6-digit code sent at once
+- Log in with email and password; an unverified account gets a new code, and an email with no account is offered registration
+- Show or hide what they type in every password field (Log in, Register, Reset password) with the eye button
 - Reset a forgotten password with an emailed code
 
 ### All members
-- See their first name at the top right; it opens their own public profile, which leads on to **Edit profile** and **Account and verification**
-- Keep a public profile with a photo, bio, service area and social links; it shows only the city and province, never the email address
+- See their first name at the top right; its menu's **My profile** always opens their own public profile (the same page as clicking any member's name), which leads on to **Edit profile** and **Account and verification**
+- Keep a public profile with a photo, bio, service area and social links shown with their icons (Facebook, Instagram, TikTok, website); it shows only the city and province, never the email address
 - Save a private address and contact number, which fill in adoption applications and new listings
 - Chat privately after an adoption is approved, adopter with rescuer or shelter: text and photos, quick replies, "Seen", new messages without reloading, and one email per batch of unread messages
 - See unread messages in the menu, and every chat in a **Messages** inbox with search and an unread filter
@@ -38,7 +44,10 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 - Cancel a pending application, and apply again later if the pet is still open
 
 ### Rescuer
-- Create, edit, and delete or archive own listings, with up to 8 captioned photos and a main photo
+- Start a listing from the **List a pet** box above Browse: the story and tags typed there (Urgent foster, Kitten or Puppy, Vaccinated) fill in the form, and nothing is posted until it is saved
+- Create, edit, and delete or archive own listings on a two-column form: the pet's details on the left; location and photos on the right
+- Add up to 8 photos at once, preview them, choose the cover and drop any before saving (JPG, PNG or WebP, up to 5 MB each); on Edit, make another photo the main one, delete photos and add more, and add captions on the Photos page
+- Pick personality traits as toggle pills that start with the saved ones selected
 - Describe personality, spayed/neutered status, vaccinations, FIV/FeLV and medical notes, and ask for a foster home
 - Choose each pet's location from the same lists, starting with the profile's location, so browsing by location matches
 - Get an email with the full application whenever someone applies
@@ -54,6 +63,7 @@ Finding a home for a stray pet depends on trust: adopters need to know who is li
 ### Admin
 - Review IDs and shelter certificates in a verification queue
 - Suspend and reinstate accounts, which hides and restores an owner's listings
+- Inspect a listing on a two-column page: name, owner with the Verified tag, status, visibility and the photo gallery on the left with **Remove listing** (a separate form, with a reason shown to the owner) and the start of **Edit listing**; the rest of the fields on the right
 - Edit, remove and restore listings
 - See the history of every action with administrator, time and reason
 - Read an adoption chat for safety, without sending or marking messages as read
@@ -81,22 +91,62 @@ Withdrawing or rejecting the last pending application returns the pet to Availab
 | Accounts | ASP.NET Core Identity, cookie authentication, role-based authorization |
 | Email | MailKit over SMTP with TLS; codes are printed in the terminal when SMTP is not configured |
 | Images | SkiaSharp |
-| Interface | Razor views, Bootstrap |
-| Testing | xUnit, EF Core with in-memory SQLite |
+| Interface | Razor views, Bootstrap 5 with the project theme (`wwwroot/css/theme.css`), IBM Plex Sans served from the app (SIL Open Font License) |
+| Testing | xUnit, EF Core with in-memory SQLite; Node.js for the page scripts |
 
 ## Run it locally
 
-You need the .NET 10 SDK and SQL Server: LocalDB or Express on Windows, or a Docker container on a Mac.
+You need the **.NET 10 SDK** and **SQL Server**: LocalDB (installed with Visual Studio) or SQL Server Express on Windows, or a SQL Server Docker container on a Mac. Node.js is needed only for the script tests.
 
-1. Install the prerequisites and clone the repository.
-2. Store the administrator and encryption key with `dotnet user-secrets`, and the database connection if you do not use LocalDB. Never put real passwords or keys in `appsettings.json`.
-3. Start the app and open http://localhost:5172:
+### 1. Get the code
 
-   ```text
-   dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
-   ```
+```text
+git clone https://github.com/primvire/StrayPetsAdoption.git
+cd StrayPetsAdoption
+git checkout develop
+```
 
-The [QA testing guide](QA_TESTING.md) has the exact commands for each step, troubleshooting and the test checklist.
+With **Visual Studio 2022 or later**, open `StrayPetsAdoption.slnx` and set `StrayPetsAdoption.Web` as the startup project, with the `http` launch profile.
+
+### 2. Keep secrets out of the repository
+
+Settings that are secret go in **User Secrets**, never in `appsettings.json`. In Visual Studio, right-click the web project and choose **Manage User Secrets**; from a terminal, use `dotnet user-secrets`. The values below are placeholders: choose your own.
+
+```text
+dotnet user-secrets set "AdminSeed:Email" "admin@example.com" --project src/StrayPetsAdoption.Web
+dotnet user-secrets set "AdminSeed:Password" "<a strong password>" --project src/StrayPetsAdoption.Web
+dotnet user-secrets set "Storage:Root" "<a folder outside the repository>" --project src/StrayPetsAdoption.Web
+dotnet user-secrets set "Storage:EncryptionKey" "<32 random bytes in Base64>" --project src/StrayPetsAdoption.Web
+```
+
+The connection string in `appsettings.json` points at LocalDB (`Server=(localdb)\MSSQLLocalDB;Database=StrayPetsAdoptionDb;...`). For SQL Server Express or Docker, set your own in user secrets:
+
+```text
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=<server>;Database=StrayPetsAdoptionDb;<authentication>;TrustServerCertificate=True;" --project src/StrayPetsAdoption.Web
+```
+
+Without SMTP settings, email codes are printed in the terminal. The [QA testing guide](QA_TESTING.md) has the exact commands for Windows and macOS, how to create the encryption key, Gmail setup and troubleshooting.
+
+### 3. Create the database
+
+The app applies any pending migrations when it starts. To create or update the database yourself first:
+
+```text
+dotnet tool restore
+dotnet ef database update --project src/StrayPetsAdoption.Web
+```
+
+To look at the data, connect **SQL Server Management Studio (SSMS)** to `(localdb)\MSSQLLocalDB` (or your server) with Windows Authentication and open `StrayPetsAdoptionDb`. After changing an entity, add a migration with `dotnet ef migrations add <Name> --project src/StrayPetsAdoption.Web --output-dir Data/Migrations`.
+
+### 4. Run
+
+Press **F5** in Visual Studio, or:
+
+```text
+dotnet run --project src/StrayPetsAdoption.Web --launch-profile http
+```
+
+Then open http://localhost:5172.
 
 ### Demo data (Development only)
 
@@ -112,22 +162,45 @@ It also lists five Puspin cats with generated placeholder photos, in City of Das
 
 ## Automated tests
 
+Run both suites before pushing:
+
 ```text
 dotnet test
 ```
 
-The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 231 tests cover pet status changes, who may apply, optimistic concurrency, the removed-listing filter, password reset codes, the codes sent on registration and login, the terms agreement, profiles and their links, photo storage, pet photos and profile fields, the address list, the address shared between profiles and applications, pet locations, application emails, the first name in the navbar, the adoption chat (access, sending, duplicates, photos, reading, emails, the inbox and safe text), the dashboards and guide, the audit log, the Development demo data, history that stays reachable after a listing is removed or archived, the Browse location filter, and saved pets (saving and unsaving, the 50-pet limit, who may save, hidden listings, tags and notes, Undo, comparing, badges, filters, the rescuer counts, and the exact JSON the page's script exchanges with the server).
-
-The address dropdown, chat, readiness and saved-pets scripts have their own checks, which need only Node.js:
-
 ```text
-node tests/js/address-cascade.test.js
-node tests/js/chat.test.js
-node tests/js/readiness.test.js
-node tests/js/saved-pets.test.js
+for f in tests/js/*.test.js; do node "$f"; done
 ```
 
+On Windows PowerShell: `Get-ChildItem tests/js/*.test.js | ForEach-Object { node $_.FullName }`.
+
+The xUnit project in `tests/StrayPetsAdoption.Tests` needs no database server: each test gets its own in-memory SQLite database built from the app's model, including its filtered unique indexes and check constraints. Its 313 tests cover:
+
+- **Adoption lifecycle:** Available, Pending, Withdrawn and back to Available; approval rejecting every competing application; no new applications for an adopted pet; applying again after a rejection or withdrawal; only the applicant withdrawing, only while pending; decided applications staying decided; Needs foster returning when applications end; who may apply
+- **Accounts:** registration with Name, Surname and Suffix (joining, suffix spelling, required parts, column lengths, the stored parts and full name, older accounts keeping their full name, the first name in the header), the terms agreement, email and reset codes, login verification
+- **Suspension and moderation:** a suspension ending sessions that are already open (through the admin action, and through the sign-in check on its own), reinstating, listing removal and restore taking a listing off search, the home carousel and both feed rails, no applications for removed listings, suspended owners' listings hidden, admin edits, optimistic concurrency, the audit log and history
+- **Browse and the feed:** search by species words and places, the location filter, the quick filters for visitors, members and administrators (including Near me), the List a pet box only pre-filling the form for verified rescuers and shelters, featured rescuers, the foster rail and daily tips
+- **Listings:** creating with several photos (cover choice, all or nothing when one is refused, 1 to 8 photos), adding photos later, editing traits, photos and captions, pet locations, application emails
+- **Everything else:** profiles and their links, photo storage, the address lists, the adoption chat, dashboards, the Development demo data, and saved pets (including the exact JSON the page's script exchanges with the server)
+
+The scripts in `wwwroot/js` have checks that need only Node.js: the address dropdowns, chat, readiness checklist, saved pets, the photo picker (file types, the 5 MB limit, the photo limit, cover choice), the show/hide password button and the photo gallery's stack.
+
 Row locks are SQL Server only, so concurrent requests are not covered by these tests.
+
+## Branches and releases
+
+| Branch | Purpose |
+|---|---|
+| `main` | Released code. Changes arrive only as a merge from `develop` (`merge: develop into main`). |
+| `develop` | Integration branch; everything is tested here before a release. |
+| `feature/*`, `docs/*` | One change each, branched from `develop`. |
+
+1. Branch from an up-to-date `develop`: `git switch develop`, `git pull`, `git switch -c feature/<short-name>`.
+2. Commit with a type prefix, such as `feat:`, `fix:`, `test:` or `docs:`, and run both test suites.
+3. Merge back with a merge commit: `git switch develop`, `git merge --no-ff feature/<short-name> -m "merge: feature/<short-name> into develop"`, then `git push origin develop`.
+4. To release: `git switch main`, `git pull`, `git merge --no-ff develop -m "merge: develop into main"`, `git push origin main`.
+
+Never force-push `main` or `develop`, and never commit secrets: they belong in user secrets or environment variables.
 
 ## Address data
 
@@ -140,7 +213,8 @@ To update them after a new PSGC release, download the JSON files listed in `tool
 - **Email and reset codes** are cryptographically random, stored as salted hashes, single use, limited to 5 attempts and valid for 10 minutes.
 - **Uploads are identified by content, not file name.** Images are rebuilt from their pixels, which removes EXIF and GPS data.
 - **IDs and certificates** are encrypted with AES-256-GCM, stored outside the app folder and can be opened only by administrators. Each view is logged.
-- **Suspension takes effect immediately**, because every signed-in request checks the account again.
+- **Suspension takes effect immediately**, because every signed-in request checks the account again, and suspending also changes the account's security stamp.
+- **Photo uploads** are checked in the browser and again on the server: JPG, PNG or WebP only, up to 5 MB each and 8 per listing, each rebuilt from its pixels; if one is refused, none is kept.
 - **Ownership checks** stop members from changing another member's listings or viewing the applications for them.
 - **Account privacy:** password reset and code requests respond the same way whether or not an account exists. The login page does say when no account uses an email, so it can offer registration; its rate limit slows anyone checking many addresses.
 - **Request protection:** antiforgery validation on every form submission, HttpOnly cookies, login lockout and open-redirect checks.
@@ -160,6 +234,8 @@ To update them after a new PSGC release, download the JSON files listed in `tool
 - **Removed listings are filtered globally:** an EF Core query filter hides them from every query. Only administrators, and owners and adopters viewing their own records, opt out by name.
 - **One visibility rule** decides which listings the public can see, shared by browsing and applying.
 - **Automatic audit data:** an EF Core interceptor stamps creation and update times, and moderation actions are stored in a log.
+- **Structured names:** `ApplicationUser` stores `GivenName`, `Surname` and `Suffix` (migration `AddUserNameParts`), and builds `FullName` from them for display, search and emails. Accounts created before the change keep their `FullName`, with the parts left empty.
+- **One gallery and one card everywhere:** the pet page and admin Inspect share `_PhotoGallery`; Browse and profiles share `_PetCard`; the listing forms are built from `_PetFormName`, `_PetFormBasics`, `_PetFormLocation` and `_PetFormMore`, so both wireframes reuse the same fields.
 
 ```
 src/StrayPetsAdoption.Web
@@ -173,14 +249,18 @@ src/StrayPetsAdoption.Web
 │                    guides, moderation, notifications, pets, photos, profiles,
 │                    saved pets, verification
 ├── Validation       Form rules, such as the terms box and profile links
-├── ViewComponents   The menu's Messages and Saved links, and a rescuer's pets on profiles
+├── ViewComponents   The menu's Messages and Saved links, a rescuer's pets on profiles, and the
+│                    Browse quick filters and community rail
 ├── ViewModels       Form and page models
 ├── Views            Razor pages
-└── wwwroot/js       Address dropdowns, chat, readiness checklist and saved pets
+├── wwwroot/css      theme.css (the Canva design) and feed.css (the Browse frame)
+├── wwwroot/js       Address dropdowns, chat, readiness checklist, saved pets, photo picker,
+│                    password toggle, and the carousel and gallery (feed.js)
+└── wwwroot/lib      Bootstrap, jQuery validation and the IBM Plex Sans font
 
 tests
 ├── StrayPetsAdoption.Tests   xUnit tests on in-memory SQLite, with a test clock and fakes
-└── js                        Node.js checks of the address dropdown, chat, readiness and saved-pets scripts
+└── js                        Node.js checks of the page scripts
 
 tools/psgc           Rebuilds the address list from a new PSGC release
 ```
