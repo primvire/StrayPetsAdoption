@@ -1,3 +1,4 @@
+@using StrayPetsAdoption.Web.Models.Common
 @using StrayPetsAdoption.Web.Models.Enums
 @model StrayPetsAdoption.Web.ViewModels.Account.RegisterViewModel
 @{
@@ -5,13 +6,39 @@
 }
 <h1>Register</h1>
 <partial name="_QaNotice" />
-<form asp-action="Register" method="post" enctype="multipart/form-data" class="col-md-5">
+<form asp-action="Register" method="post" enctype="multipart/form-data" class="col-lg-7 col-xl-6">
     <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
-    <div class="mb-3">
-        <label asp-for="FullName" class="form-label"></label>
-        <input asp-for="FullName" class="form-control" autocomplete="name" />
-        <span asp-validation-for="FullName" class="text-danger"></span>
-    </div>
+    @* As written on the valid ID below, so an administrator can match them. *@
+    <fieldset class="mb-1">
+        <legend class="h6 mb-1">Your name</legend>
+        <p class="form-text mt-0 mb-2">Write it as it appears on your valid ID.</p>
+        <div class="row g-3">
+            <div class="col-sm-5 mb-2">
+                <label asp-for="GivenName" class="form-label"></label>
+                <input asp-for="GivenName" class="form-control" autocomplete="given-name" placeholder="Juan" aria-describedby="GivenNameHelp" />
+                <div id="GivenNameHelp" class="form-text">e.g. Juan or Maria Clara. Include a second name if you have one.</div>
+                <span asp-validation-for="GivenName" class="text-danger"></span>
+            </div>
+            <div class="col-sm-4 mb-2">
+                <label asp-for="Surname" class="form-label"></label>
+                <input asp-for="Surname" class="form-control" autocomplete="family-name" placeholder="Dela Cruz" aria-describedby="SurnameHelp" />
+                <div id="SurnameHelp" class="form-text">e.g. Dela Cruz or Santos</div>
+                <span asp-validation-for="Surname" class="text-danger"></span>
+            </div>
+            <div class="col-sm-3 mb-2">
+                <label asp-for="Suffix" class="form-label"></label>
+                <select asp-for="Suffix" class="form-select" autocomplete="honorific-suffix" aria-describedby="SuffixHelp">
+                    <option value="">None</option>
+                    @foreach (var suffix in PersonName.Suffixes)
+                    {
+                        <option value="@suffix">@suffix</option>
+                    }
+                </select>
+                <div id="SuffixHelp" class="form-text">e.g. Jr., Sr., II, III, IV, or None</div>
+                <span asp-validation-for="Suffix" class="text-danger"></span>
+            </div>
+        </div>
+    </fieldset>
     <div class="mb-3">
         <label asp-for="Email" class="form-label"></label>
         <input asp-for="Email" class="form-control" autocomplete="email" />
@@ -19,12 +46,18 @@
     </div>
     <div class="mb-3">
         <label asp-for="Password" class="form-label"></label>
-        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+        <div class="password-field">
+            <input asp-for="Password" class="form-control" autocomplete="new-password" />
+            <partial name="_PasswordToggle" />
+        </div>
         <span asp-validation-for="Password" class="text-danger"></span>
     </div>
     <div class="mb-3">
         <label asp-for="ConfirmPassword" class="form-label"></label>
-        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+        <div class="password-field">
+            <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+            <partial name="_PasswordToggle" />
+        </div>
         <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
     </div>
     <div class="mb-3">
@@ -65,10 +98,11 @@
         </label>
         <span asp-validation-for="AcceptTerms" class="text-danger d-block"></span>
     </div>
-    <button type="submit" class="btn btn-primary">Register</button>
+    <button type="submit" class="btn btn-butter px-4">Register</button>
 </form>
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/password-toggle.js" asp-append-version="true"></script>
     <script>
         (function () {
             const role = document.getElementById("Role");

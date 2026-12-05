@@ -3,89 +3,82 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#2f62a5" />
     <title>@ViewData["Title"] - Stray Pets Adoption</title>
     @await RenderSectionAsync("Meta", required: false)
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="preload" href="~/lib/ibm-plex-sans/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/feed.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/StrayPetsAdoption.Web.styles.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Stray Pets Adoption</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Pets" asp-action="Index">Browse pets</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="HowToAdopt">How to adopt</a>
-                        </li>
-                        @if (User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Rescuer) || User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Shelter))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="MyPets" asp-action="Index">My pets</a>
-                            </li>
-                        }
-                        @if (User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Admin))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="Admin" asp-controller="Verifications" asp-action="Index">Verifications</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="Admin" asp-controller="Listings" asp-action="Index">Listings</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="Admin" asp-controller="AuditLogs" asp-action="Index">Audit log</a>
-                            </li>
-                        }
-                        @if (User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Adopter))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="AdoptionApplications" asp-action="Index">My applications</a>
-                            </li>
-                        }
-                    </ul>
-                    <partial name="_LoginPartial" />
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @if (TempData[StrayPetsAdoption.Web.Models.Common.TempDataKeys.StatusMessage] is string statusMessage)
-            {
-                <div class="alert alert-info" role="status">@statusMessage</div>
-            }
-            @RenderBody()
-        </main>
-    </div>
+@{
+    // Browse sets this: quick filters on the left, the pet grid in the middle, and the community rail on the right on
+    // very wide screens. Every other page keeps one centred column under the same top bar.
+    var isFeed = ViewData["Feed"] is true;
+}
+<body class="@(isFeed ? "is-feed" : "")">
+    <a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
+    <partial name="_TopBar" />
 
-    <footer class="border-top footer text-muted">
+    @if (isFeed)
+    {
+        <div class="feed-shell">
+            <aside class="feed-rail feed-rail-start d-none d-lg-block" aria-label="Quick filters">
+                <div class="feed-rail-inner">
+                    @await Component.InvokeAsync("QuickFilters", new { layout = "rail" })
+                </div>
+            </aside>
+            <main role="main" id="main" class="feed-main" tabindex="-1">
+                <nav class="d-lg-none mb-3" aria-label="Quick filters">
+                    @await Component.InvokeAsync("QuickFilters", new { layout = "chips" })
+                </nav>
+                @if (TempData[StrayPetsAdoption.Web.Models.Common.TempDataKeys.StatusMessage] is string feedStatus)
+                {
+                    <div class="alert alert-info feed-alert" role="status">@feedStatus</div>
+                }
+                @RenderBody()
+            </main>
+            <aside class="feed-rail feed-rail-end d-none d-xxl-block" aria-label="Community">
+                <div class="feed-rail-inner">
+                    @await Component.InvokeAsync("CommunityRail")
+                </div>
+            </aside>
+        </div>
+    }
+    else
+    {
+        <div class="container page-container">
+            <main role="main" id="main" class="pb-3" tabindex="-1">
+                @if (TempData[StrayPetsAdoption.Web.Models.Common.TempDataKeys.StatusMessage] is string statusMessage)
+                {
+                    <div class="alert alert-info" role="status">@statusMessage</div>
+                }
+                @RenderBody()
+            </main>
+        </div>
+    }
+
+    @* The scalloped butter edge from the design closes every page. *@
+    <footer class="site-footer scallop-top">
         <div class="container">
-            &copy; 2026 - Stray Pets Adoption - <a asp-area="" asp-controller="Home" asp-action="About">About</a> - <a asp-area="" asp-controller="Home" asp-action="HowToAdopt">How to adopt</a> - <a asp-area="" asp-controller="Home" asp-action="Terms">Terms</a> - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            <p>
+                <a asp-area="" asp-controller="Home" asp-action="About">About</a> &nbsp;
+                <a asp-area="" asp-controller="Home" asp-action="HowToAdopt">How to adopt</a> &nbsp;
+                <a asp-area="" asp-controller="Home" asp-action="Terms">Terms</a> &nbsp;
+                <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            </p>
+            <p class="small mt-1">&copy; 2026 Stray Pets Adoption</p>
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/saved-pets.js" asp-append-version="true"></script>
+    <script src="~/js/feed.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

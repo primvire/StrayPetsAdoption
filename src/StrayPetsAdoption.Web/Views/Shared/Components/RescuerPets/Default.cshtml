@@ -7,8 +7,8 @@
 @if (Model.Pets.Count > 0)
 {
     <section class="mt-4" aria-labelledby="open-pets">
-        <h2 class="h5" id="open-pets">Pets looking for a home</h2>
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
+        <h2 class="section-title" id="open-pets">Pets looking for a home</h2>
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
             @foreach (var pet in Model.Pets)
             {
                 <div class="col"><partial name="_PetCard" model="new PetCardModel(pet, Model.Hearts)" /></div>

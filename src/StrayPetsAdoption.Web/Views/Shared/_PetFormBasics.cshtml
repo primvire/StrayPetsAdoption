@@ -1,0 +1,42 @@
+@using StrayPetsAdoption.Web.Models.Enums
+@model StrayPetsAdoption.Web.ViewModels.Pets.PetFormViewModel
+@* Listing form, part 2 of 4: species and breed, age, sex and size, health status and the story. *@
+<div class="row g-3 mb-3">
+    <div class="col-sm-6">
+        <label asp-for="Species" class="form-label"></label>
+        <select asp-for="Species" asp-items="Html.GetEnumSelectList<PetSpecies>()" class="form-select"><option value="">Choose...</option></select>
+        <span asp-validation-for="Species" class="text-danger"></span>
+    </div>
+    <div class="col-sm-6">
+        <label asp-for="Breed" class="form-label"></label>
+        <input asp-for="Breed" class="form-control" placeholder="e.g. Puspin or Aspin" />
+        <span asp-validation-for="Breed" class="text-danger"></span>
+    </div>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-sm-4">
+        <label asp-for="AgeMonths" class="form-label"></label>
+        <input asp-for="AgeMonths" class="form-control" inputmode="numeric" />
+        <span asp-validation-for="AgeMonths" class="text-danger"></span>
+    </div>
+    <div class="col-sm-4">
+        <label asp-for="Sex" class="form-label"></label>
+        <select asp-for="Sex" asp-items="Html.GetEnumSelectList<PetSex>()" class="form-select"><option value="">Choose...</option></select>
+        <span asp-validation-for="Sex" class="text-danger"></span>
+    </div>
+    <div class="col-sm-4">
+        <label asp-for="Size" class="form-label"></label>
+        <select asp-for="Size" asp-items="Html.GetEnumSelectList<PetSize>()" class="form-select"><option value="">Choose...</option></select>
+        <span asp-validation-for="Size" class="text-danger"></span>
+    </div>
+</div>
+<div class="mb-3">
+    <label asp-for="HealthStatus" class="form-label"></label>
+    <input asp-for="HealthStatus" class="form-control" placeholder="e.g. Healthy, dewormed" />
+    <span asp-validation-for="HealthStatus" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Story" class="form-label">Story and details</label>
+    <textarea asp-for="Story" class="form-control" rows="7" placeholder="How you found them, how they are now and what kind of home suits them"></textarea>
+    <span asp-validation-for="Story" class="text-danger"></span>
+</div>

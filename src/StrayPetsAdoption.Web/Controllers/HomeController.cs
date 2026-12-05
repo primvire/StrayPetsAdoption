@@ -10,8 +10,9 @@ namespace StrayPetsAdoption.Web.Controllers;
 
 public class HomeController(IPetCatalogService catalog, ISavedPetService saved) : Controller
 {
-    private const int LatestCount = 4;
-    private const int SavedStripCount = 4;
+    // The newest open listings, for the carousel on the butter band; Browse has the rest.
+    private const int LatestCount = 10;
+    private const int SavedStripCount = 8;
 
     public async Task<IActionResult> Index()
     {

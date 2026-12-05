@@ -34,7 +34,7 @@ public enum PersonalityTraits
     Playful = 1,
     Affectionate = 2,
 
-    [Display(Name = "Lap cat")]
+    [Display(Name = "Lap pet")]
     LapCat = 4,
 
     Shy = 8,

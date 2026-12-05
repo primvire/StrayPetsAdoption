@@ -16,11 +16,19 @@ public interface IPetManagementService
     /// <summary>Only verified accounts may create or edit listings.</summary>
     Task<bool> CanPublishAsync(string rescuerId);
 
-    /// <summary>The photo becomes the listing's primary photo. The location must come from the PSGC lists.</summary>
-    Task<PetSaveResult> CreateAsync(string rescuerId, PetDetails details, IFormFile photo, bool fosterNeeded = false);
+    /// <summary>
+    /// Creates a listing with 1 to <see cref="Pet.MaxPhotos"/> photos; the one at <paramref name="primaryIndex"/> becomes
+    /// the main photo. Every photo is checked first: if any is refused, nothing is saved. The location must come from
+    /// the PSGC lists.
+    /// </summary>
+    Task<PetSaveResult> CreateAsync(
+        string rescuerId, PetDetails details, IReadOnlyList<IFormFile> photos, int primaryIndex = 0, bool fosterNeeded = false);
 
     /// <summary>Fails with a conflict when the listing changed after <paramref name="rowVersion"/> was read.</summary>
     Task<PetSaveResult> UpdateAsync(int petId, string rescuerId, PetDetails details, byte[] rowVersion, bool fosterNeeded = false);
+
+    /// <summary>Adds photos at the end of the gallery, up to <see cref="Pet.MaxPhotos"/> in all; all or none.</summary>
+    Task<PhotoChangeResult> AddPhotosAsync(int petId, string rescuerId, IReadOnlyList<IFormFile> files);
 
     /// <summary>Adds a photo at the end of the gallery, up to <see cref="Pet.MaxPhotos"/>.</summary>
     Task<PhotoChangeResult> AddPhotoAsync(int petId, string rescuerId, IFormFile file, string? caption);

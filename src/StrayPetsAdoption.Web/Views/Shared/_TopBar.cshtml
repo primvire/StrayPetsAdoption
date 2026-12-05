@@ -1,0 +1,169 @@
+@using StrayPetsAdoption.Web.Controllers
+@using StrayPetsAdoption.Web.Identity
+@using StrayPetsAdoption.Web.Models.Common
+@using StrayPetsAdoption.Web.ViewModels.Feed
+@*
+    The sticky top bar from the Canva design: brand and the main sections as butter-yellow links on blue, then search
+    and the member's actions. Below 992px the sections move into the menu drawer (#site-menu).
+*@
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    var isAdopter = User.IsInRole(AppRoles.Adopter);
+    var isPetManager = User.IsInRole(AppRoles.Rescuer) || User.IsInRole(AppRoles.Shelter);
+    // Claims are rebuilt on every request, so a name change shows at once.
+    var firstName = User.FindFirst(AppClaimTypes.FirstName)?.Value ?? "My profile";
+    var badge = User.FindFirst(AppClaimTypes.VerifiedBadge)?.Value ?? string.Empty;
+
+    var area = ViewContext.RouteData.Values["area"] as string;
+    var controller = area is null ? ViewContext.RouteData.Values["controller"] as string : area;
+    var action = ViewContext.RouteData.Values["action"] as string;
+    string Current(string c, string? a = null) =>
+        string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) && (a is null || string.Equals(action, a, StringComparison.OrdinalIgnoreCase))
+            ? "page" : "false";
+    var search = string.Equals(controller, "Pets", StringComparison.OrdinalIgnoreCase) ? Context.Request.Query["Search"].ToString() : string.Empty;
+
+    // The main sections, shown as icons in the bar and as a list in the drawer.
+    var sections = new List<(string Label, string Icon, string Href, string Current)>
+    {
+        ("Home", "home", Url.Action("Index", "Home", new { area = "" })!, Current("Home", "Index")),
+        ("Browse Pets", "paw", Url.Action("Index", "Pets", new { area = "" })!, Current("Pets")),
+        ("How to adopt", "book", Url.Action("HowToAdopt", "Home", new { area = "" })!, Current("Home", "HowToAdopt")),
+    };
+    if (isPetManager)
+    {
+        sections.Add(("My Pets", "clipboard", Url.Action("Index", "MyPets", new { area = "" })!, Current("MyPets")));
+    }
+    if (isAdopter)
+    {
+        sections.Add(("My Applications", "clipboard", Url.Action("Index", "AdoptionApplications", new { area = "" })!, Current("AdoptionApplications")));
+    }
+    if (isAdmin)
+    {
+        sections.Add(("Dashboard", "shield", Url.Action("Index", "Dashboard", new { area = "Admin" })!, Current("Admin")));
+    }
+
+    var adminLinks = isAdmin
+        ? new List<(string Label, string Href)>
+        {
+            ("Verifications", Url.Action("Index", "Verifications", new { area = "Admin" })!),
+            ("Users", Url.Action("Index", "Users", new { area = "Admin" })!),
+            ("Listings", Url.Action("Index", "Listings", new { area = "Admin" })!),
+            ("Audit log", Url.Action("Index", "AuditLogs", new { area = "Admin" })!),
+        }
+        : [];
+}
+<header class="topbar">
+    <div class="topbar-inner">
+        <button class="icon-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#site-menu" aria-controls="site-menu" aria-label="Open menu">
+            @FeedDisplay.Icon("menu")
+        </button>
+        <a class="brand" asp-area="" asp-controller="Home" asp-action="Index" aria-label="Stray Pets Adoption, home">
+            <span class="brand-mark">@FeedDisplay.Icon("paw")</span>
+            <span class="brand-name d-none d-sm-inline">Stray Pets Adoption</span>
+        </a>
+
+        <nav class="topnav d-none d-lg-flex" aria-label="Main">
+            @foreach (var (label, _, href, current) in sections)
+            {
+                <a class="topnav-link" href="@href" aria-current="@current">@label</a>
+            }
+        </nav>
+
+        <div class="topbar-end">
+            <form class="topbar-search" asp-area="" asp-controller="Pets" asp-action="Index" method="get" role="search">
+                <label for="topbar-search-input" class="visually-hidden">Search pets by name, breed, city or species</label>
+                <span class="topbar-search-icon">@FeedDisplay.Icon("search", cssClass: "icon icon-sm")</span>
+                <input id="topbar-search-input" type="search" name="Search" value="@search" maxlength="100" autocomplete="off"
+                       placeholder="Name, breed, city or species" />
+            </form>
+            @if (signedIn)
+            {
+                @await Component.InvokeAsync("SavedLink")
+                @await Component.InvokeAsync("MessagesLink")
+                <div class="dropdown">
+                    <button class="account-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="@User.Identity!.Name">
+                        <span class="avatar avatar-sm" aria-hidden="true">@FeedDisplay.Initials(firstName)</span>
+                        <span class="d-none d-xl-inline">@firstName</span>
+                        @FeedDisplay.Icon("chevron", cssClass: "icon icon-sm")
+                        <span class="visually-hidden">Account menu</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow account-menu">
+                        <li class="px-3 py-2">
+                            <div class="fw-semibold">@firstName</div>
+                            <div class="small text-muted text-truncate">@User.Identity!.Name</div>
+                            <partial name="_VerifiedBadge" model="@badge" />
+                        </li>
+                        <li><hr class="dropdown-divider" /></li>
+                        @if (isPetManager)
+                        {
+                            <li><a class="dropdown-item" asp-area="" asp-controller="MyPets" asp-action="Create">List a pet</a></li>
+                        }
+                        @if (!isAdmin)
+                        {
+                            @* Administrators have no public profile. *@
+                            <li><a class="dropdown-item" asp-area="" asp-controller="Profile" asp-action="Details" asp-route-id="@User.GetUserId()">My profile</a></li>
+                            <li><a class="dropdown-item" asp-area="" asp-controller="Profile" asp-action="Index">Account and verification</a></li>
+                        }
+                        @foreach (var (label, href) in adminLinks)
+                        {
+                            <li><a class="dropdown-item" href="@href">@label</a></li>
+                        }
+                        <li class="d-xl-none"><hr class="dropdown-divider" /></li>
+                        <li class="d-xl-none">
+                            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                                <button type="submit" class="dropdown-item d-flex align-items-center gap-2">@FeedDisplay.Icon("logout") Log out</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+                @* As in the design: the Verified tag, then Log out, in the bar itself on wide screens. *@
+                @if (!string.IsNullOrEmpty(badge))
+                {
+                    <span class="verified-tag d-none d-xl-inline-block" title="Identity checked by an administrator">@badge</span>
+                }
+                <form class="d-none d-xl-block" asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="topbar-text-link topbar-logout">Log out</button>
+                </form>
+            }
+            else
+            {
+                <a class="topbar-text-link d-none d-md-inline" asp-area="" asp-controller="Account" asp-action="Register">Register</a>
+                <a class="topbar-text-link" asp-area="" asp-controller="Account" asp-action="Login">Log in</a>
+            }
+        </div>
+    </div>
+</header>
+
+<div class="offcanvas offcanvas-start site-menu" tabindex="-1" id="site-menu" aria-labelledby="site-menu-title">
+    <div class="offcanvas-header">
+        <h2 class="offcanvas-title h5" id="site-menu-title">Menu</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close menu"></button>
+    </div>
+    <div class="offcanvas-body">
+        <nav aria-label="Main">
+            <ul class="rail-list">
+                @foreach (var (label, icon, href, current) in sections)
+                {
+                    <li><a class="rail-link" href="@href" aria-current="@current"><span class="rail-icon">@FeedDisplay.Icon(icon)</span>@label</a></li>
+                }
+                @if (isPetManager)
+                {
+                    <li><a class="rail-link" asp-area="" asp-controller="MyPets" asp-action="Create"><span class="rail-icon">@FeedDisplay.Icon("plus")</span>List a pet</a></li>
+                }
+                @foreach (var (label, href) in adminLinks)
+                {
+                    <li><a class="rail-link" href="@href"><span class="rail-icon">@FeedDisplay.Icon("shield")</span>@label</a></li>
+                }
+                @if (signedIn && !isAdmin)
+                {
+                    <li><a class="rail-link" asp-area="" asp-controller="Profile" asp-action="Details" asp-route-id="@User.GetUserId()"><span class="rail-icon">@FeedDisplay.Icon("user")</span>My profile</a></li>
+                }
+                @if (!signedIn)
+                {
+                    <li><a class="rail-link" asp-area="" asp-controller="Account" asp-action="Register"><span class="rail-icon">@FeedDisplay.Icon("user")</span>Register</a></li>
+                }
+            </ul>
+        </nav>
+    </div>
+</div>

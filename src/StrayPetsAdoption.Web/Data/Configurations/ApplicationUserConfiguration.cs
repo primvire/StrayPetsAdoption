@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
 
@@ -16,7 +17,10 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
             table.HasEnumCheck<ShelterVerificationStatus>("AspNetUsers", nameof(ApplicationUser.ShelterVerificationStatus));
         });
 
-        builder.Property(u => u.FullName).HasMaxLength(150);
+        builder.Property(u => u.FullName).HasMaxLength(250);
+        builder.Property(u => u.GivenName).HasMaxLength(PersonName.MaxGivenName);
+        builder.Property(u => u.Surname).HasMaxLength(PersonName.MaxSurname);
+        builder.Property(u => u.Suffix).HasMaxLength(PersonName.MaxSuffix);
         builder.Property(u => u.Role).HasEnumNameConversion();
         builder.Property(u => u.SuspensionReason).HasMaxLength(500);
         builder.Property(u => u.TermsVersion).HasMaxLength(20);

@@ -43,6 +43,22 @@ public class PetSearchCriteria : IValidatableObject
 
     public int PageNumber { get; set; } = 1;
 
+    /// <summary>
+    /// Words in the search box that mean a species, in English and Filipino, so "dogs" or "kuting" finds every dog
+    /// or cat even when the word is not in its listing.
+    /// </summary>
+    private static readonly Dictionary<string, PetSpecies> SpeciesWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["dog"] = PetSpecies.Dog, ["dogs"] = PetSpecies.Dog, ["puppy"] = PetSpecies.Dog, ["puppies"] = PetSpecies.Dog,
+        ["aso"] = PetSpecies.Dog, ["tuta"] = PetSpecies.Dog,
+        ["cat"] = PetSpecies.Cat, ["cats"] = PetSpecies.Cat, ["kitten"] = PetSpecies.Cat, ["kittens"] = PetSpecies.Cat,
+        ["pusa"] = PetSpecies.Cat, ["kuting"] = PetSpecies.Cat,
+    };
+
+    /// <summary>The species a whole search means, such as "Puppies"; null for any other text.</summary>
+    public static PetSpecies? SpeciesFromText(string? text) =>
+        text is not null && SpeciesWords.TryGetValue(text.Trim(), out var species) ? species : null;
+
     public const string LocationMismatch = "Choose the region, province and city or municipality from the lists, in that order.";
 
     /// <summary>

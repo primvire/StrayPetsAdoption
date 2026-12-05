@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StrayPetsAdoption.Web.Models.Common;
+using StrayPetsAdoption.Web.Models.Entities;
+using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Dashboards;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.Services.SavedPets;
@@ -12,8 +14,9 @@ namespace StrayPetsAdoption.Web.Controllers;
 [Authorize(Roles = AppRoles.PetManagers)]
 public class MyPetsController(IPetManagementService pets, IDashboardService dashboards, ISavedPetService saved) : Controller
 {
-    // Above the 5 MB photo limit, so a slightly large photo gets a form error instead of a dropped request.
-    private const int MaxRequestBytes = 10 * 1024 * 1024;
+    // Room for a full set of photos at the 5 MB limit each, plus the form, so an oversized photo gets a form error
+    // instead of a dropped request.
+    private const int MaxRequestBytes = (Pet.MaxPhotos * 5 + 5) * 1024 * 1024;
 
     public const string SaveCountsKey = "SaveCounts";
 
@@ -29,8 +32,12 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
         return View(list);
     }
 
+    /// <summary>
+    /// The listing form. The feed's "List a stray" box sends what was typed and tagged there, which only fills in
+    /// the form: nothing is saved until the rescuer adds a photo and submits.
+    /// </summary>
     [HttpGet]
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create(string? story, PetSpecies? species, bool urgent = false, bool vaccinated = false)
     {
         if (!await pets.CanPublishAsync(RescuerId))
         {
@@ -39,20 +46,25 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
 
         // Starts with the location saved on the rescuer's profile.
         var (region, province, city) = await pets.GetDefaultLocationAsync(RescuerId);
+        ModelState.Clear(); // the composer's values are suggestions, not a submitted form to validate
         return View(new OwnerPetFormViewModel
         {
             Region = region ?? string.Empty,
             Province = province ?? string.Empty,
             CityOrMunicipality = city ?? string.Empty,
+            Story = story?.Trim() ?? string.Empty,
+            Species = species,
+            FosterNeeded = urgent,
+            VaccinationStatus = vaccinated ? VaccinationStatus.UpToDate : VaccinationStatus.Unknown,
         });
     }
 
     [HttpPost, RequestSizeLimit(MaxRequestBytes)]
     public async Task<IActionResult> Create(OwnerPetFormViewModel model)
     {
-        if (model.Photo is null)
+        if (PetManagementService.PhotoCountError(model.Photos.Count, existing: 0) is { } countError)
         {
-            ModelState.AddModelError(nameof(model.Photo), "Choose a photo.");
+            ModelState.AddModelError(nameof(model.Photos), countError);
         }
 
         if (!ModelState.IsValid)
@@ -60,7 +72,7 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
             return View(model);
         }
 
-        var result = await pets.CreateAsync(RescuerId, model.ToDetails(), model.Photo!, model.FosterNeeded);
+        var result = await pets.CreateAsync(RescuerId, model.ToDetails(), model.Photos, model.PrimaryPhotoIndex, model.FosterNeeded);
         if (result.IsUnverified)
         {
             return RedirectToVerification();
@@ -74,7 +86,7 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
 
         if (result.PhotoError is not null)
         {
-            ModelState.AddModelError(nameof(model.Photo), result.PhotoError);
+            ModelState.AddModelError(nameof(model.Photos), result.PhotoError);
             return View(model);
         }
 
@@ -97,20 +109,25 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
 
         var model = new OwnerPetFormViewModel { FosterNeeded = pet.IsFosterNeeded };
         model.CopyFrom(pet);
-        return View(model);
+        return View(WithPhotos(model, pet));
     }
 
-    [HttpPost]
+    [HttpPost, RequestSizeLimit(MaxRequestBytes)]
     public async Task<IActionResult> Edit(int id, OwnerPetFormViewModel model)
     {
-        if (await pets.FindEditableAsync(id, RescuerId) is null)
+        if (await pets.FindEditableAsync(id, RescuerId) is not { } pet)
         {
             return NotFound();
         }
 
+        if (PetManagementService.PhotoCountError(model.Photos.Count, pet.Photos.Count) is { } countError && model.Photos.Count > 0)
+        {
+            ModelState.AddModelError(nameof(model.Photos), countError);
+        }
+
         if (!ModelState.IsValid)
         {
-            return View(model);
+            return View(WithPhotos(model, pet));
         }
 
         var result = await pets.UpdateAsync(id, RescuerId, model.ToDetails(), model.GetRowVersion(), model.FosterNeeded);
@@ -122,7 +139,7 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
         if (result.IsInvalidLocation)
         {
             ModelState.AddModelError(nameof(model.CityOrMunicipality), Services.Pets.PetLocation.Required);
-            return View(model);
+            return View(WithPhotos(model, pet));
         }
 
         if (result.IsConflict)
@@ -133,7 +150,26 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
             return RedirectToAction(nameof(Edit), new { id });
         }
 
-        return result.PetId is null ? NotFound() : RedirectWithMessage("Listing updated.");
+        if (result.PetId is null)
+        {
+            return NotFound();
+        }
+
+        // The details are saved; new photos are added after, all or none.
+        if (model.Photos.Count > 0 && (await pets.AddPhotosAsync(id, RescuerId, model.Photos)).Error is { } photoError)
+        {
+            TempData[TempDataKeys.StatusMessage] = $"Your changes were saved, but the new photos were not added. {photoError}";
+            return RedirectToAction(nameof(Edit), new { id });
+        }
+
+        return RedirectWithMessage(model.Photos.Count > 0 ? "Listing and photos updated." : "Listing updated.");
+    }
+
+    private static OwnerPetFormViewModel WithPhotos(OwnerPetFormViewModel model, Pet pet)
+    {
+        model.PetId = pet.Id;
+        model.ExistingPhotos = pet.PhotosInGalleryOrder().ToList();
+        return model;
     }
 
     [HttpGet]
@@ -150,13 +186,14 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
             : await pets.AddPhotoAsync(id, RescuerId, photo, caption),
         id, "Photo added.");
 
+    /// <param name="returnTo">"Edit" to go back to the Edit listing page rather than the Photos page.</param>
     [HttpPost]
-    public async Task<IActionResult> RemovePhoto(int id, int photoId) =>
-        FinishPhoto(await pets.RemovePhotoAsync(id, RescuerId, photoId), id, "Photo deleted.");
+    public async Task<IActionResult> RemovePhoto(int id, int photoId, string? returnTo = null) =>
+        FinishPhoto(await pets.RemovePhotoAsync(id, RescuerId, photoId), id, "Photo deleted.", returnTo);
 
     [HttpPost]
-    public async Task<IActionResult> SetPrimaryPhoto(int id, int photoId) =>
-        FinishPhoto(await pets.SetPrimaryPhotoAsync(id, RescuerId, photoId), id, "Main photo changed.");
+    public async Task<IActionResult> SetPrimaryPhoto(int id, int photoId, string? returnTo = null) =>
+        FinishPhoto(await pets.SetPrimaryPhotoAsync(id, RescuerId, photoId), id, "Main photo changed.", returnTo);
 
     [HttpPost]
     public async Task<IActionResult> SetPhotoCaption(int id, int photoId, string? caption) =>
@@ -179,7 +216,7 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
         _ => NotFound(),
     };
 
-    private IActionResult FinishPhoto(PhotoChangeResult result, int petId, string successMessage)
+    private IActionResult FinishPhoto(PhotoChangeResult result, int petId, string successMessage, string? returnTo = null)
     {
         if (result.IsNotFound)
         {
@@ -192,7 +229,7 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
         }
 
         TempData[TempDataKeys.StatusMessage] = result.Error ?? successMessage;
-        return RedirectToAction(nameof(Photos), new { id = petId });
+        return RedirectToAction(returnTo == nameof(Edit) ? nameof(Edit) : nameof(Photos), new { id = petId });
     }
 
     private RedirectToActionResult RedirectToVerification()

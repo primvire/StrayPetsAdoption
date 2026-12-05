@@ -1,0 +1,67 @@
+@using StrayPetsAdoption.Web.ViewModels.Feed
+@using StrayPetsAdoption.Web.ViewModels.Pets
+@model CommunityRailViewModel
+@if (Model.NeedingFoster.Count > 0)
+{
+    <section class="rail-card" aria-labelledby="rail-foster">
+        <div class="rail-card-head">
+            <h2 class="rail-heading tone-urgent" id="rail-foster">@FeedDisplay.Icon("alert", cssClass: "icon icon-sm") Needs a foster now</h2>
+            <a class="small" asp-controller="Pets" asp-action="Index" asp-route-Status="NeedsFoster">See all</a>
+        </div>
+        <ul class="rail-list">
+            @foreach (var pet in Model.NeedingFoster)
+            {
+                <li>
+                    <a class="rail-pet" asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id">
+                        @if (pet.PhotoUrl is not null)
+                        {
+                            <img src="@pet.PhotoUrl" alt="" width="48" height="48" loading="lazy" />
+                        }
+                        else
+                        {
+                            <span class="rail-pet-placeholder" aria-hidden="true">@FeedDisplay.Icon("paw")</span>
+                        }
+                        <span>
+                            <span class="fw-semibold d-block">@pet.Name</span>
+                            <small class="text-muted">@pet.Species · @PetDisplay.Age(pet.AgeMonths) · @pet.Location</small>
+                        </span>
+                    </a>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@if (Model.Rescuers.Count > 0)
+{
+    <section class="rail-card" aria-labelledby="rail-rescuers">
+        <h2 class="rail-heading" id="rail-rescuers">Featured rescuers and shelters</h2>
+        <ul class="rail-list">
+            @foreach (var featured in Model.Rescuers)
+            {
+                var user = featured.User;
+                <li>
+                    <a class="rail-pet" asp-controller="Profile" asp-action="Details" asp-route-id="@user.Id">
+                        <partial name="_Avatar" model="user" />
+                        <span>
+                            <span class="fw-semibold d-block">@user.DisplayName <span class="verified-dot" title="@user.VerifiedBadge">@FeedDisplay.Icon("shield", user.VerifiedBadge, "icon icon-sm")</span></span>
+                            <small class="text-muted">@featured.OpenPets @(featured.OpenPets == 1 ? "pet" : "pets") looking for a home</small>
+                        </span>
+                    </a>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+<section class="rail-card" aria-labelledby="rail-tips">
+    <h2 class="rail-heading" id="rail-tips">@FeedDisplay.Icon("bulb", cssClass: "icon icon-sm") Adoption tips</h2>
+    @foreach (var tip in Model.Tips)
+    {
+        <div class="rail-tip">
+            <h3 class="h6 mb-1">@tip.Topic</h3>
+            <p class="small text-muted mb-0">@tip.Text</p>
+        </div>
+    }
+    <a class="small" asp-controller="Home" asp-action="HowToAdopt">More in How to adopt</a>
+</section>

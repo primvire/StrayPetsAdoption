@@ -1,62 +1,106 @@
+@using StrayPetsAdoption.Web.Models.Enums
+@using StrayPetsAdoption.Web.ViewModels.Feed
 @model StrayPetsAdoption.Web.Services.Profiles.PublicProfile
+@*
+    A member's public profile. Every "My profile" link and every member name lands here; the owner also gets the
+    buttons to edit it and to reach Account and verification.
+*@
 @{
     ViewData["Title"] = Model.DisplayName;
+    var isOwn = ViewData[StrayPetsAdoption.Web.Controllers.ProfileController.IsOwnProfileKey] is true;
+    var isRescuer = Model.Role is UserRole.Rescuer or UserRole.Shelter;
     // Member-supplied links: never passed referrer or page access, and marked as user content for search engines.
     const string linkRel = "nofollow noopener noreferrer ugc";
-    var links = new (string? Url, string Label)[]
+    var links = new (string? Url, string Label, string Icon)[]
     {
-        (Model.FacebookUrl, "Facebook"),
-        (Model.InstagramUrl, "Instagram"),
-        (Model.TikTokUrl, "TikTok"),
-        (Model.WebsiteUrl, "Website"),
-    };
+        (Model.FacebookUrl, "Facebook", "facebook"),
+        (Model.InstagramUrl, "Instagram", "instagram"),
+        (Model.TikTokUrl, "TikTok", "tiktok"),
+        (Model.WebsiteUrl, "Website", "globe"),
+    }.Where(l => l.Url is not null).ToList();
+    var hasDetails = Model.Bio is not null || Model.Location is not null || Model.ServiceArea is not null || links.Count > 0;
 }
-<div class="d-flex align-items-center gap-3 mb-3">
-    @if (Model.AvatarUrl is not null)
-    {
-        <img src="@Model.AvatarUrl" alt="Profile photo of @Model.DisplayName" class="rounded-circle" width="96" height="96" style="object-fit: cover" />
-    }
-    <div>
-        <h1 class="mb-1">@Model.DisplayName <partial name="_VerifiedBadge" model="@(Model.VerifiedBadge ?? string.Empty)" /></h1>
-        <div class="text-muted">@Model.Role · Member since @Model.MemberSince.ToString("MMMM yyyy")</div>
-    </div>
-</div>
-@if (ViewData[StrayPetsAdoption.Web.Controllers.ProfileController.IsOwnProfileKey] is true)
-{
-    <p>
-        <a asp-action="Edit" class="btn btn-primary">Edit profile</a>
-        <a asp-action="Index" class="btn btn-outline-secondary">Account and verification</a>
-    </p>
-}
-<dl class="row">
-    @if (Model.Location is not null)
-    {
-        <dt class="col-sm-3">Location</dt><dd class="col-sm-9">@Model.Location</dd>
-    }
-    @if (Model.ServiceArea is not null)
-    {
-        <dt class="col-sm-3">Service area</dt><dd class="col-sm-9">@Model.ServiceArea</dd>
-    }
-</dl>
-@if (Model.Bio is not null)
-{
-    <h2 class="h5">About</h2>
-    <p style="white-space: pre-line">@Model.Bio</p>
-}
-@if (links.Any(l => l.Url is not null))
-{
-    <ul class="list-inline">
-        @foreach (var (url, label) in links.Where(l => l.Url is not null))
+
+<section class="profile-card" aria-labelledby="profile-name">
+    <div class="profile-cover scallop-bottom" aria-hidden="true"></div>
+    <div class="profile-head">
+        @if (Model.AvatarUrl is not null)
         {
-            <li class="list-inline-item"><a href="@url" target="_blank" rel="@linkRel">@label</a></li>
+            <img class="profile-avatar" src="@Model.AvatarUrl" alt="Profile photo of @Model.DisplayName" width="128" height="128" />
         }
-    </ul>
-}
-@if (Model.Bio is null && Model.Location is null && links.All(l => l.Url is null))
+        else
+        {
+            <span class="profile-avatar profile-avatar-initials" aria-hidden="true">@FeedDisplay.Initials(Model.DisplayName)</span>
+        }
+        <div class="profile-who">
+            <h1 class="profile-name" id="profile-name">@Model.DisplayName</h1>
+            <p class="profile-meta">
+                <partial name="_VerifiedBadge" model="@(Model.VerifiedBadge ?? string.Empty)" />
+                <span>@Model.Role, member since @Model.MemberSince.ToString("MMMM yyyy")</span>
+            </p>
+            @if (Model.Location is not null)
+            {
+                <p class="profile-place">@FeedDisplay.Icon("pin", cssClass: "icon icon-sm") @Model.Location</p>
+            }
+        </div>
+        @if (isOwn)
+        {
+            <div class="profile-actions">
+                <a asp-action="Edit" class="btn btn-butter">Edit profile</a>
+                <a asp-action="Index" class="btn btn-outline-primary">Account and verification</a>
+            </div>
+        }
+    </div>
+
+    @if (links.Count > 0)
+    {
+        <ul class="social-links profile-links" aria-label="@Model.DisplayName elsewhere">
+            @foreach (var (url, label, icon) in links)
+            {
+                <li>
+                    <a class="social-link social-@icon" href="@url" target="_blank" rel="@linkRel" title="@url">
+                        @FeedDisplay.Icon(icon)
+                        <span>@label</span>
+                        <span class="visually-hidden">(opens in a new tab)</span>
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@if (Model.Bio is not null || Model.ServiceArea is not null)
 {
-    <p class="text-muted">This member has not added profile details yet.</p>
+    <section class="profile-about offset-card" aria-labelledby="profile-about">
+        <h2 class="h4" id="profile-about">About</h2>
+        @if (Model.Bio is not null)
+        {
+            <p class="profile-bio">@Model.Bio</p>
+        }
+        @if (Model.ServiceArea is not null)
+        {
+            <p class="mb-0"><strong>Rescues in:</strong> @Model.ServiceArea</p>
+        }
+    </section>
 }
-@if (Model.Role is StrayPetsAdoption.Web.Models.Enums.UserRole.Rescuer or StrayPetsAdoption.Web.Models.Enums.UserRole.Shelter)
+else if (!hasDetails)
 {
-    @await Component.InvokeAsync("RescuerPets", new { rescuerId = Model.UserId })
+    <section class="profile-about profile-empty" aria-label="Profile details">
+        @if (isOwn)
+        {
+            <p class="mb-2">Add a photo, a short bio and your links so adopters and rescuers know who they're talking to.</p>
+            <a asp-action="Edit" class="btn btn-butter">Add profile details</a>
+        }
+        else
+        {
+            <p class="mb-0">This member has not added profile details yet.</p>
+        }
+    </section>
+}
+
+@if (isRescuer)
+{
+    <div class="profile-pets">
+        @await Component.InvokeAsync("RescuerPets", new { rescuerId = Model.UserId })
+    </div>
 }
