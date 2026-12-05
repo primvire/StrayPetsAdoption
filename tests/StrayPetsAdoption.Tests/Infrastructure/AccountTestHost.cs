@@ -53,6 +53,9 @@ public sealed class AccountTestHost : IDisposable
 
     public List<EmailMessage> SentEmails { get; } = [];
 
+    /// <summary>A scope of the Identity services (UserManager, SignInManager), as one web request gets.</summary>
+    public IServiceScope Scope() => _services.CreateScope();
+
     /// <summary>A new service in its own scope, as each web request gets.</summary>
     public AccountService Accounts()
     {
