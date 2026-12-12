@@ -1,4 +1,4 @@
-# Stray Pets Adoption Platform
+# FurEver: Stray Pets Adoption Platform
 
 A web platform that connects stray pets in the Philippines with adopters. Individual rescuers and registered shelters list pets, adopters apply to adopt them, and administrators verify identities and moderate content.
 
