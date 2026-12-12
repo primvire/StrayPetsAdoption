@@ -957,7 +957,7 @@ Use **Adopter 1**, and **Rescuer 1** with at least three cats listed. Some check
 
 ### 15. Look and layout
 
-- [ ] **UI-01** *New.* Open any page. *Blue header with the paw logo and "Stray Pets Adoption" in yellow, yellow menu links (the current page underlined), cream page, the IBM Plex Sans font, light-blue rounded form boxes, and a wavy yellow footer with About, How to adopt, Terms and Privacy. Text is easy to read everywhere.*
+- [ ] **UI-01** *New.* Open any page. *Blue header with the paw logo and "FurEver" in yellow (also on phones), yellow menu links (the current page underlined), cream page, the IBM Plex Sans font, light-blue rounded form boxes, and a wavy yellow footer with About, How to adopt, Terms and Privacy. Text is easy to read everywhere. The browser tab reads "[page] - FurEver", and the footer "© 2026 FurEver".*
 - [ ] **UI-02** *New.* Open **Home** signed out. *A light-blue banner "Give a stray pet a home" with up to three of the newest pets' photos, **Browse pets** and **Create an account**; **How it works** with three numbered cards (blue outline and shadow); **Browse Pets** with a big rounded search box and a species list; then the newest pets on a yellow band with wavy edges. The arrows and dots move the carousel; **See every pet looking for a home** opens Browse.*
 - [ ] **UI-03** *New.* Delete a pet's photo file from `Storage:Root` (a test listing only) and open Home, Browse and the pet's page. *A light-blue box with a paw appears instead of a broken image.*
 - [ ] **UI-04** *New.* Press **Tab** through the header, a Browse card, the gallery and the listing form. *Every link, button and box shows a clear outline when it has focus, in the order you see them.*
