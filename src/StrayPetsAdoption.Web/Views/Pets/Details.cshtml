@@ -1,3 +1,5 @@
+@using StrayPetsAdoption.Web.Controllers
+@using StrayPetsAdoption.Web.Models.Common
 @using StrayPetsAdoption.Web.Models.Enums
 @using StrayPetsAdoption.Web.ViewModels.Pets
 @model PetDetailsViewModel
@@ -102,3 +104,87 @@
         </div>
     </div>
 </div>
+
+@{
+    var questionList = Model.Questions ?? [];
+    var currentUserId = User.GetUserId();
+    var isAdmin = User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Admin);
+    var canAsk = User.Identity?.IsAuthenticated == true && !Model.IsOwner && !isAdmin && !pet.IsClosed && !pet.IsRemovedByAdmin && !pet.IsArchived;
+}
+<section id="questions" class="mt-5 pt-4 border-top" aria-labelledby="qa-heading">
+    <h2 id="qa-heading" class="h4 mb-3">Questions &amp; Answers (@questionList.Count)</h2>
+    @if (!pet.IsClosed && !pet.IsRemovedByAdmin && !pet.IsArchived)
+    {
+        if (canAsk)
+        {
+            <form asp-action="AskQuestion" asp-route-id="@pet.Id" method="post" class="card mb-4">
+                <div class="card-body">
+                    <label for="pet-question-input" class="form-label fw-semibold">Ask @pet.Rescuer?.DisplayName about @pet.Name</label>
+                    <textarea id="pet-question-input" name="question" rows="2" maxlength="@StrayPetsAdoption.Web.Models.Entities.PetQuestion.MaxQuestionLength"
+                              class="form-control mb-2" placeholder="Ask about temperament, diet, house training or care before applying." required></textarea>
+                    <button type="submit" class="btn btn-primary btn-sm">Post question</button>
+                </div>
+            </form>
+        }
+        else if (User.Identity?.IsAuthenticated != true)
+        {
+            <p class="text-muted">
+                Have a question before applying? <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@($"{Context.Request.Path}#questions")">Log in</a> to ask @pet.Rescuer?.DisplayName.
+            </p>
+        }
+    }
+
+    @if (questionList.Count == 0)
+    {
+        <p class="text-muted">No questions have been asked yet.</p>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var item in questionList)
+            {
+                var canDelete = isAdmin || Model.IsOwner || item.AskerId == currentUserId;
+                <div class="card" data-question-id="@item.Id">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <div class="small text-muted">
+                                <strong><a asp-controller="Profile" asp-action="Details" asp-route-id="@item.AskerId">@item.Asker?.DisplayName</a></strong>
+                                <partial name="_VerifiedBadge" model="@(item.Asker?.VerifiedBadge ?? string.Empty)" />
+                                · asked @item.AskedAt.LocalDateTime.ToString("MMM d, yyyy h:mm tt")
+                            </div>
+                            @if (canDelete)
+                            {
+                                <form asp-action="DeleteQuestion" asp-route-id="@pet.Id" asp-route-questionId="@item.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-link text-danger p-0"
+                                            data-confirm="Remove this question?" data-confirm-label="Remove">Remove</button>
+                                </form>
+                            }
+                        </div>
+                        <p class="mb-2" style="white-space: pre-line">@item.QuestionText</p>
+
+                        @if (item.AnswerText is not null)
+                        {
+                            <div class="border-start border-3 border-primary ps-3 mt-2">
+                                <div class="small text-muted mb-1">
+                                    <strong>@pet.Rescuer?.DisplayName</strong> replied · @item.AnsweredAt!.Value.LocalDateTime.ToString("MMM d, yyyy h:mm tt")
+                                </div>
+                                <p class="mb-0" style="white-space: pre-line">@item.AnswerText</p>
+                            </div>
+                        }
+                        else if (Model.IsOwner && !pet.IsRemovedByAdmin && !pet.IsArchived)
+                        {
+                            <form asp-action="AnswerQuestion" asp-route-id="@pet.Id" asp-route-questionId="@item.Id" method="post" class="mt-2">
+                                <label for="answer-@item.Id" class="visually-hidden">Reply</label>
+                                <div class="input-group input-group-sm">
+                                    <input id="answer-@item.Id" type="text" name="answer" maxlength="@StrayPetsAdoption.Web.Models.Entities.PetQuestion.MaxAnswerLength"
+                                           class="form-control" placeholder="Write a public reply for prospective adopters" required />
+                                    <button type="submit" class="btn btn-outline-primary">Reply</button>
+                                </div>
+                            </form>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>

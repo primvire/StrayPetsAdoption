@@ -32,6 +32,12 @@ public interface IAdoptionNotifier
 
     /// <summary>Tells a member when a newly published pet matches one of their saved-search alerts.</summary>
     Task<bool> SavedSearchMatchAsync(int petId, string subscriberUserId, string alertName);
+
+    /// <summary>Tells a listing owner when a member asks a pre-application question on their pet.</summary>
+    Task<bool> ListingQuestionAskedAsync(int questionId);
+
+    /// <summary>Tells the asker when the pet owner replies to their listing question.</summary>
+    Task<bool> ListingQuestionAnsweredAsync(int questionId);
 }
 
 public class AdoptionNotifier(
@@ -167,6 +173,42 @@ public class AdoptionNotifier(
             await emailSender.SendAsync(Composer.SavedSearchMatch(pet, subscriber, alertName));
             return true;
         }, $"Saved search alert email for listing {petId} to user {subscriberUserId}");
+
+    public Task<bool> ListingQuestionAskedAsync(int questionId) =>
+        TryNotifyAsync(async () =>
+        {
+            var question = await db.PetQuestions
+                .AsNoTracking()
+                .Include(q => q.Pet!.Rescuer)
+                .Include(q => q.Asker)
+                .SingleOrDefaultAsync(q => q.Id == questionId);
+            if (question?.Pet?.Rescuer is not { } rescuer || question.Asker is null
+                || rescuer.IsSuspended || !rescuer.EmailConfirmed || string.IsNullOrWhiteSpace(rescuer.Email))
+            {
+                return false;
+            }
+
+            await emailSender.SendAsync(Composer.ListingQuestionAsked(question.Pet, rescuer, question.Asker, question.QuestionText));
+            return true;
+        }, $"Question notification email for question {questionId}");
+
+    public Task<bool> ListingQuestionAnsweredAsync(int questionId) =>
+        TryNotifyAsync(async () =>
+        {
+            var question = await db.PetQuestions
+                .AsNoTracking()
+                .Include(q => q.Pet!.Rescuer)
+                .Include(q => q.Asker)
+                .SingleOrDefaultAsync(q => q.Id == questionId);
+            if (question?.Pet?.Rescuer is not { } rescuer || question.Asker is not { } asker
+                || question.AnswerText is null || asker.IsSuspended || !asker.EmailConfirmed || string.IsNullOrWhiteSpace(asker.Email))
+            {
+                return false;
+            }
+
+            await emailSender.SendAsync(Composer.ListingQuestionAnswered(question.Pet, rescuer, asker, question.QuestionText, question.AnswerText));
+            return true;
+        }, $"Question answer email for question {questionId}");
 
     private async Task<bool> TryNotifyAsync(Func<Task<bool>> send, string description)
     {

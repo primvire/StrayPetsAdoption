@@ -260,6 +260,36 @@ public class AdoptionEmailComposer(string baseUrl)
         return BuildNotice(subscriber, $"New pet matching \"{alertName}\": {pet.Name}", summary, "Pet details", details, links);
     }
 
+    /// <summary>To a pet owner: a member asked a pre-application question on their listing.</summary>
+    public EmailMessage ListingQuestionAsked(Pet pet, ApplicationUser rescuer, ApplicationUser asker, string questionText)
+    {
+        var summary = $"{asker.DisplayName} asked a question on {pet.Name}'s listing.";
+        var links = new (string Label, string Url)[]
+        {
+            ("Answer on listing", $"{_baseUrl}/Pets/Details/{pet.Id}#questions"),
+        };
+
+        return BuildNotice(rescuer, $"New question about {pet.Name}", summary, "Question", questionText, links);
+    }
+
+    /// <summary>To the member who asked: the pet owner answered their question on the listing.</summary>
+    public EmailMessage ListingQuestionAnswered(Pet pet, ApplicationUser rescuer, ApplicationUser asker, string questionText, string answerText)
+    {
+        var summary = $"{rescuer.DisplayName} answered your question about {pet.Name}.";
+        var links = new (string Label, string Url)[]
+        {
+            ("View answer on listing", $"{_baseUrl}/Pets/Details/{pet.Id}#questions"),
+        };
+
+        return BuildNotice(
+            asker,
+            $"{rescuer.DisplayName} answered your question about {pet.Name}",
+            summary,
+            "Answer",
+            $"Q: {questionText}\nA: {answerText}",
+            links);
+    }
+
     private static EmailMessage BuildNotice(
         ApplicationUser recipient,
         string subject,

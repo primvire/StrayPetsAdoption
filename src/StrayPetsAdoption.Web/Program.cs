@@ -96,6 +96,7 @@ builder.Services.AddScoped<ISavedSearchAlertService, SavedSearchAlertService>();
 builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 
 builder.Services.AddScoped<IPetCatalogService, PetCatalogService>();
+builder.Services.AddScoped<IPetQuestionService, PetQuestionService>();
 builder.Services.AddScoped<IPetManagementService, PetManagementService>();
 builder.Services.AddScoped<IAdopterApplicationService, AdopterApplicationService>();
 builder.Services.Configure<SiteOptions>(builder.Configuration.GetSection(SiteOptions.SectionName));

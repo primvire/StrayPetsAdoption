@@ -66,6 +66,10 @@ public class RecordingNotifier : IAdoptionNotifier
 
     public List<(int PetId, string UserId, string AlertName)> SavedSearchMatches { get; } = [];
 
+    public List<int> QuestionsAsked { get; } = [];
+
+    public List<int> QuestionsAnswered { get; } = [];
+
     public Task<bool> NewChatMessageAsync(long messageId)
     {
         ChatMessages.Add(messageId);
@@ -93,6 +97,18 @@ public class RecordingNotifier : IAdoptionNotifier
     public Task<bool> SavedSearchMatchAsync(int petId, string subscriberUserId, string alertName)
     {
         SavedSearchMatches.Add((petId, subscriberUserId, alertName));
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> ListingQuestionAskedAsync(int questionId)
+    {
+        QuestionsAsked.Add(questionId);
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> ListingQuestionAnsweredAsync(int questionId)
+    {
+        QuestionsAnswered.Add(questionId);
         return Task.FromResult(true);
     }
 }

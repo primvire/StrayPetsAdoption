@@ -25,6 +25,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<SavedSearchAlert> SavedSearchAlerts => Set<SavedSearchAlert>();
 
+    public DbSet<PetQuestion> PetQuestions => Set<PetQuestion>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder); // Must run first: configures the Identity tables.

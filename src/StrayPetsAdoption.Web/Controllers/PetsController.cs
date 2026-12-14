@@ -1,4 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using StrayPetsAdoption.Web.Hosting;
 using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Services.Addresses;
@@ -10,7 +13,11 @@ using StrayPetsAdoption.Web.ViewModels.Pets;
 namespace StrayPetsAdoption.Web.Controllers;
 
 /// <summary>Public gallery and pet details.</summary>
-public class PetsController(IPetCatalogService catalog, ISavedPetService saved, IPhilippineAddressDirectory addresses) : Controller
+public class PetsController(
+    IPetCatalogService catalog,
+    ISavedPetService saved,
+    IPhilippineAddressDirectory addresses,
+    IPetQuestionService? questions = null) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(PetSearchCriteria criteria)
@@ -41,7 +48,63 @@ public class PetsController(IPetCatalogService catalog, ISavedPetService saved, 
             && (userId is null || User.IsInRole(AppRoles.Adopter));
 
         var saveCounts = await saved.SaveCountsAsync([pet.Id]);
+        var listingQuestions = questions is null ? [] : await questions.ListForPetAsync(pet.Id, userId);
         return View(new PetDetailsViewModel(
-            pet, isOwner, canApply, await HeartContext.LoadAsync(saved, User, [pet.Id]), saveCounts.GetValueOrDefault(pet.Id)));
+            pet, isOwner, canApply, await HeartContext.LoadAsync(saved, User, [pet.Id]), saveCounts.GetValueOrDefault(pet.Id), listingQuestions));
+    }
+
+    [Authorize(Roles = AppRoles.Members)]
+    [HttpPost("/Pets/{id:int}/Questions"), EnableRateLimiting(AuthRateLimiting.ChatPolicyName)]
+    public async Task<IActionResult> AskQuestion(int id, string? question)
+    {
+        if (questions is null)
+        {
+            return NotFound();
+        }
+
+        var result = await questions.AskAsync(id, User.GetUserId()!, question);
+        if (result.Status == QuestionActionStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        TempData[TempDataKeys.StatusMessage] = result.Status == QuestionActionStatus.Succeeded
+            ? "Your question was posted and the rescuer has been notified."
+            : result.Error ?? "Your question could not be posted.";
+        return Redirect($"{Url.Action(nameof(Details), new { id })}#questions");
+    }
+
+    [Authorize(Roles = AppRoles.PetManagers)]
+    [HttpPost("/Pets/{id:int}/Questions/{questionId:int}/Answer"), EnableRateLimiting(AuthRateLimiting.ChatPolicyName)]
+    public async Task<IActionResult> AnswerQuestion(int id, int questionId, string? answer)
+    {
+        if (questions is null)
+        {
+            return NotFound();
+        }
+
+        var result = await questions.AnswerAsync(id, questionId, User.GetUserId()!, answer);
+        if (result.Status == QuestionActionStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        TempData[TempDataKeys.StatusMessage] = result.Status == QuestionActionStatus.Succeeded
+            ? "Reply saved and the member was notified."
+            : result.Error ?? "Reply could not be saved.";
+        return Redirect($"{Url.Action(nameof(Details), new { id })}#questions");
+    }
+
+    [Authorize]
+    [HttpPost("/Pets/{id:int}/Questions/{questionId:int}/Delete")]
+    public async Task<IActionResult> DeleteQuestion(int id, int questionId)
+    {
+        if (questions is null || !await questions.DeleteAsync(id, questionId, User.GetUserId()!, User.IsInRole(AppRoles.Admin)))
+        {
+            return NotFound();
+        }
+
+        TempData[TempDataKeys.StatusMessage] = "Question removed.";
+        return Redirect($"{Url.Action(nameof(Details), new { id })}#questions");
     }
 }

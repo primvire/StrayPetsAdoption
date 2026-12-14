@@ -777,6 +777,49 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.ToTable("PetPhotos", (string)null);
                 });
 
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.PetQuestion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AnswerText")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset?>("AnsweredAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("AnsweredById")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset>("AskedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("AskerId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("PetId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("QuestionText")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AskerId");
+
+                    b.HasIndex("PetId", "AskedAt");
+
+                    b.ToTable("PetQuestions", (string)null);
+                });
+
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.SavedPet", b =>
                 {
                     b.Property<int>("Id")
@@ -1156,6 +1199,25 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         .HasForeignKey("PetId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.PetQuestion", b =>
+                {
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", "Asker")
+                        .WithMany()
+                        .HasForeignKey("AskerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.Pet", "Pet")
+                        .WithMany()
+                        .HasForeignKey("PetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Asker");
+
+                    b.Navigation("Pet");
                 });
 
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.SavedPet", b =>
