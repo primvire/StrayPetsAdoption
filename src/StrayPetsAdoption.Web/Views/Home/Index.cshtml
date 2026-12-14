@@ -88,6 +88,10 @@
                         {
                             <img src="@pet.PhotoUrl" alt="" loading="lazy" />
                         }
+                        else
+                        {
+                            <div class="photo-missing" aria-hidden="true">@FeedDisplay.Icon("paw")</div>
+                        }
                         <span class="story-caption">
                             <span class="story-name">@pet.Name</span>
                             <span class="badge @PetDisplay.BadgeClass(pet.Status)">@PetDisplay.Name(pet.Status)</span>

@@ -8,6 +8,7 @@
     <label class="form-check-label align-self-center"><input type="checkbox" name="suspendedOnly" value="true" checked="@Model.Flagged" /> Suspended only</label>
     <button type="submit" class="btn btn-primary">Search</button>
 </form>
+<div class="table-responsive">
 <table class="table align-middle">
     <thead><tr><th>Email</th><th>Name</th><th>Type</th><th>ID</th><th>Shelter</th><th>Account</th><th></th></tr></thead>
     <tbody>
@@ -25,4 +26,5 @@
     }
     </tbody>
 </table>
+</div>
 <partial name="_Pager" model="@((Model.Results.PageNumber, Model.Results.TotalPages, Model.Search, "suspendedOnly", Model.Flagged))" />
