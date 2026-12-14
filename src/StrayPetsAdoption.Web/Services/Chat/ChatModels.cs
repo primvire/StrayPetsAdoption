@@ -38,6 +38,9 @@ public record ChatMessageView(long Id, string? SenderId, bool Mine, bool IsSyste
         message.SentAt, message.IsRead);
 }
 
+/// <summary>One chronological slice of a conversation's messages, oldest first, plus whether earlier history exists.</summary>
+public record ChatMessagePage(IReadOnlyList<ChatMessageView> Messages, bool HasOlder);
+
 public enum ChatSendStatus
 {
     Sent,

@@ -281,6 +281,42 @@ public class ChatTests : IDisposable
         Assert.Equal(html, ChatText.ToHtml(text).ToString());
     }
 
+    [Fact]
+    public async Task Conversation_loads_latest_200_messages_and_paginates_older_history()
+    {
+        var (id, adopter, rescuer, _) = await ApprovedAdoptionAsync();
+        await using (var seedDb = _database.CreateContext())
+        {
+            var conversation = await seedDb.AdoptionConversations.SingleAsync(c => c.Id == id);
+            for (var i = 1; i <= 205; i++)
+            {
+                conversation.Post(i % 2 == 0 ? adopter : rescuer, $"Message {i}", null, $"seed-{i}", _database.Clock.GetUtcNow().AddSeconds(i));
+            }
+            await seedDb.SaveChangesAsync();
+        }
+
+        var stranger = (await _database.AddUserAsync(UserRole.Adopter)).Id;
+        await using var db = _database.CreateContext();
+        var chat = Chat(db);
+
+        Assert.Null(await chat.GetPageAsync(id, stranger, false));
+
+        // 1 welcome + 205 seeded = 206 total. Opening the page gets the newest 200 (ending with Message 205).
+        var latest = await chat.GetPageAsync(id, adopter, false);
+        Assert.NotNull(latest);
+        Assert.True(latest!.HasOlder);
+        Assert.Equal(ChatService.MessagePageSize, latest.Messages.Count);
+        Assert.Equal("Message 6", latest.Messages[0].Body);
+        Assert.Equal("Message 205", latest.Messages[^1].Body);
+
+        var older = await chat.GetPageAsync(id, adopter, false, beforeId: latest.Messages[0].Id);
+        Assert.NotNull(older);
+        Assert.False(older!.HasOlder);
+        Assert.Equal(6, older.Messages.Count);
+        Assert.Equal(AdoptionConversation.WelcomeText, older.Messages[0].Body);
+        Assert.Equal("Message 5", older.Messages[^1].Body);
+    }
+
     private ChatService Chat(ApplicationDbContext db) => new(db, _photos, _database.Notifier, _database.Clock);
 
     private async Task<ChatSendResult> SendAsync(int conversationId, string senderId, string? body, string? clientId = null, IFormFile? photo = null)

@@ -2,7 +2,7 @@
 // Usage, from the repository folder: node tests/js/chat.test.js
 "use strict";
 const path = require("path");
-const { linkify, isSafeHttps, newMessages, shouldSend, validateChatPhoto, LINK_REL } = require(path.resolve(__dirname, "../../src/StrayPetsAdoption.Web/wwwroot/js/chat.js"));
+const { linkify, isSafeHttps, newMessages, oldestShownId, shouldSend, validateChatPhoto, LINK_REL } = require(path.resolve(__dirname, "../../src/StrayPetsAdoption.Web/wwwroot/js/chat.js"));
 
 let failures = 0;
 const check = (name, ok, detail) => { console.log(ok ? "PASS" : "FAIL", name, ok ? "" : JSON.stringify(detail)); if (!ok) failures++; };
@@ -25,6 +25,7 @@ check("links get the safe rel value", LINK_REL === "nofollow noopener noreferrer
 const fresh = newMessages([1, 2, 3], [{ id: 5 }, { id: 3 }, { id: 4 }]);
 check("only unseen messages are added, oldest first", same(fresh.map(m => m.id), [4, 5]), fresh);
 check("nothing new", newMessages([1, 2], [{ id: 2 }, { id: 1 }]).length === 0);
+check("oldestShownId picks lowest id", oldestShownId([15, 3, 9]) === 3 && oldestShownId([]) === 0);
 
 check("Enter sends", shouldSend({ key: "Enter", shiftKey: false, isComposing: false }));
 check("Shift+Enter adds a line", !shouldSend({ key: "Enter", shiftKey: true, isComposing: false }));

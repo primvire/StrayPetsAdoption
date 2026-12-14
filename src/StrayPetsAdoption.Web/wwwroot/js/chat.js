@@ -48,6 +48,11 @@
         return incoming.filter(m => !seen.has(m.id)).sort((a, b) => a.id - b.id);
     }
 
+    /** Lowest message id currently shown on the page, or 0 when none are rendered. */
+    function oldestShownId(shownIds) {
+        return shownIds.length ? Math.min(...shownIds) : 0;
+    }
+
     /** Enter sends; Shift+Enter, and Enter while an input method is composing, add a line. */
     function shouldSend(event) {
         return event.key === "Enter" && !event.shiftKey && !event.isComposing;
@@ -59,7 +64,7 @@
     }
 
     if (typeof module !== "undefined" && module.exports) {
-        module.exports = { linkify, isSafeHttps, newMessages, shouldSend, validateChatPhoto, LINK_REL };
+        module.exports = { linkify, isSafeHttps, newMessages, oldestShownId, shouldSend, validateChatPhoto, LINK_REL };
         return;
     }
 
@@ -68,11 +73,14 @@
 
     const conversationId = chat.dataset.conversationId;
     const isAdmin = chat.dataset.admin === "true";
+    const viewingOlder = chat.dataset.viewingOlder === "true";
     let canSend = chat.dataset.canSend === "true";
     let lastId = Number(chat.dataset.lastId) || 0;
     let seenUpTo = Number(chat.dataset.seenUpTo) || 0;
     const list = document.getElementById("messages");
     const seen = document.getElementById("seen");
+    const olderBar = document.getElementById("older-messages-bar");
+    const olderLink = document.getElementById("load-older-link");
     const form = document.getElementById("send-form");
     const token = form ? form.querySelector("input[name='__RequestVerificationToken']")?.value : null;
 
@@ -162,9 +170,51 @@
         await fetch(`/Messages/${conversationId}/Read`, { method: "POST", headers: { RequestVerificationToken: token } });
     }
 
+    let loadingOlder = false;
+    async function loadOlder(event) {
+        if (event) event.preventDefault();
+        if (loadingOlder || !olderLink) return;
+        const beforeId = oldestShownId(shownIds());
+        if (!beforeId) return;
+        loadingOlder = true;
+        olderLink.classList.add("disabled");
+        olderLink.setAttribute("aria-disabled", "true");
+        try {
+            const response = await fetch(`/Messages/${conversationId}/Older?beforeId=${beforeId}`, { headers: { Accept: "application/json" } });
+            if (!response.ok) return;
+            const data = await response.json();
+            const fresh = newMessages(shownIds(), data.messages || []);
+            const prevHeight = list.scrollHeight;
+            const prevTop = list.scrollTop;
+            const anchor = list.querySelector("[data-message-id]") || seen;
+            for (const message of fresh) {
+                list.insertBefore(render(message), anchor);
+                lastId = Math.max(lastId, message.id);
+            }
+            list.scrollTop = prevTop + (list.scrollHeight - prevHeight);
+            showSeen();
+            if (!data.hasOlder) {
+                if (olderBar) olderBar.hidden = true;
+            } else {
+                const nextBefore = oldestShownId(shownIds());
+                olderLink.href = `/Messages/${conversationId}?beforeId=${nextBefore}`;
+            }
+        } catch (err) {
+            console.error("Failed to load older messages.", err);
+        } finally {
+            loadingOlder = false;
+            olderLink.classList.remove("disabled");
+            olderLink.removeAttribute("aria-disabled");
+        }
+    }
+
+    if (olderLink) {
+        olderLink.addEventListener("click", loadOlder);
+    }
+
     let polling = false;
     async function poll() {
-        if (polling || document.hidden) return;
+        if (polling || document.hidden || viewingOlder) return;
         polling = true;
         try {
             const response = await fetch(`/Messages/${conversationId}/Poll?after=${lastId}`, { headers: { Accept: "application/json" } });

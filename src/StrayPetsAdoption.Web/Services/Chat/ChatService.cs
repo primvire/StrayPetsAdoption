@@ -14,6 +14,9 @@ public interface IChatService
     /// <summary>Null when the viewer may not see the conversation at all.</summary>
     Task<ChatThread?> OpenAsync(int conversationId, string viewerId, bool viewerIsAdmin);
 
+    /// <summary>Latest <paramref name="pageSize"/> messages (or those strictly before <paramref name="beforeId"/>), oldest first; null without access.</summary>
+    Task<ChatMessagePage?> GetPageAsync(int conversationId, string viewerId, bool viewerIsAdmin, long? beforeId = null, int pageSize = ChatService.MessagePageSize);
+
     /// <summary>Messages after <paramref name="afterId"/>, oldest first; null without access.</summary>
     Task<IReadOnlyList<ChatMessageView>?> GetMessagesAsync(int conversationId, string viewerId, bool viewerIsAdmin, long afterId = 0);
 
@@ -45,6 +48,7 @@ public class ChatService(
     TimeProvider timeProvider) : IChatService
 {
     public const int InboxPageSize = 20;
+    public const int MessagePageSize = 200;
     private const int PreviewLength = 80;
 
     public async Task<ChatThread?> OpenAsync(int conversationId, string viewerId, bool viewerIsAdmin)
@@ -86,6 +90,36 @@ public class ChatService(
         return new ChatThread(conversation, access, viewerId, conversation.Adopter!, conversation.Rescuer!, conversation.Pet!);
     }
 
+    public async Task<ChatMessagePage?> GetPageAsync(int conversationId, string viewerId, bool viewerIsAdmin, long? beforeId = null, int pageSize = MessagePageSize)
+    {
+        if (await OpenAsync(conversationId, viewerId, viewerIsAdmin) is null)
+        {
+            return null;
+        }
+
+        var limit = Math.Clamp(pageSize, 1, MessagePageSize);
+        var query = db.ChatMessages
+            .AsNoTracking()
+            .Where(m => m.ConversationId == conversationId);
+        if (beforeId is long cutoff)
+        {
+            query = query.Where(m => m.Id < cutoff);
+        }
+
+        var raw = await query
+            .OrderByDescending(m => m.Id)
+            .Take(limit + 1)
+            .ToListAsync();
+        var hasOlder = raw.Count > limit;
+        if (hasOlder)
+        {
+            raw.RemoveAt(raw.Count - 1);
+        }
+
+        raw.Reverse();
+        return new ChatMessagePage(raw.Select(m => ChatMessageView.From(m, viewerId)).ToList(), hasOlder);
+    }
+
     public async Task<IReadOnlyList<ChatMessageView>?> GetMessagesAsync(int conversationId, string viewerId, bool viewerIsAdmin, long afterId = 0)
     {
         if (await OpenAsync(conversationId, viewerId, viewerIsAdmin) is null)
@@ -97,7 +131,7 @@ public class ChatService(
             .AsNoTracking()
             .Where(m => m.ConversationId == conversationId && m.Id > afterId)
             .OrderBy(m => m.Id)
-            .Take(200)
+            .Take(MessagePageSize)
             .ToListAsync();
         return messages.Select(m => ChatMessageView.From(m, viewerId)).ToList();
     }

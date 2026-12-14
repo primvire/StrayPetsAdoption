@@ -7,7 +7,7 @@ namespace StrayPetsAdoption.Web.ViewModels.Messages;
 
 public record InboxViewModel(PagedResult<InboxItem> Results, string? Search, bool UnreadOnly);
 
-public record ConversationViewModel(ChatThread Thread, IReadOnlyList<ChatMessageView> Messages)
+public record ConversationViewModel(ChatThread Thread, IReadOnlyList<ChatMessageView> Messages, bool HasOlder = false, long? BeforeId = null)
 {
     public static IReadOnlyList<string> QuickReplies { get; } =
     [
@@ -15,6 +15,8 @@ public record ConversationViewModel(ChatThread Thread, IReadOnlyList<ChatMessage
         "Could we meet at a safe, public place near you?",
         "What food and supplies should I prepare?",
     ];
+
+    public long? OldestMessageId => Messages.Count == 0 ? null : Messages[0].Id;
 
     /// <summary>The highest id of the viewer's own messages the other side has read, for "Seen".</summary>
     public long SeenUpTo => Messages.Where(m => m.Mine && m.IsRead).Select(m => m.Id).DefaultIfEmpty(0).Max();

@@ -31,7 +31,7 @@ public class MessagesController(IChatService chat) : Controller
     }
 
     [HttpGet("/Messages/{id:int}")]
-    public async Task<IActionResult> Conversation(int id)
+    public async Task<IActionResult> Conversation(int id, long? beforeId = null)
     {
         var thread = await chat.OpenAsync(id, UserId, IsAdmin);
         if (thread is null)
@@ -39,13 +39,26 @@ public class MessagesController(IChatService chat) : Controller
             return NotFound();
         }
 
-        var messages = await chat.GetMessagesAsync(id, UserId, IsAdmin) ?? [];
+        var page = await chat.GetPageAsync(id, UserId, IsAdmin, beforeId) ?? new ChatMessagePage([], false);
         if (thread.Access != ChatAccess.AdminReadOnly)
         {
             await chat.MarkReadAsync(id, UserId);
         }
 
-        return View(new ConversationViewModel(thread, messages));
+        return View(new ConversationViewModel(thread, page.Messages, page.HasOlder, beforeId));
+    }
+
+    /// <summary>Loads an earlier page of messages strictly before <paramref name="beforeId"/>.</summary>
+    [HttpGet("/Messages/{id:int}/Older")]
+    public async Task<IActionResult> Older(int id, long beforeId)
+    {
+        var page = await chat.GetPageAsync(id, UserId, IsAdmin, beforeId);
+        if (page is null)
+        {
+            return NotFound();
+        }
+
+        return Json(new { messages = page.Messages, hasOlder = page.HasOlder });
     }
 
     /// <summary>Polled by the page while it is visible: messages after <paramref name="after"/>, and what was seen.</summary>
