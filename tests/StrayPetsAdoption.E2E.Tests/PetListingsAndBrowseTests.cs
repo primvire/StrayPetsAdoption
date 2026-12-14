@@ -340,13 +340,15 @@ public sealed class PetListingsAndBrowseTests(PetListingsAndBrowseFixture fx)
             RetestRecorder.RecordPassed(fx.Rescuer1Session, 3, "PET-13", "CatTraitsAndHealthChecklist",
                 "Cat details page shows chosen personality traits (Playful, Lap pet, Calm) and full health checklist including FIV/FeLV Negative and medical notes.");
 
-            // PET-14: List dog with FIV/FeLV value -> dog's page has NO FIV/FeLV line.
+            // PET-14: Choosing Dog hides cat-only FIV/FeLV field, and dog's page has NO FIV/FeLV line even if posted.
             var dogName = $"DogNoFiv-{fx.RunId}";
             form.OpenCreate();
-            form.FillBasics(dogName, "Dog", "Aspin", 18, "Male", "Medium", "Healthy", "Good boy");
+            form.FillBasics(dogName, "Cat", "Aspin", 18, "Male", "Medium", "Healthy", "Good boy");
             form.SelectLocation("Region IV-A (CALABARZON)", "Cavite", "City of Dasmariñas");
             form.ChoosePhotos(fx.Files.PetJpg);
             form.SetHealthDetails(fivFelvText: "Negative");
+            fx.Rescuer1Session.SelectByText(By.Id("Species"), "Dog");
+            Assert.False(fx.Rescuer1Session.Driver.FindElement(By.CssSelector("[data-fiv-felv-field]")).Displayed);
             form.Save();
             var dogId = myPets.GetPetIdByName(dogName);
             fx.CreatedPublicPetIds.Add(dogId);

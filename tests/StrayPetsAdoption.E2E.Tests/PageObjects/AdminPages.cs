@@ -339,7 +339,7 @@ internal static class AdminHistoryReader
 {
     public static IReadOnlyList<ModerationHistoryEntry> Read(BrowserSession session)
     {
-        var tables = session.Driver.FindElements(By.XPath("//h2[normalize-space()='Moderation history']/following-sibling::table[1]"));
+        var tables = session.Driver.FindElements(By.XPath("//h2[normalize-space()='Moderation history']/following::table[1]"));
         if (tables.Count == 0)
         {
             return [];

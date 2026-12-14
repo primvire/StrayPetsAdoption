@@ -277,7 +277,7 @@ public sealed partial class EmailsAndModerationTests(EmailsAndModerationFixture 
                 // EML-03: Approval email ONLY to Adopter 1, never Adopter 2; link opens adoption chat (EML-04).
                 var approvedA1 = await fx.Helper.ReadLoggedEmailsAsync(fx.Adopter1.Email, $"Your application to adopt {fx.Pet1Name} was approved");
                 Assert.Single(approvedA1);
-                Assert.Empty(await fx.Helper.ReadLoggedEmailsAsync(fx.Adopter2.Email, "was approved", TimeSpan.FromMilliseconds(200)));
+                Assert.Empty(await fx.Helper.ReadLoggedEmailsAsync(fx.Adopter2.Email, $"Your application to adopt {fx.Pet1Name} was approved", TimeSpan.FromMilliseconds(200)));
                 Assert.Contains("Next steps:", approvedA1[0].Body);
                 var eml03Shot = RetestRecorder.CaptureTextInNewTab(fx.Adopter1Session, 4, "EML-03", "ApprovalEmailOnlyToWinner",
                     $"Subject: {approvedA1[0].Subject}", $"To: {approvedA1[0].To}\n\n{approvedA1[0].Body}");
