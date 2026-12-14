@@ -3,13 +3,15 @@ using Microsoft.EntityFrameworkCore;
 using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.Notifications;
 using StrayPetsAdoption.Web.Services.Pets;
 
 namespace StrayPetsAdoption.Web.Services.Moderation;
 
 public class UserModerationService(
     ApplicationDbContext db,
-    UserManager<ApplicationUser> userManager) : IUserModerationService
+    UserManager<ApplicationUser> userManager,
+    IAdoptionNotifier notifier) : IUserModerationService
 {
     private const int PageSize = 25;
 
@@ -64,6 +66,12 @@ public class UserModerationService(
 
         // One save: the change, the log and a new security stamp, which invalidates existing cookies.
         var result = await userManager.UpdateSecurityStampAsync(user);
-        return result.Succeeded ? ModerationResult.Success : ModerationResult.Conflict;
+        if (!result.Succeeded)
+        {
+            return ModerationResult.Conflict;
+        }
+
+        await notifier.UserModeratedAsync(user.Id, suspended: action == ModerationAction.UserSuspended, reason);
+        return ModerationResult.Success;
     }
 }

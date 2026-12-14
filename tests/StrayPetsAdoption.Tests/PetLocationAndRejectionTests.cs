@@ -59,7 +59,7 @@ public class PetLocationAndRejectionTests : IDisposable
 
         await using var db = _database.CreateContext();
         var edit = new ListingEdit(Located(pet, "CALABARZON", "Laguna", "Dasmariñas"), ModerationNote: null, RemovePhotoIds: [], version);
-        var result = await new ListingModerationService(db, new NoPhotoStorage(), TestDatabase.Addresses).EditAsync(pet.Id, _database.Admin.Id, edit, "Fix location");
+        var result = await new ListingModerationService(db, new NoPhotoStorage(), TestDatabase.Addresses, _database.Notifier).EditAsync(pet.Id, _database.Admin.Id, edit, "Fix location");
 
         Assert.Equal(ModerationResult.InvalidLocation, result);
     }

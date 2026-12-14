@@ -1,11 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StrayPetsAdoption.Web.Data;
+using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Email;
 
 namespace StrayPetsAdoption.Web.Services.Notifications;
 
-/// <summary>Emails about adoption applications. Called after the change is saved; a failed email never undoes it.</summary>
+/// <summary>Emails about adoptions, verification, and moderation. Called after saving; a failed email never undoes it.</summary>
 public interface IAdoptionNotifier
 {
     /// <summary>Tells the pet's rescuer or shelter about a new application.</summary>
@@ -19,6 +20,15 @@ public interface IAdoptionNotifier
 
     /// <summary>Tells the other participant that a chat message is waiting. The caller limits how often.</summary>
     Task<bool> NewChatMessageAsync(long messageId);
+
+    /// <summary>Tells a member the outcome of their valid ID or shelter certificate review.</summary>
+    Task<bool> VerificationReviewedAsync(string userId, VerificationDocumentType type, bool approved, string? rejectionReason);
+
+    /// <summary>Tells a member that their account was suspended or reinstated.</summary>
+    Task<bool> UserModeratedAsync(string userId, bool suspended, string reason);
+
+    /// <summary>Tells a listing owner when an administrator edits, removes, or restores a listing.</summary>
+    Task<bool> ListingModeratedAsync(int petId, ModerationAction action, string reason, string? moderationNote);
 }
 
 public class AdoptionNotifier(
@@ -96,6 +106,67 @@ public class AdoptionNotifier(
         return await SendAsync(
             Composer.NewChatMessage(conversation.Pet!, sender, recipient, ChatPath(conversation.Id)),
             "Chat", conversation.AdoptionApplicationId);
+    }
+
+    public Task<bool> VerificationReviewedAsync(string userId, VerificationDocumentType type, bool approved, string? rejectionReason) =>
+        TryNotifyAsync(async () =>
+        {
+            var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == userId);
+            if (user is null || string.IsNullOrWhiteSpace(user.Email))
+            {
+                return false;
+            }
+
+            await emailSender.SendAsync(Composer.VerificationReviewed(user, type, approved, rejectionReason));
+            return true;
+        }, $"Verification ({type}) email for user {userId}");
+
+    public Task<bool> UserModeratedAsync(string userId, bool suspended, string reason) =>
+        TryNotifyAsync(async () =>
+        {
+            var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == userId);
+            if (user is null || string.IsNullOrWhiteSpace(user.Email))
+            {
+                return false;
+            }
+
+            await emailSender.SendAsync(Composer.UserModerated(user, suspended, reason));
+            return true;
+        }, $"{(suspended ? "Suspension" : "Reinstatement")} email for user {userId}");
+
+    public Task<bool> ListingModeratedAsync(int petId, ModerationAction action, string reason, string? moderationNote) =>
+        TryNotifyAsync(async () =>
+        {
+            var pet = await db.Pets
+                .IncludingRemovedPets()
+                .AsNoTracking()
+                .Include(p => p.Rescuer)
+                .SingleOrDefaultAsync(p => p.Id == petId);
+            if (pet?.Rescuer is null || string.IsNullOrWhiteSpace(pet.Rescuer.Email))
+            {
+                return false;
+            }
+
+            await emailSender.SendAsync(Composer.ListingModerated(pet, pet.Rescuer, action, reason, moderationNote));
+            return true;
+        }, $"Listing moderation ({action}) email for listing {petId}");
+
+    private async Task<bool> TryNotifyAsync(Func<Task<bool>> send, string description)
+    {
+        try
+        {
+            return await send();
+        }
+        catch (EmailDeliveryException ex)
+        {
+            logger.LogWarning(ex, "{Description} could not be delivered.", description);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "{Description} failed unexpectedly.", description);
+            return false;
+        }
     }
 
     private async Task<bool> SendAsync(EmailMessage message, string kind, int applicationId)

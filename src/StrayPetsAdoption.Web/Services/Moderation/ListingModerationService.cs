@@ -3,12 +3,17 @@ using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Addresses;
+using StrayPetsAdoption.Web.Services.Notifications;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.Services.Photos;
 
 namespace StrayPetsAdoption.Web.Services.Moderation;
 
-public class ListingModerationService(ApplicationDbContext db, IPhotoStorage photos, IPhilippineAddressDirectory addresses)
+public class ListingModerationService(
+    ApplicationDbContext db,
+    IPhotoStorage photos,
+    IPhilippineAddressDirectory addresses,
+    IAdoptionNotifier notifier)
     : IListingModerationService
 {
     private const int PageSize = 25;
@@ -109,6 +114,7 @@ public class ListingModerationService(ApplicationDbContext db, IPhotoStorage pho
         }
 
         await transaction.CommitAsync();
+        await notifier.ListingModeratedAsync(pet.Id, action, reason, pet.ModerationNote);
         return ModerationResult.Success;
     }
 }

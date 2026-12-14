@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using StrayPetsAdoption.Web.Models.Entities;
+using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Email;
 
 namespace StrayPetsAdoption.Web.Services.Notifications;
@@ -151,6 +152,133 @@ public class AdoptionEmailComposer(string baseUrl)
             .Append($"<p>{Encode(note)}</p>");
 
         return new EmailMessage(recipient.Email!, OneLine($"New message about {pet.Name}"), text.ToString(), html.ToString());
+    }
+
+    /// <summary>To a member: outcome of a valid ID or shelter certificate review. Never includes ID document files or details.</summary>
+    public EmailMessage VerificationReviewed(ApplicationUser user, VerificationDocumentType type, bool approved, string? rejectionReason)
+    {
+        var docLabel = type == VerificationDocumentType.ValidId ? "valid ID" : "shelter certificate";
+        var profileUrl = $"{_baseUrl}/Profile";
+
+        if (approved)
+        {
+            var isShelterUpgrade = type == VerificationDocumentType.ShelterCertificate;
+            var canList = user.Role is UserRole.Rescuer or UserRole.Shelter;
+            var nextUrl = isShelterUpgrade
+                ? $"{_baseUrl}/MyPets"
+                : canList ? $"{_baseUrl}/MyPets/Create" : $"{_baseUrl}/Pets";
+            var nextLabel = isShelterUpgrade ? "Manage your pets" : canList ? "List a pet" : "Browse pets";
+            var summary = isShelterUpgrade
+                ? "Your shelter verification was approved. Your account now carries the Verified Shelter badge."
+                : canList
+                    ? "Your valid ID was approved. Your account is verified and you can now list pets for adoption."
+                    : "Your valid ID was approved. Your account is verified and you can now apply to adopt pets.";
+            var subject = isShelterUpgrade ? "Your shelter verification was approved" : "Your identity verification was approved";
+
+            return BuildNotice(
+                user,
+                subject,
+                summary,
+                detailLabel: null,
+                detailValue: null,
+                [(nextLabel, nextUrl), ("Account and verification", profileUrl)]);
+        }
+
+        var declined = $"Your {docLabel} was not approved. Please review the reason below and upload a clearer document.";
+        return BuildNotice(
+            user,
+            $"Your {docLabel} was not approved",
+            declined,
+            "Reason",
+            rejectionReason ?? "No reason was provided.",
+            [("Upload a new document", profileUrl)]);
+    }
+
+    /// <summary>To a member: their account was suspended or reinstated by an administrator.</summary>
+    public EmailMessage UserModerated(ApplicationUser user, bool suspended, string reason)
+    {
+        if (suspended)
+        {
+            return BuildNotice(
+                user,
+                "Your account has been suspended",
+                "An administrator suspended your account. You cannot sign in or manage applications, and any listings you posted are hidden from public view while suspended.",
+                "Reason",
+                reason,
+                links: []);
+        }
+
+        return BuildNotice(
+            user,
+            "Your account has been reinstated",
+            "An administrator reinstated your account. You can sign in again and your eligible listings are visible.",
+            "Reason",
+            reason,
+            [("Log in", $"{_baseUrl}/Account/Login")]);
+    }
+
+    /// <summary>To a listing owner: an administrator edited, removed, or restored their pet listing.</summary>
+    public EmailMessage ListingModerated(Pet pet, ApplicationUser owner, ModerationAction action, string reason, string? moderationNote)
+    {
+        var summary = action switch
+        {
+            ModerationAction.ListingRemoved => $"Your listing for {pet.Name} (listing #{pet.Id}) was removed from public view by an administrator.",
+            ModerationAction.ListingRestored => $"Your listing for {pet.Name} (listing #{pet.Id}) was restored to public view by an administrator.",
+            _ => $"Your listing for {pet.Name} (listing #{pet.Id}) was updated by an administrator.",
+        };
+        var subject = action switch
+        {
+            ModerationAction.ListingRemoved => $"Your listing for {pet.Name} was removed",
+            ModerationAction.ListingRestored => $"Your listing for {pet.Name} was restored",
+            _ => $"Your listing for {pet.Name} was updated by an administrator",
+        };
+        var links = new List<(string Label, string Url)> { ("My pets", $"{_baseUrl}/MyPets") };
+        if (action != ModerationAction.ListingRemoved)
+        {
+            links.Add(("View listing", $"{_baseUrl}/Pets/Details/{pet.Id}"));
+        }
+
+        var noteSuffix = action == ModerationAction.ListingEdited && !string.IsNullOrWhiteSpace(moderationNote)
+            ? $"{reason}\nNote shown on listing: {moderationNote}"
+            : reason;
+
+        return BuildNotice(owner, subject, summary, "Reason", noteSuffix, links);
+    }
+
+    private static EmailMessage BuildNotice(
+        ApplicationUser recipient,
+        string subject,
+        string summary,
+        string? detailLabel,
+        string? detailValue,
+        IReadOnlyList<(string Label, string Url)> links)
+    {
+        var text = new StringBuilder()
+            .AppendLine($"Hello {recipient.DisplayName},")
+            .AppendLine()
+            .AppendLine(summary);
+        if (detailLabel is not null && !string.IsNullOrWhiteSpace(detailValue))
+        {
+            text.AppendLine().AppendLine($"{detailLabel}: {detailValue}");
+        }
+        foreach (var (label, url) in links)
+        {
+            text.AppendLine().AppendLine($"{label}: {url}");
+        }
+
+        var html = new StringBuilder()
+            .Append($"<p>Hello {Encode(recipient.DisplayName)},</p>")
+            .Append($"<p>{Encode(summary)}</p>");
+        if (detailLabel is not null && !string.IsNullOrWhiteSpace(detailValue))
+        {
+            html.Append($"<p><strong>{Encode(detailLabel)}:</strong> <span style=\"white-space: pre-line\">{Encode(detailValue)}</span></p>");
+        }
+        foreach (var (label, url) in links)
+        {
+            html.Append($"<p><a href=\"{Encode(url)}\">{Encode(label)}</a></p>");
+        }
+
+        return new EmailMessage(recipient.Email!, OneLine(subject), text.ToString(), html.ToString());
     }
 
     public static string FullAddress(AdoptionApplication application) => string.Join(", ", new[]

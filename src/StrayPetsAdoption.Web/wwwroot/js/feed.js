@@ -42,16 +42,23 @@
         const cards = [...track.children];
         if (cards.length === 0) return;
 
-        const dots = cards.map(() => {
-            const dot = document.createElement("span");
+        const step = () => (cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : track.clientWidth);
+        const dots = cards.map((_, i) => {
+            const dot = document.createElement("button");
+            dot.type = "button";
+            dot.setAttribute("aria-label", `Show pet ${i + 1}`);
+            dot.addEventListener("click", () => track.scrollTo({ left: i * step() }));
             dotsBox?.appendChild(dot);
             return dot;
         });
-        const step = () => (cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : track.clientWidth);
         const update = () => {
             const max = track.scrollWidth - track.clientWidth;
-            const index = Math.round(track.scrollLeft / step());
-            dots.forEach((dot, i) => dot.classList.toggle("is-active", i === Math.min(index, dots.length - 1)));
+            const index = Math.min(Math.round(track.scrollLeft / step()), dots.length - 1);
+            dots.forEach((dot, i) => {
+                const active = i === index;
+                dot.classList.toggle("is-active", active);
+                dot.setAttribute("aria-current", active ? "true" : "false");
+            });
             prev.disabled = track.scrollLeft <= 1;
             next.disabled = track.scrollLeft >= max - 1;
             if (dotsBox) dotsBox.hidden = max <= 1;

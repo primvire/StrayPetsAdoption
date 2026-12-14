@@ -16,8 +16,8 @@ namespace StrayPetsAdoption.Web.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class MessagesController(IChatService chat) : Controller
 {
-    // A 5 MB photo plus the form's text.
-    private const int MaxSendBytes = 6 * 1024 * 1024;
+    // Above the 5 MB photo limit, so a slightly larger file receives the photo-size error instead of HTTP 413.
+    private const int MaxSendBytes = 10 * 1024 * 1024;
 
     private string UserId => User.GetUserId()!;
 

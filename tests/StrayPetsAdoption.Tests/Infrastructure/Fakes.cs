@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Applications;
 using StrayPetsAdoption.Web.Services.Notifications;
@@ -57,9 +58,33 @@ public class RecordingNotifier : IAdoptionNotifier
 
     public List<long> ChatMessages { get; } = [];
 
+    public List<(string UserId, VerificationDocumentType Type, bool Approved, string? RejectionReason)> VerificationReviews { get; } = [];
+
+    public List<(string UserId, bool Suspended, string Reason)> UserModerations { get; } = [];
+
+    public List<(int PetId, ModerationAction Action, string Reason, string? ModerationNote)> ListingModerations { get; } = [];
+
     public Task<bool> NewChatMessageAsync(long messageId)
     {
         ChatMessages.Add(messageId);
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> VerificationReviewedAsync(string userId, VerificationDocumentType type, bool approved, string? rejectionReason)
+    {
+        VerificationReviews.Add((userId, type, approved, rejectionReason));
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> UserModeratedAsync(string userId, bool suspended, string reason)
+    {
+        UserModerations.Add((userId, suspended, reason));
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> ListingModeratedAsync(int petId, ModerationAction action, string reason, string? moderationNote)
+    {
+        ListingModerations.Add((petId, action, reason, moderationNote));
         return Task.FromResult(true);
     }
 }

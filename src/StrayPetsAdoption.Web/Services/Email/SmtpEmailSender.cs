@@ -31,6 +31,7 @@ public class SmtpEmailSender(IOptions<SmtpOptions> options) : IEmailSender
             var security = implicitTls ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
 
             using var client = new SmtpClient { Timeout = (int)Timeout.TotalMilliseconds };
+            client.CheckCertificateRevocation = false;
             await client.ConnectAsync(settings.Host!, settings.Port, security);
             await client.AuthenticateAsync(settings.Username!, settings.Password!);
             await client.SendAsync(new SendRequest(mail));

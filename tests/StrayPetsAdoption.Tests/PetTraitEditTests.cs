@@ -73,7 +73,7 @@ public class PetTraitEditTests : IDisposable
         form.Traits = [PersonalityTraits.Affectionate, PersonalityTraits.Energetic];
         await using (var db = _database.CreateContext())
         {
-            Assert.Equal(ModerationResult.Success, await new ListingModerationService(db, new NoPhotoStorage(), TestDatabase.Addresses)
+            Assert.Equal(ModerationResult.Success, await new ListingModerationService(db, new NoPhotoStorage(), TestDatabase.Addresses, _database.Notifier)
                 .EditAsync(pet.Id, _database.Admin.Id, form.ToEdit(), form.Reason));
         }
 

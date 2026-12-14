@@ -45,7 +45,8 @@ public class SuspensionAndListingRemovalTests : IDisposable
         {
             var moderation = new UserModerationService(
                 scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(),
-                scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>());
+                scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),
+                _database.Notifier);
             Assert.Equal(ModerationResult.Success, await moderation.SuspendAsync(member.Id, _database.Admin.Id, "Spam"));
         }
 
@@ -95,7 +96,8 @@ public class SuspensionAndListingRemovalTests : IDisposable
         {
             var moderation = new UserModerationService(
                 scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(),
-                scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>());
+                scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),
+                _database.Notifier);
             await moderation.SuspendAsync(member.Id, _database.Admin.Id, "Spam");
             Assert.Equal(ModerationResult.Success, await moderation.ReinstateAsync(member.Id, _database.Admin.Id, "Appeal accepted"));
         }
@@ -183,7 +185,7 @@ public class SuspensionAndListingRemovalTests : IDisposable
     private async Task<ModerationResult> ModerateAsync(Func<ListingModerationService, Task<ModerationResult>> action)
     {
         await using var db = _database.CreateContext();
-        return await action(new ListingModerationService(db, new NoPhotoStorage(), TestDatabase.Addresses));
+        return await action(new ListingModerationService(db, new NoPhotoStorage(), TestDatabase.Addresses, _database.Notifier));
     }
 
     public void Dispose() => _database.Dispose();

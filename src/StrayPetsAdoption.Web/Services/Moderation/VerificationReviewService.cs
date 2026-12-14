@@ -5,6 +5,7 @@ using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Documents;
+using StrayPetsAdoption.Web.Services.Notifications;
 
 namespace StrayPetsAdoption.Web.Services.Moderation;
 
@@ -12,6 +13,7 @@ public class VerificationReviewService(
     ApplicationDbContext db,
     UserManager<ApplicationUser> userManager,
     IVerificationDocumentStorage documents,
+    IAdoptionNotifier notifier,
     TimeProvider timeProvider) : IVerificationReviewService
 {
     public async Task<IReadOnlyList<ApplicationUser>> ListPendingAsync() => await db.Users
@@ -79,6 +81,7 @@ public class VerificationReviewService(
         }
 
         await transaction.CommitAsync();
+        await notifier.VerificationReviewedAsync(user.Id, type, approved: rejectionReason is null, rejectionReason);
         return ModerationResult.Success;
     }
 

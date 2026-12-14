@@ -1,11 +1,19 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using StrayPetsAdoption.Tests.Infrastructure;
+using StrayPetsAdoption.Web.Data;
+using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Applications;
+using StrayPetsAdoption.Web.Services.Documents;
 using StrayPetsAdoption.Web.Services.Email;
+using StrayPetsAdoption.Web.Services.Moderation;
 using StrayPetsAdoption.Web.Services.Notifications;
+using StrayPetsAdoption.Web.Services.Pets;
 
 namespace StrayPetsAdoption.Tests;
 
@@ -173,6 +181,149 @@ public class AdoptionEmailTests : IDisposable
         Assert.DoesNotContain('\r', email.Subject);
     }
 
+    [Fact]
+    public async Task Verification_emails_are_encoded_and_never_include_document_filenames()
+    {
+        var adopter = await _database.AddUserAsync(UserRole.Adopter, verified: false);
+        var rescuer = await _database.AddUserAsync(UserRole.Rescuer, verified: false);
+        const string secretIdFile = "secret-id-999.png.enc";
+        const string secretCertFile = "secret-cert-888.pdf.enc";
+
+        await using (var db = _database.CreateContext())
+        {
+            var a = await db.Users.SingleAsync(u => u.Id == adopter.Id);
+            a.FullName = Hostile;
+            a.TrySubmitValidId(secretIdFile);
+            a.TryReviewValidId(_database.Admin.Id, rejectionReason: null, _database.Clock.GetUtcNow());
+
+            var r = await db.Users.SingleAsync(u => u.Id == rescuer.Id);
+            r.TrySubmitValidId(secretIdFile);
+            r.TryReviewValidId(_database.Admin.Id, rejectionReason: null, _database.Clock.GetUtcNow());
+            r.TrySubmitShelterCertificate("Kind\nShelter", secretCertFile);
+            await db.SaveChangesAsync();
+        }
+
+        Assert.True(await NotifierAsync().VerificationReviewedAsync(adopter.Id, VerificationDocumentType.ValidId, approved: true, rejectionReason: null));
+        Assert.True(await NotifierAsync().VerificationReviewedAsync(rescuer.Id, VerificationDocumentType.ValidId, approved: true, rejectionReason: null));
+        Assert.True(await NotifierAsync().VerificationReviewedAsync(rescuer.Id, VerificationDocumentType.ShelterCertificate, approved: true, rejectionReason: null));
+        Assert.True(await NotifierAsync().VerificationReviewedAsync(adopter.Id, VerificationDocumentType.ValidId, approved: false, Hostile));
+
+        Assert.Equal(4, _sender.Sent.Count);
+
+        var adopterApproved = _sender.Sent[0];
+        Assert.Equal("Your identity verification was approved", adopterApproved.Subject);
+        Assert.Contains("https://site.example/Pets", adopterApproved.Body);
+        Assert.DoesNotContain("<script>", adopterApproved.HtmlBody);
+
+        var rescuerApproved = _sender.Sent[1];
+        Assert.Contains("https://site.example/MyPets/Create", rescuerApproved.Body);
+
+        var shelterApproved = _sender.Sent[2];
+        Assert.Equal("Your shelter verification was approved", shelterApproved.Subject);
+        Assert.Contains("https://site.example/MyPets", shelterApproved.Body);
+
+        var rejected = _sender.Sent[3];
+        Assert.Equal("Your valid ID was not approved", rejected.Subject);
+        Assert.Contains("https://site.example/Profile", rejected.Body);
+        Assert.Contains("&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;", rejected.HtmlBody);
+        Assert.DoesNotContain("<script>", rejected.HtmlBody);
+
+        foreach (var mail in _sender.Sent)
+        {
+            var combined = $"{mail.Subject}\n{mail.Body}\n{mail.HtmlBody}";
+            Assert.DoesNotContain(secretIdFile, combined);
+            Assert.DoesNotContain(secretCertFile, combined);
+        }
+    }
+
+    [Fact]
+    public async Task User_and_listing_moderation_emails_notify_with_encoded_reasons_and_only_on_success()
+    {
+        var rescuer = await _database.AddUserAsync(UserRole.Rescuer);
+        var pet = await _database.AddPetAsync(rescuer, "Mingming <b>");
+
+        Assert.True(await NotifierAsync().UserModeratedAsync(rescuer.Id, suspended: true, Hostile));
+        Assert.True(await NotifierAsync().UserModeratedAsync(rescuer.Id, suspended: false, "Verified appeal"));
+
+        await using (var db = _database.CreateContext())
+        {
+            var listings = new ListingModerationService(db, new NoPhotoStorage(), TestDatabase.Addresses, NotifierAsync());
+            Assert.Equal(ModerationResult.NotFound, await listings.RemoveAsync(999999, _database.Admin.Id, "Missing"));
+            Assert.Equal(ModerationResult.Success, await listings.RemoveAsync(pet.Id, _database.Admin.Id, Hostile));
+            Assert.Equal(ModerationResult.Success, await listings.RestoreAsync(pet.Id, _database.Admin.Id, "Fixed"));
+            var edit = new ListingEdit(TestDatabase.DetailsOf(await _database.GetPetAsync(pet.Id)), "Note <x>", [], (await _database.GetPetAsync(pet.Id)).RowVersion);
+            Assert.Equal(ModerationResult.Success, await listings.EditAsync(pet.Id, _database.Admin.Id, edit, "Clarified bio"));
+        }
+
+        Assert.Equal(5, _sender.Sent.Count);
+
+        var suspendedEmail = _sender.Sent[0];
+        Assert.Equal("Your account has been suspended", suspendedEmail.Subject);
+        Assert.Contains("&lt;script&gt;", suspendedEmail.HtmlBody);
+        Assert.DoesNotContain("<script>", suspendedEmail.HtmlBody);
+
+        var reinstatedEmail = _sender.Sent[1];
+        Assert.Equal("Your account has been reinstated", reinstatedEmail.Subject);
+        Assert.Contains("https://site.example/Account/Login", reinstatedEmail.Body);
+
+        var removedEmail = _sender.Sent[2];
+        Assert.Equal("Your listing for Mingming <b> was removed", removedEmail.Subject);
+        Assert.Contains("Mingming &lt;b&gt;", removedEmail.HtmlBody);
+        Assert.DoesNotContain("<script>", removedEmail.HtmlBody);
+        Assert.Contains("https://site.example/MyPets", removedEmail.Body);
+        Assert.DoesNotContain($"https://site.example/Pets/Details/{pet.Id}", removedEmail.Body);
+
+        var restoredEmail = _sender.Sent[3];
+        Assert.Equal("Your listing for Mingming <b> was restored", restoredEmail.Subject);
+        Assert.Contains($"https://site.example/Pets/Details/{pet.Id}", restoredEmail.Body);
+
+        var editedEmail = _sender.Sent[4];
+        Assert.Equal("Your listing for Mingming <b> was updated by an administrator", editedEmail.Subject);
+        Assert.Contains("Note &lt;x&gt;", editedEmail.HtmlBody);
+    }
+
+    [Fact]
+    public async Task Admin_actions_succeed_and_persist_even_when_email_sending_throws()
+    {
+        using var host = new AccountTestHost(_database);
+        var member = await host.CreateUserAsync("review-fail@test.example", fullName: "Juan Dela Cruz");
+        const string idFile = "abc123.png.enc";
+        await using (var db = _database.CreateContext())
+        {
+            var user = await db.Users.SingleAsync(u => u.Id == member.Id);
+            user.EmailConfirmed = true;
+            user.TrySubmitValidId(idFile);
+            await db.SaveChangesAsync();
+        }
+
+        _sender.ExceptionToThrow = new InvalidOperationException("Unexpected mail bug");
+
+        using (var scope = host.Scope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var reviews = new VerificationReviewService(db, users, new StubDocumentStorage(), NotifierAsync(), _database.Clock);
+
+            Assert.Equal(ModerationResult.Conflict, await reviews.ReviewAsync(member.Id, VerificationDocumentType.ValidId, "wrong.enc", _database.Admin.Id, null));
+            Assert.Equal(ModerationResult.Success, await reviews.ReviewAsync(member.Id, VerificationDocumentType.ValidId, idFile, _database.Admin.Id, null));
+
+            _sender.ExceptionToThrow = new EmailDeliveryException("SMTP down", new IOException());
+            var userMod = new UserModerationService(db, users, NotifierAsync());
+            Assert.Equal(ModerationResult.Success, await userMod.SuspendAsync(member.Id, _database.Admin.Id, "Policy"));
+            Assert.Equal(ModerationResult.Success, await userMod.ReinstateAsync(member.Id, _database.Admin.Id, "Resolved"));
+        }
+
+        await using (var verifyDb = _database.CreateContext())
+        {
+            var saved = await verifyDb.Users.AsNoTracking().SingleAsync(u => u.Id == member.Id);
+            Assert.True(saved.IsVerified);
+            Assert.False(saved.IsSuspended);
+            Assert.Equal(3, await verifyDb.ModerationLogs.CountAsync(l => l.TargetUserId == member.Id));
+        }
+
+        Assert.Empty(_sender.Sent);
+    }
+
     private async Task<int> ConversationIdAsync(int applicationId)
     {
         await using var db = _database.CreateContext();
@@ -208,10 +359,17 @@ public class AdoptionEmailTests : IDisposable
     {
         public bool Fail { get; set; }
 
+        public Exception? ExceptionToThrow { get; set; }
+
         public List<EmailMessage> Sent { get; } = [];
 
         public Task SendAsync(EmailMessage message)
         {
+            if (ExceptionToThrow is not null)
+            {
+                throw ExceptionToThrow;
+            }
+
             if (Fail)
             {
                 throw new EmailDeliveryException("Down", new IOException());
@@ -219,6 +377,18 @@ public class AdoptionEmailTests : IDisposable
 
             Sent.Add(message);
             return Task.CompletedTask;
+        }
+    }
+
+    private sealed class StubDocumentStorage : IVerificationDocumentStorage
+    {
+        public Task<DocumentSaveResult> SaveAsync(Microsoft.AspNetCore.Http.IFormFile file, VerificationDocumentType type) =>
+            throw new NotSupportedException();
+
+        public StoredDocument? Open(string fileName) => null;
+
+        public void Delete(string? fileName)
+        {
         }
     }
 }

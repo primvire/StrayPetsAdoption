@@ -234,6 +234,7 @@
         clientId.value = pendingId;
         try {
             const response = await fetch(form.action, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } });
+            if (response.status === 413) { error.textContent = "The photo must be 5 MB or smaller."; pendingId = null; return; }
             if (response.status === 429) { error.textContent = "You're sending messages too quickly. Wait a moment."; return; }
             const data = await response.json().catch(() => ({}));
             if (!response.ok) { error.textContent = data.error || "The message could not be sent."; pendingId = null; return; }

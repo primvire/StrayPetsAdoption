@@ -282,7 +282,7 @@ textarea.form-control { border-radius: 16px; }
 }
 
 .topnav-link:hover { color: #fff6cf; border-bottom-color: rgba(246, 230, 165, .45); }
-.topnav-link[aria-current="page"] { color: #fff; border-bottom-color: var(--butter); }
+.topnav-link[aria-current="page"] { color: var(--butter); border-bottom-color: var(--butter); }
 
 .topbar-end { display: flex; align-items: center; gap: .6rem; margin-left: auto; min-width: 0; }
 
@@ -577,8 +577,17 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .carousel-step:disabled { opacity: .4; }
 
 .carousel-dots { display: flex; justify-content: center; gap: .45rem; margin-top: .25rem; }
-.carousel-dots span { width: 8px; height: 8px; border-radius: 50%; background: #d8bf63; transition: background .2s, transform .2s; }
-.carousel-dots span.is-active { background: var(--blue-deep); transform: scale(1.25); }
+.carousel-dots button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #d8bf63;
+  cursor: pointer;
+  transition: background .2s, transform .2s;
+}
+.carousel-dots button.is-active { background: var(--blue-deep); transform: scale(1.25); }
 .band-more { color: var(--ink); font-weight: 600; }
 
 @media (max-width: 767.98px) {
@@ -595,7 +604,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 
 @media (prefers-reduced-motion: reduce) {
   .band-row { scroll-behavior: auto; }
-  .carousel-dots span { transition: none; }
+  .carousel-dots button { transition: none; }
 }
 
 /* ---- Pet details */
