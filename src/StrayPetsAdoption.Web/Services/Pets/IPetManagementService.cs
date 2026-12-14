@@ -42,5 +42,8 @@ public interface IPetManagementService
 
     Task<PhotoChangeResult> SetPhotoCaptionAsync(int petId, string rescuerId, int photoId, string? caption);
 
+    /// <summary>Marks an open, active listing as reunited with its owner and closes any pending applications.</summary>
+    Task<PetReuniteResult> MarkReunitedAsync(int petId, string rescuerId);
+
     Task<PetDeleteResult> DeleteAsync(int petId, string rescuerId);
 }

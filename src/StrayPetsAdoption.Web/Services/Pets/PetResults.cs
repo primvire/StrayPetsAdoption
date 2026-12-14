@@ -36,3 +36,11 @@ public enum PetDeleteResult
     Archived,
     Deleted,
 }
+
+public enum PetReuniteResult
+{
+    NotFound,
+    Unverified,
+    AlreadyClosed,
+    Reunited,
+}

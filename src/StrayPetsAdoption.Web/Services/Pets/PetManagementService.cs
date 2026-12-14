@@ -274,14 +274,7 @@ public class PetManagementService(
             || await applications.AnyAsync()
             || await db.ModerationLogs.AnyAsync(l => l.PetId == petId))
         {
-            var closedIds = new List<int>();
-            foreach (var pending in pendingApplications)
-            {
-                if (pending.TryReject())
-                {
-                    closedIds.Add(pending.Id);
-                }
-            }
+            var closedIds = RejectPendingApplications(pendingApplications);
 
             if (closedIds.Count > 0)
             {
@@ -291,13 +284,7 @@ public class PetManagementService(
             pet.Archive();
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
-            if (notifier is not null)
-            {
-                foreach (var closedId in closedIds)
-                {
-                    await notifier.RejectedAsync(closedId, adoptedByAnother: false);
-                }
-            }
+            await NotifyRejectedAsync(closedIds);
 
             return PetDeleteResult.Archived;
         }
@@ -310,6 +297,65 @@ public class PetManagementService(
 
         files.ForEach(photos.Delete);
         return PetDeleteResult.Deleted;
+    }
+
+    public async Task<PetReuniteResult> MarkReunitedAsync(int petId, string rescuerId)
+    {
+        if (!await CanPublishAsync(rescuerId))
+        {
+            return PetReuniteResult.Unverified;
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        var pet = await db.LockPetAsync(petId);
+        if (pet is null || pet.RescuerId != rescuerId || pet.IsArchived || pet.IsRemovedByAdmin)
+        {
+            return PetReuniteResult.NotFound;
+        }
+
+        if (!pet.TryMarkReunited())
+        {
+            return PetReuniteResult.AlreadyClosed;
+        }
+
+        var pending = await db.AdoptionApplications
+            .Where(a => a.PetId == petId && a.Status == ApplicationStatus.Pending)
+            .ToListAsync();
+        var closedIds = RejectPendingApplications(pending);
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        await NotifyRejectedAsync(closedIds);
+
+        return PetReuniteResult.Reunited;
+    }
+
+    private static List<int> RejectPendingApplications(IEnumerable<AdoptionApplication> pendingApplications)
+    {
+        var closedIds = new List<int>();
+        foreach (var pending in pendingApplications)
+        {
+            if (pending.TryReject())
+            {
+                closedIds.Add(pending.Id);
+            }
+        }
+
+        return closedIds;
+    }
+
+    private async Task NotifyRejectedAsync(IEnumerable<int> applicationIds)
+    {
+        if (notifier is null)
+        {
+            return;
+        }
+
+        foreach (var id in applicationIds)
+        {
+            await notifier.RejectedAsync(id, adoptedByAnother: false);
+        }
     }
 
     private async Task<PhotoChangeResult> ChangePhotoAsync(int petId, string rescuerId, Func<Pet, bool> change)

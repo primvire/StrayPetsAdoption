@@ -198,6 +198,28 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
     public async Task<IActionResult> SetPhotoCaption(int id, int photoId, string? caption) =>
         FinishPhoto(await pets.SetPhotoCaptionAsync(id, RescuerId, photoId, caption), id, "Caption saved.");
 
+    [HttpPost]
+    public async Task<IActionResult> MarkReunited(int id, string? returnTo = null)
+    {
+        var result = await pets.MarkReunitedAsync(id, RescuerId);
+        if (result == PetReuniteResult.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result == PetReuniteResult.Unverified)
+        {
+            return RedirectToVerification();
+        }
+
+        TempData[TempDataKeys.StatusMessage] = result == PetReuniteResult.Reunited
+            ? "Pet marked as reunited with its owner."
+            : "This listing is already closed.";
+        return returnTo == "Details"
+            ? RedirectToAction(nameof(PetsController.Details), "Pets", new { id })
+            : RedirectToAction(nameof(Index));
+    }
+
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
     {

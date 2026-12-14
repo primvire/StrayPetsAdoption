@@ -68,6 +68,15 @@ else
                     {
                         <a asp-action="Edit" asp-route-id="@pet.Id" class="ms-2">Edit</a>
                         <a asp-action="Photos" asp-route-id="@pet.Id" class="ms-2">Photos</a>
+                        @if (!pet.IsClosed && !pet.IsRemovedByAdmin)
+                        {
+                            <form asp-action="MarkReunited" asp-route-id="@pet.Id" method="post" class="d-inline ms-2">
+                                <button type="submit" class="btn btn-link p-0 align-baseline"
+                                        data-confirm="Mark @pet.Name as reunited with its original owner? Any pending applications will be closed, and this cannot be undone."
+                                        data-confirm-label="Mark reunited"
+                                        data-confirm-style="btn-success">Mark reunited</button>
+                            </form>
+                        }
                         <a asp-action="Delete" asp-route-id="@pet.Id" class="ms-2">Delete</a>
                     }
                 </td>

@@ -1,6 +1,7 @@
 using StrayPetsAdoption.Tests.Infrastructure;
 using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Applications;
+using StrayPetsAdoption.Web.Services.Pets;
 
 namespace StrayPetsAdoption.Tests;
 
@@ -100,6 +101,50 @@ public class PetStatusLifecycleTests : IDisposable
         Assert.Equal(PetStatus.Pending, (await _database.GetPetAsync(pet)).Status);
     }
 
+    [Fact]
+    public async Task Marking_reunited_closes_pet_and_pending_applications_with_notifications()
+    {
+        var (pet, adopter, rescuer) = await ListedPetAdopterAndRescuerAsync();
+        var stranger = (await _database.AddUserAsync(UserRole.Rescuer)).Id;
+        await ApplyAsync(pet, adopter);
+        var appId = await _database.GetApplicationIdAsync(pet, adopter);
+
+        await using (var db = _database.CreateContext())
+        {
+            var service = ManagePets(db);
+            Assert.Equal(PetReuniteResult.NotFound, await service.MarkReunitedAsync(pet, stranger));
+            Assert.Equal(PetReuniteResult.Reunited, await service.MarkReunitedAsync(pet, rescuer));
+            Assert.Equal(PetReuniteResult.AlreadyClosed, await service.MarkReunitedAsync(pet, rescuer));
+        }
+
+        Assert.Equal(PetStatus.Reunited, (await _database.GetPetAsync(pet)).Status);
+        Assert.Equal(ApplicationStatus.Rejected, await _database.GetApplicationStatusAsync(appId));
+        Assert.Equal([(appId, false)], _database.Notifier.Rejections);
+        Assert.Equal(ApplyResult.PetReunited, await ApplyAsync(pet, adopter));
+    }
+
+    [Fact]
+    public async Task Adopted_or_removed_listings_cannot_be_marked_reunited()
+    {
+        var (adoptedPet, adopter, rescuer) = await ListedPetAdopterAndRescuerAsync();
+        await ApplyAsync(adoptedPet, adopter);
+        var appId = await _database.GetApplicationIdAsync(adoptedPet, adopter);
+        var removedPet = (await _database.AddPetAsync((await _database.CreateContext().Users.FindAsync(rescuer))!, "Removed")).Id;
+
+        await using (var db = _database.CreateContext())
+        {
+            Assert.Equal(ApplicationChangeResult.Success, await _database.Reviews(db).ApproveAsync(appId, rescuer));
+            var petToRemove = await db.Pets.FindAsync(removedPet);
+            petToRemove!.TryRemove("Moderation test");
+            await db.SaveChangesAsync();
+        }
+
+        await using var verifyDb = _database.CreateContext();
+        var service = ManagePets(verifyDb);
+        Assert.Equal(PetReuniteResult.AlreadyClosed, await service.MarkReunitedAsync(adoptedPet, rescuer));
+        Assert.Equal(PetReuniteResult.NotFound, await service.MarkReunitedAsync(removedPet, rescuer));
+    }
+
     private async Task<(int Pet, string Adopter)> ListedPetAndAdopterAsync()
     {
         var (pet, adopter, _) = await ListedPetAdopterAndRescuerAsync();
@@ -125,6 +170,9 @@ public class PetStatusLifecycleTests : IDisposable
         await using var db = _database.CreateContext();
         return await _database.Applications(db).WithdrawAsync(applicationId, adopterId);
     }
+
+    private PetManagementService ManagePets(Web.Data.ApplicationDbContext db) =>
+        new(db, new NoPhotoStorage(), TestDatabase.Addresses, _database.Notifier);
 
     public void Dispose() => _database.Dispose();
 }

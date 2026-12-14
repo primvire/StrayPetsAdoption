@@ -86,6 +86,15 @@
                 {
                     <a asp-controller="MyPets" asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-outline-primary">Edit</a>
                     <a asp-controller="MyPets" asp-action="Photos" asp-route-id="@pet.Id" class="btn btn-outline-primary">Photos</a>
+                    @if (!pet.IsClosed && !pet.IsRemovedByAdmin)
+                    {
+                        <form asp-controller="MyPets" asp-action="MarkReunited" asp-route-id="@pet.Id" asp-route-returnTo="Details" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-outline-success"
+                                    data-confirm="Mark @pet.Name as reunited with its original owner? Any pending applications will be closed, and this cannot be undone."
+                                    data-confirm-label="Mark reunited"
+                                    data-confirm-style="btn-success">Mark reunited</button>
+                        </form>
+                    }
                 }
             }
             <button type="button" class="btn btn-outline-secondary" data-copy-pet-link="@petUrl">Copy link</button>
