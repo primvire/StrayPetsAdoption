@@ -43,7 +43,8 @@
             <section class="inspect-section" aria-labelledby="moderation-title">
                 <h2 class="h4" id="moderation-title">@action Listing</h2>
                 <label for="ModerationReason" class="form-label">Reason@(pet.IsRemovedByAdmin ? "" : " (also shown to the owner)")</label>
-                <input id="ModerationReason" name="Reason" form="moderation-form" maxlength="500" class="form-control mb-2" autocomplete="off" />
+                <input id="ModerationReason" name="Reason" form="moderation-form" required maxlength="500" class="form-control mb-2" autocomplete="off"
+                       placeholder="@(pet.IsRemovedByAdmin ? "Reason for restoring this listing" : "Reason for removing this listing")" />
                 <button type="submit" form="moderation-form" class="btn @(pet.IsRemovedByAdmin ? "btn-success" : "btn-danger") fw-semibold">@action Listing</button>
             </section>
 

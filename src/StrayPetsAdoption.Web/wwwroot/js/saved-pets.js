@@ -242,6 +242,14 @@
             petIds.forEach(id => document.querySelector(`[data-saved-card][data-pet-id='${id}']`)?.remove());
             serverCount = count;
             showCount(serverCount);
+            const summary = document.querySelector("[data-saved-summary]");
+            if (summary) summary.textContent = `${count} of ${summary.dataset.maxSaved || 50} saved`;
+            if (count <= 0) {
+                const empty = document.getElementById("saved-empty");
+                const controls = document.getElementById("saved-controls");
+                if (empty) empty.hidden = false;
+                if (controls) controls.hidden = true;
+            }
             if (removed.length === 0) { toast("Nothing to remove."); return; }
             toast(removed.length === 1 ? "Removed 1 pet." : `Removed ${removed.length} pets.`, {
                 label: "Undo Remove",

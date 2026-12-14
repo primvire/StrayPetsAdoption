@@ -17,20 +17,19 @@
 }
 <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
     <h1>&#9829; Saved pets</h1>
-    <span class="text-muted">@savedPage.TotalSaved of @SavedPet.MaxPerUser saved</span>
+    <span class="text-muted" data-saved-summary data-max-saved="@SavedPet.MaxPerUser">@savedPage.TotalSaved of @SavedPet.MaxPerUser saved</span>
 </div>
 <p class="text-muted no-print">Only you can see this list, your tags and your notes.</p>
 
-@if (savedPage.TotalSaved == 0)
+<div id="saved-empty" class="text-center py-5" hidden="@(savedPage.TotalSaved > 0)">
+    <p class="lead">You haven't saved any pets yet.</p>
+    <p>Tap the &#9825; on any pet to keep it here while you decide.</p>
+    <a asp-controller="Pets" asp-action="Index" class="btn btn-primary btn-lg">Explore All Pets</a>
+</div>
+
+@if (savedPage.TotalSaved > 0)
 {
-    <div class="text-center py-5">
-        <p class="lead">You haven't saved any pets yet.</p>
-        <p>Tap the &#9825; on any pet to keep it here while you decide.</p>
-        <a asp-controller="Pets" asp-action="Index" class="btn btn-primary btn-lg">Explore All Pets</a>
-    </div>
-}
-else
-{
+    <div id="saved-controls">
     @if (!savedPage.HasProfileCity)
     {
         <p class="alert alert-light border small no-print">
@@ -185,4 +184,5 @@ else
             }
         </nav>
     }
+    </div>
 }

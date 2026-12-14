@@ -1,10 +1,10 @@
 @model StrayPetsAdoption.Web.Services.Dashboards.RescuerSummary
 @{
-    var cards = new (string Label, int Count, string Url, bool Attention)[]
+    var cards = new (string Label, int Count, string Url, bool Attention, string Note)[]
     {
-        ("Pending applications", Model.PendingApplications, "#my-pets", Model.PendingApplications > 0),
-        ("Unread messages", Model.UnreadMessages, Url.Action("Index", "Messages", new { show = "unread" })!, Model.UnreadMessages > 0),
-        ("Available pets", Model.AvailablePets, "#my-pets", false),
+        ("Pending applications", Model.PendingApplications, Model.PendingApplications > 0 ? "#pending-banner" : "#my-pets", Model.PendingApplications > 0, "Review under each pet below"),
+        ("Unread messages", Model.UnreadMessages, Url.Action("Index", "Messages", new { show = "unread" })!, Model.UnreadMessages > 0, "Open unread adoption chats"),
+        ("Available pets", Model.AvailablePets, "#my-pets", false, "Open for adoption or foster"),
     };
 }
 @if (Model.NeedsAction)
@@ -43,7 +43,8 @@
             <a href="@card.Url" class="card h-100 text-decoration-none text-reset @(card.Attention ? "border-warning" : "")">
                 <div class="card-body py-2">
                     <div class="fs-3 fw-bold">@card.Count</div>
-                    <div class="small">@card.Label</div>
+                    <div class="small fw-semibold">@card.Label</div>
+                    <div class="small text-muted">@card.Note</div>
                 </div>
             </a>
         </div>

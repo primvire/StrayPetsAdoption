@@ -38,18 +38,22 @@
             <div class="col-sm-6 mb-2">
                 <label asp-for="Region" class="form-label"></label>
                 <input asp-for="Region" class="form-control" data-address-level="region" data-address-optional="true" />
+                <span asp-validation-for="Region" class="text-danger"></span>
             </div>
             <div class="col-sm-6 mb-2">
                 <label asp-for="Province" class="form-label"></label>
                 <input asp-for="Province" class="form-control" data-address-level="province" data-address-optional="true" />
+                <span asp-validation-for="Province" class="text-danger"></span>
             </div>
             <div class="col-sm-6 mb-2">
                 <label asp-for="CityOrMunicipality" class="form-label"></label>
                 <input asp-for="CityOrMunicipality" class="form-control" data-address-level="city" data-address-optional="true" autocomplete="address-level2" />
+                <span asp-validation-for="CityOrMunicipality" class="text-danger"></span>
             </div>
             <div class="col-sm-6 mb-2">
                 <label asp-for="Barangay" class="form-label"></label>
                 <input asp-for="Barangay" class="form-control" data-address-level="barangay" data-address-optional="true" />
+                <span asp-validation-for="Barangay" class="text-danger"></span>
             </div>
             <div class="col-sm-8 mb-2">
                 <label asp-for="StreetAddress" class="form-label"></label>

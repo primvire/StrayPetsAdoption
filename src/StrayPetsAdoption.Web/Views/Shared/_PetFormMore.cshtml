@@ -28,7 +28,7 @@
             <label asp-for="VaccinationStatus" class="form-label"></label>
             <select asp-for="VaccinationStatus" asp-items="Html.GetEnumSelectList<VaccinationStatus>()" class="form-select"></select>
         </div>
-        <div class="col-sm-4 mb-3">
+        <div class="col-sm-4 mb-3" data-fiv-felv-field>
             <label asp-for="FivFelvStatus" class="form-label"></label>
             <select asp-for="FivFelvStatus" asp-items="Html.GetEnumSelectList<FivFelvStatus>()" class="form-select"></select>
         </div>

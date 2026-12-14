@@ -8,8 +8,13 @@
         return (current + offset) % count;
     }
 
+    function shouldShowFivFelv(speciesLabel) {
+        const text = (speciesLabel || "").trim().toLowerCase();
+        return text === "" || text === "choose..." || text === "cat";
+    }
+
     if (typeof module !== "undefined" && module.exports) {
-        module.exports = { nextIndex };
+        module.exports = { nextIndex, shouldShowFivFelv };
     }
 
     if (typeof document === "undefined") return;
@@ -113,4 +118,17 @@
         };
         input.addEventListener("input", grow);
     });
+
+    // ---- Pet forms: hide cat-only FIV/FeLV field when another species is chosen
+
+    const speciesSelect = document.getElementById("Species");
+    const fivFelvField = document.querySelector("[data-fiv-felv-field]");
+    if (speciesSelect && fivFelvField) {
+        const syncFivFelv = () => {
+            const label = speciesSelect.options[speciesSelect.selectedIndex]?.text || "";
+            fivFelvField.hidden = !shouldShowFivFelv(label);
+        };
+        speciesSelect.addEventListener("change", syncFivFelv);
+        syncFivFelv();
+    }
 })(typeof window !== "undefined" ? window : globalThis);
