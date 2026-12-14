@@ -1,4 +1,5 @@
 @using StrayPetsAdoption.Web.Models.Enums
+@using StrayPetsAdoption.Web.Services.Pets
 @using StrayPetsAdoption.Web.ViewModels.Feed
 @using StrayPetsAdoption.Web.ViewModels.Pets
 @model PetBrowseViewModel
@@ -16,6 +17,7 @@
     var advanced = !ViewData.ModelState.IsValid
         || criteria.MinAgeMonths is not null || criteria.MaxAgeMonths is not null
         || criteria.Size is not null || criteria.Sex is not null || criteria.SpayedNeutered
+        || criteria.Traits.Count > 0 || criteria.Sort != PetSortOrder.Newest
         || (criteria.Status is not null && criteria.Status != PetStatus.NeedsFoster);
 }
 @section Scripts {
@@ -29,10 +31,30 @@
                 @results.TotalCount @(results.TotalCount == 1 ? "pet" : "pets") found@(string.IsNullOrWhiteSpace(criteria.Search) ? "" : $" for “{criteria.Search}”")@(string.IsNullOrEmpty(criteria.Province) ? "" : $" in {(string.IsNullOrEmpty(criteria.CityOrMunicipality) ? criteria.Province : criteria.CityOrMunicipality)}")
             </p>
         </div>
-        <button class="btn btn-light rounded-pill d-inline-flex align-items-center gap-1" type="button" data-bs-toggle="collapse" data-bs-target="#browse-filters"
-                aria-expanded="@(advanced ? "true" : "false")" aria-controls="browse-filters">
-            @FeedDisplay.Icon("sliders", cssClass: "icon icon-sm") Filters
-        </button>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <form asp-action="Index" method="get" class="d-inline-flex align-items-center gap-1" id="browse-sort-form">
+                @foreach (var kv in criteria.ToRouteValues(1))
+                {
+                    if (kv.Key != nameof(PetSearchCriteria.Sort) && kv.Key != nameof(PetSearchCriteria.PageNumber))
+                    {
+                        <input type="hidden" name="@kv.Key" value="@kv.Value" />
+                    }
+                }
+                <label for="quick-sort" class="visually-hidden">Sort by</label>
+                <select id="quick-sort" name="Sort" class="form-select form-select-sm rounded-pill w-auto" onchange="this.form.submit()">
+                    @foreach (var item in Html.GetEnumSelectList<PetSortOrder>())
+                    {
+                        var isSelected = item.Value == ((int)criteria.Sort).ToString();
+                        <option value="@item.Value" selected="@(isSelected ? "selected" : null)">@item.Text</option>
+                    }
+                </select>
+                <noscript><button type="submit" class="btn btn-light btn-sm rounded-pill">Sort</button></noscript>
+            </form>
+            <button class="btn btn-light rounded-pill d-inline-flex align-items-center gap-1" type="button" data-bs-toggle="collapse" data-bs-target="#browse-filters"
+                    aria-expanded="@(advanced ? "true" : "false")" aria-controls="browse-filters">
+                @FeedDisplay.Icon("sliders", cssClass: "icon icon-sm") Filters
+            </button>
+        </div>
     </div>
     <div class="collapse @(advanced ? "show" : "")" id="browse-filters">
         <div class="pt-3">

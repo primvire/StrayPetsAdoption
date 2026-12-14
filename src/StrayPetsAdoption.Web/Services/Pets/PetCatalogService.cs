@@ -20,11 +20,32 @@ public class PetCatalogService(ApplicationDbContext db, IPhilippineAddressDirect
             query = query.Where(p => db.SavedPets.Any(s => s.PetId == p.Id && s.UserId == viewerId));
         }
 
-        return await query
-            .Include(p => p.Rescuer).ThenInclude(r => r!.Profile)
-            .OrderByDescending(p => p.CreatedAt)
-            .ThenByDescending(p => p.Id)
-            .ToPagedResultAsync(criteria.PageNumber, PageSize);
+        query = query.Include(p => p.Rescuer).ThenInclude(r => r!.Profile);
+        IOrderedQueryable<Pet> ordered = criteria.Sort switch
+        {
+            PetSortOrder.NeedsFosterFirst => query
+                .OrderByDescending(p => p.Status == PetStatus.NeedsFoster)
+                .ThenBy(p => p.Status == PetStatus.Available ? 0 : p.Status == PetStatus.Pending ? 1 : 2)
+                .ThenByDescending(p => p.CreatedAt)
+                .ThenByDescending(p => p.Id),
+            PetSortOrder.Youngest => query
+                .OrderBy(p => p.AgeMonths)
+                .ThenByDescending(p => p.CreatedAt)
+                .ThenByDescending(p => p.Id),
+            PetSortOrder.Oldest => query
+                .OrderByDescending(p => p.AgeMonths)
+                .ThenByDescending(p => p.CreatedAt)
+                .ThenByDescending(p => p.Id),
+            PetSortOrder.MostSaved => query
+                .OrderByDescending(p => db.SavedPets.Count(s => s.PetId == p.Id && !s.User!.IsSuspended))
+                .ThenByDescending(p => p.CreatedAt)
+                .ThenByDescending(p => p.Id),
+            _ => query
+                .OrderByDescending(p => p.CreatedAt)
+                .ThenByDescending(p => p.Id),
+        };
+
+        return await ordered.ToPagedResultAsync(criteria.PageNumber, PageSize);
     }
 
     public async Task<IReadOnlyList<Pet>> LatestAsync(int count) => await Open(db.Pets.AsNoTracking().PubliclyVisible())
@@ -185,6 +206,11 @@ public class PetCatalogService(ApplicationDbContext db, IPhilippineAddressDirect
         if (criteria.SpayedNeutered)
         {
             query = query.Where(p => p.IsSpayedNeutered);
+        }
+
+        if (criteria.SelectedTraitsMask is var mask and not PersonalityTraits.None)
+        {
+            query = query.Where(p => (p.PersonalityTraits & mask) == mask);
         }
 
         return query;

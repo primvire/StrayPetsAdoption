@@ -1,5 +1,7 @@
 @using StrayPetsAdoption.Web.Models.Enums
-@model StrayPetsAdoption.Web.Services.Pets.PetSearchCriteria
+@using StrayPetsAdoption.Web.Services.Pets
+@using StrayPetsAdoption.Web.ViewModels.Pets
+@model PetSearchCriteria
 <form asp-action="Index" method="get" class="row g-2 mb-3">
     <div asp-validation-summary="All" class="text-danger" role="alert"></div>
     <div class="col-md-4"><label asp-for="Search" class="form-label"></label><input asp-for="Search" class="form-control" placeholder="Name, breed or story" /></div>
@@ -12,6 +14,19 @@
     <div class="col-6 col-md-2"><label asp-for="Size" class="form-label"></label><select asp-for="Size" asp-items="Html.GetEnumSelectList<PetSize>()" class="form-select"><option value="">Any</option></select></div>
     <div class="col-6 col-md-2"><label asp-for="Sex" class="form-label"></label><select asp-for="Sex" asp-items="Html.GetEnumSelectList<PetSex>()" class="form-select"><option value="">Any</option></select></div>
     <div class="col-6 col-md-2"><label asp-for="Status" class="form-label"></label><select asp-for="Status" asp-items="Html.GetEnumSelectList<PetStatus>()" class="form-select"><option value="">Any</option></select></div>
+    <div class="col-6 col-md-3"><label asp-for="Sort" class="form-label"></label><select asp-for="Sort" asp-items="Html.GetEnumSelectList<PetSortOrder>()" class="form-select"></select></div>
+    <div class="col-12">
+        <fieldset>
+            <legend class="form-label mb-1">Personality traits</legend>
+            <div class="trait-picker">
+                @foreach (var trait in PetDisplay.AllTraits)
+                {
+                    <input class="btn-check" type="checkbox" name="Traits" value="@trait" id="browse-trait-@trait" autocomplete="off" checked="@Model.Traits.Contains(trait)" />
+                    <label class="tag-toggle" for="browse-trait-@trait">@PetDisplay.Name(trait)</label>
+                }
+            </div>
+        </fieldset>
+    </div>
     <div class="col-12 d-flex flex-wrap gap-3">
         <div class="form-check"><input asp-for="SpayedNeutered" class="form-check-input" /><label asp-for="SpayedNeutered" class="form-check-label"></label></div>
         @if (User.Identity?.IsAuthenticated == true && !User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Admin))

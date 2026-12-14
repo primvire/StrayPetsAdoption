@@ -3,6 +3,24 @@ using StrayPetsAdoption.Web.Models.Enums;
 
 namespace StrayPetsAdoption.Web.Services.Pets;
 
+public enum PetSortOrder
+{
+    [Display(Name = "Newest first")]
+    Newest = 0,
+
+    [Display(Name = "Urgent foster first")]
+    NeedsFosterFirst = 1,
+
+    [Display(Name = "Youngest first")]
+    Youngest = 2,
+
+    [Display(Name = "Oldest first")]
+    Oldest = 3,
+
+    [Display(Name = "Most saved")]
+    MostSaved = 4,
+}
+
 public class PetSearchCriteria : IValidatableObject
 {
     public const int MaxAge = 360;
@@ -37,11 +55,33 @@ public class PetSearchCriteria : IValidatableObject
     [Display(Name = "Spayed or neutered")]
     public bool SpayedNeutered { get; set; }
 
+    [Display(Name = "Sort by")]
+    public PetSortOrder Sort { get; set; } = PetSortOrder.Newest;
+
+    [Display(Name = "Personality traits")]
+    public List<PersonalityTraits> Traits { get; set; } = [];
+
     /// <summary>Only the signed-in member's saved pets; ignored for visitors.</summary>
     [Display(Name = "My saved only (♥)")]
     public bool SavedOnly { get; set; }
 
     public int PageNumber { get; set; } = 1;
+
+    public PersonalityTraits SelectedTraitsMask => Traits
+        .Where(t => t != PersonalityTraits.None && Enum.IsDefined(t))
+        .Aggregate(PersonalityTraits.None, (acc, t) => acc | t);
+
+    public bool HasAlertableFilters =>
+        !string.IsNullOrWhiteSpace(Search)
+        || Species is not null
+        || MinAgeMonths is not null
+        || MaxAgeMonths is not null
+        || Size is not null
+        || Sex is not null
+        || !string.IsNullOrEmpty(Region)
+        || Status == PetStatus.NeedsFoster
+        || SpayedNeutered
+        || SelectedTraitsMask != PersonalityTraits.None;
 
     /// <summary>
     /// Words in the search box that mean a species, in English and Filipino, so "dogs" or "kuting" finds every dog
@@ -103,8 +143,15 @@ public class PetSearchCriteria : IValidatableObject
             [nameof(Status)] = Status?.ToString(),
             [nameof(SpayedNeutered)] = SpayedNeutered ? "true" : null,
             [nameof(SavedOnly)] = SavedOnly ? "true" : null,
+            [nameof(Sort)] = Sort != PetSortOrder.Newest && Enum.IsDefined(Sort) ? Sort.ToString() : null,
             [nameof(PageNumber)] = pageNumber.ToString(),
         };
+
+        var distinctTraits = Traits.Where(t => t != PersonalityTraits.None && Enum.IsDefined(t)).Distinct().ToList();
+        for (var i = 0; i < distinctTraits.Count; i++)
+        {
+            values[$"{nameof(Traits)}[{i}]"] = distinctTraits[i].ToString();
+        }
 
         return values.Where(v => !string.IsNullOrEmpty(v.Value)).ToDictionary(v => v.Key, v => v.Value!);
     }
