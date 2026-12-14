@@ -286,7 +286,8 @@ public class ChatService(
     public async Task<string?> FindPhotoFileAsync(string fileName, string viewerId, bool viewerIsAdmin)
     {
         var url = LocalPhotoStorage.ChatPhotoPath + Path.GetFileName(fileName);
-        var conversationId = await db.ChatMessages.Where(m => m.ImageUrl == url).Select(m => (int?)m.ConversationId).FirstOrDefaultAsync();
+        var conversationId = await db.ChatMessages.Where(m => m.ImageUrl == url).Select(m => (int?)m.ConversationId).FirstOrDefaultAsync()
+            ?? await db.AdoptionUpdates.Where(u => u.PhotoUrl == url).Select(u => (int?)u.ConversationId).FirstOrDefaultAsync();
         if (conversationId is null || await OpenAsync(conversationId.Value, viewerId, viewerIsAdmin) is null)
         {
             return null;

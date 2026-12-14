@@ -1,4 +1,6 @@
+@using StrayPetsAdoption.Web.Models.Entities
 @using StrayPetsAdoption.Web.Services.Chat
+@using StrayPetsAdoption.Web.ViewModels.Pets
 @model StrayPetsAdoption.Web.ViewModels.Messages.ConversationViewModel
 @{
     var thread = Model.Thread;
@@ -6,6 +8,7 @@
     var other = thread.Counterpart;
     ViewData["Title"] = $"Chat about {pet.Name}";
     var isAdmin = thread.Access == ChatAccess.AdminReadOnly;
+    var updateList = Model.Updates ?? [];
 }
 <div id="chat" data-conversation-id="@thread.Conversation.Id" data-can-send="@(thread.CanSend ? "true" : "false")"
      data-last-id="@(Model.Messages.Count == 0 ? 0 : Model.Messages[^1].Id)" data-seen-up-to="@Model.SeenUpTo" data-admin="@(isAdmin ? "true" : "false")"
@@ -37,7 +40,10 @@
                     <div class="small">With <a asp-controller="Profile" asp-action="Details" asp-route-id="@other.Id">@other.DisplayName</a> <partial name="_VerifiedBadge" model="@(other.VerifiedBadge ?? string.Empty)" /></div>
                 }
             </div>
-            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">All messages</a>
+            <div class="d-flex gap-2 align-items-center">
+                <a href="#updates" class="btn btn-sm btn-outline-primary">Updates (@updateList.Count)</a>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">All messages</a>
+            </div>
         </div>
     </div>
 
@@ -100,6 +106,68 @@
             </div>
         </form>
     }
+
+    <section id="updates" class="mt-4 pt-4 border-top" aria-labelledby="updates-heading">
+        <h2 id="updates-heading" class="h5 mb-3">Post-adoption updates (@updateList.Count)</h2>
+        @if (thread.CanSend)
+        {
+            <form asp-action="PostUpdate" asp-route-id="@thread.Conversation.Id" method="post" enctype="multipart/form-data" id="update-form" class="card mb-3">
+                <div class="card-body">
+                    <div class="row g-2 mb-2">
+                        <div class="col-sm-4">
+                            <label for="update-milestone" class="form-label small mb-1">Milestone</label>
+                            <select id="update-milestone" name="milestone" asp-items="Html.GetEnumSelectList<AdoptionMilestone>()" class="form-select form-select-sm"></select>
+                        </div>
+                        <div class="col-sm-8">
+                            <label for="update-photo" class="form-label small mb-1">Photo (optional, JPG/PNG/WebP up to 5 MB)</label>
+                            <input type="file" id="update-photo" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm" />
+                        </div>
+                    </div>
+                    <label for="update-note" class="form-label small mb-1">Check-in note</label>
+                    <textarea id="update-note" name="note" rows="2" maxlength="@AdoptionUpdate.MaxNoteLength" class="form-control mb-2" placeholder="Share how @pet.Name is settling in, vet checkups, or photos."></textarea>
+                    <button type="submit" class="btn btn-primary btn-sm">Share update</button>
+                </div>
+            </form>
+        }
+
+        @if (updateList.Count == 0)
+        {
+            <p class="text-muted small">No check-in updates have been shared yet.</p>
+        }
+        else
+        {
+            <div class="d-flex flex-column gap-3">
+                @foreach (var item in updateList)
+                {
+                    <div class="card" data-update-id="@item.Id">
+                        <div class="card-body">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                <span class="badge bg-info text-dark">@PetDisplay.Name(item.Milestone)</span>
+                                <strong class="small">@item.AuthorName</strong>
+                                @if (!string.IsNullOrEmpty(item.AuthorVerifiedBadge))
+                                {
+                                    <partial name="_VerifiedBadge" model="item.AuthorVerifiedBadge" />
+                                }
+                                <span class="text-muted small ms-auto">@item.CreatedAt.LocalDateTime.ToString("MMM d, yyyy h:mm tt")</span>
+                            </div>
+                            @if (item.PhotoUrl is not null)
+                            {
+                                <div class="mb-2">
+                                    <a href="@item.PhotoUrl" target="_blank" rel="noopener">
+                                        <img src="@item.PhotoUrl" alt="Post-adoption photo of @pet.Name" class="img-fluid rounded border" style="max-height: 280px" />
+                                    </a>
+                                </div>
+                            }
+                            @if (item.Note is not null)
+                            {
+                                <p class="mb-0" style="white-space: pre-line">@item.Note</p>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
 </div>
 
 @section Scripts {

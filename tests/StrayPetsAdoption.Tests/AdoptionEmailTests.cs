@@ -351,6 +351,42 @@ public class AdoptionEmailTests : IDisposable
         Assert.Contains("https://site.example/SavedAlerts", email.HtmlBody);
     }
 
+    [Fact]
+    public void Question_and_update_emails_encode_user_text_and_link_safely()
+    {
+        var pet = new Pet
+        {
+            RescuerId = "r1",
+            Name = Hostile,
+            Species = PetSpecies.Cat,
+            AgeMonths = 5,
+            Sex = PetSex.Female,
+            Size = PetSize.Small,
+            HealthStatus = "Vaccinated",
+            Story = "Friendly",
+            Location = "Cavite",
+        };
+        var rescuer = new ApplicationUser { Email = "rescuer@test.example", FullName = Hostile };
+        var adopter = new ApplicationUser { Email = "adopter@test.example", FullName = Hostile };
+        var composer = new AdoptionEmailComposer("https://site.example/");
+
+        var asked = composer.ListingQuestionAsked(pet, rescuer, adopter, Hostile);
+        var answered = composer.ListingQuestionAnswered(pet, rescuer, adopter, Hostile, Hostile);
+        var updated = composer.AdoptionUpdatePosted(pet, adopter, rescuer, AdoptionMilestone.VetCheckup, Hostile, "/Messages/42");
+
+        foreach (var email in new[] { asked, answered, updated })
+        {
+            Assert.DoesNotContain("\r", email.Subject);
+            Assert.DoesNotContain("\n", email.Subject);
+            Assert.DoesNotContain("<script>", email.HtmlBody);
+            Assert.DoesNotContain("href=\"https://evil.example\"", email.HtmlBody);
+        }
+
+        Assert.Contains("https://site.example/Pets/Details/0#questions", asked.HtmlBody);
+        Assert.Contains("https://site.example/Pets/Details/0#questions", answered.HtmlBody);
+        Assert.Contains("https://site.example/Messages/42#updates", updated.HtmlBody);
+    }
+
     private async Task<int> ConversationIdAsync(int applicationId)
     {
         await using var db = _database.CreateContext();

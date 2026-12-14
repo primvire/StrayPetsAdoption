@@ -70,6 +70,8 @@ public class RecordingNotifier : IAdoptionNotifier
 
     public List<int> QuestionsAnswered { get; } = [];
 
+    public List<int> AdoptionUpdatesPosted { get; } = [];
+
     public Task<bool> NewChatMessageAsync(long messageId)
     {
         ChatMessages.Add(messageId);
@@ -109,6 +111,12 @@ public class RecordingNotifier : IAdoptionNotifier
     public Task<bool> ListingQuestionAnsweredAsync(int questionId)
     {
         QuestionsAnswered.Add(questionId);
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> AdoptionUpdatePostedAsync(int updateId)
+    {
+        AdoptionUpdatesPosted.Add(updateId);
         return Task.FromResult(true);
     }
 }

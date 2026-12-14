@@ -41,6 +41,18 @@ public record ChatMessageView(long Id, string? SenderId, bool Mine, bool IsSyste
 /// <summary>One chronological slice of a conversation's messages, oldest first, plus whether earlier history exists.</summary>
 public record ChatMessagePage(IReadOnlyList<ChatMessageView> Messages, bool HasOlder);
 
+/// <summary>One post-adoption milestone or photo update in a conversation.</summary>
+public record AdoptionUpdateView(
+    int Id,
+    string AuthorId,
+    string AuthorName,
+    string? AuthorVerifiedBadge,
+    bool Mine,
+    AdoptionMilestone Milestone,
+    string? Note,
+    string? PhotoUrl,
+    DateTimeOffset CreatedAt);
+
 public enum ChatSendStatus
 {
     Sent,

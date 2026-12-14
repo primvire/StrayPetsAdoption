@@ -287,6 +287,49 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.ToTable("AdoptionConversations", (string)null);
                 });
 
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.AdoptionUpdate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AuthorId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("ConversationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Milestone")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("ConversationId", "CreatedAt");
+
+                    b.ToTable("AdoptionUpdates", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AdoptionUpdates_Milestone", "[Milestone] IN (N'JustSharing', N'FirstWeek', N'VetCheckup', N'OneMonth', N'Anniversary')");
+                        });
+                });
+
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -1120,6 +1163,25 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.Navigation("Pet");
 
                     b.Navigation("Rescuer");
+                });
+
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.AdoptionUpdate", b =>
+                {
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.AdoptionConversation", "Conversation")
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Conversation");
                 });
 
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", b =>

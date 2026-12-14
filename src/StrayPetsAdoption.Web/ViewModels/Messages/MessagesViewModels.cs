@@ -7,7 +7,12 @@ namespace StrayPetsAdoption.Web.ViewModels.Messages;
 
 public record InboxViewModel(PagedResult<InboxItem> Results, string? Search, bool UnreadOnly);
 
-public record ConversationViewModel(ChatThread Thread, IReadOnlyList<ChatMessageView> Messages, bool HasOlder = false, long? BeforeId = null)
+public record ConversationViewModel(
+    ChatThread Thread,
+    IReadOnlyList<ChatMessageView> Messages,
+    bool HasOlder = false,
+    long? BeforeId = null,
+    IReadOnlyList<AdoptionUpdateView>? Updates = null)
 {
     public static IReadOnlyList<string> QuickReplies { get; } =
     [

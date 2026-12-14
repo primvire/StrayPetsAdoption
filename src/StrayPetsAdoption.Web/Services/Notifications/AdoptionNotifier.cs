@@ -38,6 +38,9 @@ public interface IAdoptionNotifier
 
     /// <summary>Tells the asker when the pet owner replies to their listing question.</summary>
     Task<bool> ListingQuestionAnsweredAsync(int questionId);
+
+    /// <summary>Tells the counterpart when a post-adoption check-in or photo update is shared.</summary>
+    Task<bool> AdoptionUpdatePostedAsync(int updateId);
 }
 
 public class AdoptionNotifier(
@@ -209,6 +212,39 @@ public class AdoptionNotifier(
             await emailSender.SendAsync(Composer.ListingQuestionAnswered(question.Pet, rescuer, asker, question.QuestionText, question.AnswerText));
             return true;
         }, $"Question answer email for question {questionId}");
+
+    public Task<bool> AdoptionUpdatePostedAsync(int updateId) =>
+        TryNotifyAsync(async () =>
+        {
+            var update = await db.AdoptionUpdates
+                .AsNoTracking()
+                .Include(u => u.Author)
+                .Include(u => u.Conversation!.Pet)
+                .Include(u => u.Conversation!.Adopter)
+                .Include(u => u.Conversation!.Rescuer)
+                .SingleOrDefaultAsync(u => u.Id == updateId);
+            if (update?.Author is null || update.Conversation?.Pet is null)
+            {
+                return false;
+            }
+
+            var recipient = update.AuthorId == update.Conversation.AdopterId
+                ? update.Conversation.Rescuer
+                : update.Conversation.Adopter;
+            if (recipient is null || recipient.IsSuspended || !recipient.EmailConfirmed || string.IsNullOrWhiteSpace(recipient.Email))
+            {
+                return false;
+            }
+
+            await emailSender.SendAsync(Composer.AdoptionUpdatePosted(
+                update.Conversation.Pet,
+                update.Author,
+                recipient,
+                update.Milestone,
+                update.Note,
+                ChatPath(update.ConversationId)));
+            return true;
+        }, $"Adoption update email for update {updateId}");
 
     private async Task<bool> TryNotifyAsync(Func<Task<bool>> send, string description)
     {

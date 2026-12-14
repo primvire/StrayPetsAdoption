@@ -27,6 +27,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<PetQuestion> PetQuestions => Set<PetQuestion>();
 
+    public DbSet<AdoptionUpdate> AdoptionUpdates => Set<AdoptionUpdate>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder); // Must run first: configures the Identity tables.

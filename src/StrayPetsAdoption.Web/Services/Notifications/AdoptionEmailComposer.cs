@@ -290,6 +290,25 @@ public class AdoptionEmailComposer(string baseUrl)
             links);
     }
 
+    /// <summary>To the adoption counterpart: a post-adoption milestone or photo update was shared.</summary>
+    public EmailMessage AdoptionUpdatePosted(Pet pet, ApplicationUser author, ApplicationUser recipient, AdoptionMilestone milestone, string? note, string conversationPath)
+    {
+        var label = PetDisplay.Name(milestone);
+        var summary = $"{author.DisplayName} shared a \"{label}\" update for {pet.Name}.";
+        var links = new (string Label, string Url)[]
+        {
+            ("View update", $"{_baseUrl}{conversationPath}#updates"),
+        };
+
+        return BuildNotice(
+            recipient,
+            $"New {label.ToLowerInvariant()} update for {pet.Name}",
+            summary,
+            note is null ? null : "Update note",
+            note,
+            links);
+    }
+
     private static EmailMessage BuildNotice(
         ApplicationUser recipient,
         string subject,

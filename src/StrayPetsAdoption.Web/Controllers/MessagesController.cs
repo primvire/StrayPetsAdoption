@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using StrayPetsAdoption.Web.Hosting;
 using StrayPetsAdoption.Web.Models.Common;
+using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Services.Chat;
 using StrayPetsAdoption.Web.ViewModels.Messages;
 
@@ -14,7 +15,7 @@ namespace StrayPetsAdoption.Web.Controllers;
 /// </summary>
 [Authorize]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class MessagesController(IChatService chat) : Controller
+public class MessagesController(IChatService chat, IAdoptionUpdateService? updates = null) : Controller
 {
     // Above the 5 MB photo limit, so a slightly larger file receives the photo-size error instead of HTTP 413.
     private const int MaxSendBytes = 10 * 1024 * 1024;
@@ -45,7 +46,8 @@ public class MessagesController(IChatService chat) : Controller
             await chat.MarkReadAsync(id, UserId);
         }
 
-        return View(new ConversationViewModel(thread, page.Messages, page.HasOlder, beforeId));
+        var postUpdates = updates is null ? [] : await updates.ListAsync(id, UserId, IsAdmin) ?? [];
+        return View(new ConversationViewModel(thread, page.Messages, page.HasOlder, beforeId, postUpdates));
     }
 
     /// <summary>Loads an earlier page of messages strictly before <paramref name="beforeId"/>.</summary>
@@ -108,6 +110,26 @@ public class MessagesController(IChatService chat) : Controller
 
     [HttpPost("/Messages/{id:int}/Read")]
     public async Task<IActionResult> Read(int id) => Json(new { marked = await chat.MarkReadAsync(id, UserId) });
+
+    [HttpPost("/Messages/{id:int}/Updates"), RequestSizeLimit(MaxSendBytes), EnableRateLimiting(AuthRateLimiting.ChatPolicyName)]
+    public async Task<IActionResult> PostUpdate(int id, AdoptionMilestone milestone, string? note, IFormFile? photo)
+    {
+        if (updates is null)
+        {
+            return NotFound();
+        }
+
+        var result = await updates.PostAsync(id, UserId, milestone, note, photo);
+        if (result.Status == AdoptionUpdateStatus.NotAllowed)
+        {
+            return NotFound();
+        }
+
+        TempData[TempDataKeys.StatusMessage] = result.Status == AdoptionUpdateStatus.Posted
+            ? "Post-adoption update shared."
+            : result.Error ?? "Could not share the update.";
+        return Redirect($"{Url.Action(nameof(Conversation), new { id })}#updates");
+    }
 
     /// <summary>A chat photo, only for the conversation's participants and administrators.</summary>
     [HttpGet("/Messages/Photo/{fileName}")]
