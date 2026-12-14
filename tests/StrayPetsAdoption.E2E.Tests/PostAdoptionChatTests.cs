@@ -567,5 +567,36 @@ public sealed class PostAdoptionChatTests(PostAdoptionChatWorkflowFixture fixtur
         RetestRecorder.RecordPassed(fixture.UtilitySession, 10, "CHT-11", "ChatRateLimitRecovered",
             $"Hit rate limit on burst message #{hitLimitAt} ('You're sending messages too quickly. Wait a moment.'); sending succeeded again after 61 seconds.",
             rateLimitShot);
+
+        // Phase 4: Post-adoption updates (private photo upload, XSS escaping, participant-only access).
+        var a1UpdateSession = fixture.Adopter1Session;
+        a1UpdateSession.GoTo($"/Messages/{fixture.Conv1Id}#updates");
+        a1UpdateSession.WaitVisible(By.Id("update-form"));
+        a1UpdateSession.WaitExists(By.Id("update-photo")).SendKeys(fixture.Files.FakeJpg);
+        a1UpdateSession.Type(By.Id("update-note"), "Bad upload check");
+        a1UpdateSession.ClickAndWaitForReload(By.XPath("//form[@id='update-form']//button[@type='submit']"));
+        Assert.Contains("The photo must be a valid JPEG, PNG or WebP image", a1UpdateSession.GetStatusMessage());
+
+        new OpenQA.Selenium.Support.UI.SelectElement(a1UpdateSession.WaitVisible(By.Id("update-milestone"))).SelectByText("First week home");
+        a1UpdateSession.WaitExists(By.Id("update-photo")).SendKeys(fixture.Files.PetJpg);
+        a1UpdateSession.Type(By.Id("update-note"), "Settling in nicely! <b>bold</b>");
+        a1UpdateSession.ClickAndWaitForReload(By.XPath("//form[@id='update-form']//button[@type='submit']"));
+        Assert.Equal("Post-adoption update shared.", a1UpdateSession.GetStatusMessage());
+
+        var updatesText = a1UpdateSession.WaitVisible(By.Id("updates")).Text;
+        Assert.Contains("First week home", updatesText);
+        Assert.Contains("Settling in nicely! <b>bold</b>", updatesText);
+        var updateImgSrc = a1UpdateSession.WaitVisible(By.CssSelector("#updates img")).GetAttribute("src")!;
+        Assert.Contains("/Messages/Photo/", updateImgSrc);
+
+        // Non-participant cannot open the private update photo.
+        var updatePhotoPath = new Uri(updateImgSrc).PathAndQuery;
+        fixture.UtilitySession.GoTo(updatePhotoPath);
+        Assert.Contains("Error 404", fixture.UtilitySession.WaitVisible(By.CssSelector("main")).Text);
+
+        // Rescuer 1 sees the shared update and photo.
+        fixture.Rescuer1Session.GoTo($"/Messages/{fixture.Conv1Id}#updates");
+        Assert.Contains("Settling in nicely! <b>bold</b>", fixture.Rescuer1Session.WaitVisible(By.Id("updates")).Text);
+        Assert.NotEmpty(fixture.Rescuer1Session.Driver.FindElements(By.CssSelector("#updates img")));
     }
 }

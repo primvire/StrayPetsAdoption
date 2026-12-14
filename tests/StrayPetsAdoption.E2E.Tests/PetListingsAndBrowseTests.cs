@@ -1364,6 +1364,42 @@ public sealed class PetListingsAndBrowseTests(PetListingsAndBrowseFixture fx)
             var rejectedText = fx.AdopterSession.WaitVisible(By.CssSelector("main")).Text;
             Assert.Contains($"Reunite-{fx.RunId}", rejectedText);
         });
+
+    [Fact, TestPriority(8)]
+    public Task Step08_Phase4_ListingQuestionsAndAnswers() =>
+        fx.RunWithScreenshotOnFailureAsync(nameof(Step08_Phase4_ListingQuestionsAndAnswers), async () =>
+        {
+            // Adopter asks a question containing script markup -> rendered safely as plain text.
+            var detailsAdopter = new PetDetailsPage(fx.AdopterSession);
+            detailsAdopter.Open(fx.Pet1Id);
+            fx.AdopterSession.Type(By.Id("pet-question-input"), "Is she vaccinated? <script>alert(1)</script>");
+            fx.AdopterSession.ClickAndWaitForReload(By.XPath("//button[normalize-space()='Post question']"));
+            Assert.Equal("Your question was posted and the rescuer has been notified.", fx.AdopterSession.GetStatusMessage());
+            Assert.Contains("Is she vaccinated? <script>alert(1)</script>", fx.AdopterSession.WaitVisible(By.Id("questions")).Text);
+
+            if (fx.Helper.CanReadOtpFromLog)
+            {
+                var askedEmails = await fx.Helper.ReadLoggedEmailsAsync(fx.Rescuer1.Email, "New question about", TimeSpan.FromSeconds(5));
+                Assert.NotEmpty(askedEmails);
+            }
+
+            // Rescuer 1 answers on listing details -> Adopter sees the reply and receives notification email.
+            var detailsRescuer = new PetDetailsPage(fx.Rescuer1Session);
+            detailsRescuer.Open(fx.Pet1Id);
+            fx.Rescuer1Session.Type(By.CssSelector("#questions input[name='answer']"), "Yes, all shots up to date!");
+            fx.Rescuer1Session.ClickAndWaitForReload(By.XPath("//section[@id='questions']//button[normalize-space()='Reply']"));
+            Assert.Equal("Reply saved and the member was notified.", fx.Rescuer1Session.GetStatusMessage());
+            Assert.Contains("Yes, all shots up to date!", fx.Rescuer1Session.WaitVisible(By.Id("questions")).Text);
+
+            // Adopter deletes their question via confirmation modal.
+            detailsAdopter.Open(fx.Pet1Id);
+            Assert.Contains("Yes, all shots up to date!", fx.AdopterSession.WaitVisible(By.Id("questions")).Text);
+            fx.AdopterSession.Click(By.XPath("//section[@id='questions']//button[normalize-space()='Remove']"));
+            fx.AdopterSession.WaitVisible(By.Id("confirm-action-submit"));
+            fx.AdopterSession.ClickAndWaitForReload(By.Id("confirm-action-submit"));
+            Assert.Equal("Question removed.", fx.AdopterSession.GetStatusMessage());
+            Assert.Contains("Questions & Answers (0)", fx.AdopterSession.WaitVisible(By.Id("questions")).Text);
+        });
 }
 
 internal static class PetFormPageExtensions
