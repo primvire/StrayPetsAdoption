@@ -93,7 +93,10 @@
         </div>
     </div>
 </form>
-<form asp-action="@action" asp-route-id="@pet.Id" method="post" id="moderation-form" hidden></form>
+<form asp-action="@action" asp-route-id="@pet.Id" method="post" id="moderation-form" hidden
+      data-confirm="@(pet.IsRemovedByAdmin ? "Restore this listing to public view?" : "Remove this listing from public view?")"
+      data-confirm-label="@action Listing"
+      data-confirm-style="@(pet.IsRemovedByAdmin ? "btn-success" : "btn-danger")"></form>
 
 <div class="mt-5">
     <partial name="_History" model="Model.History" />

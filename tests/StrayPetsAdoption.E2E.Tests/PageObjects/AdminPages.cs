@@ -89,7 +89,7 @@ public sealed class AdminReviewPage(BrowserSession session)
     public void ApproveDocument(string documentType)
     {
         var approveButton = By.XPath($"//form[.//input[@name='Type' and @value='{documentType}']]//button[normalize-space()='Approve']");
-        session.ClickAndWaitForReload(approveButton);
+        session.ConfirmAndWaitForReload(approveButton);
     }
 
     public void RejectDocument(string documentType, string reason, bool bypassHtmlRequired = false)
@@ -109,7 +109,7 @@ public sealed class AdminReviewPage(BrowserSession session)
             input.SendKeys(reason);
         }
 
-        session.ClickAndWaitForReload(rejectBtnBy);
+        session.ConfirmAndWaitForReload(rejectBtnBy);
     }
 }
 
@@ -158,14 +158,14 @@ public sealed class AdminUsersPage(BrowserSession session)
         var input = session.WaitVisible(By.Id("Reason"));
         ((IJavaScriptExecutor)session.Driver).ExecuteScript("arguments[0].removeAttribute('required');", input);
         input.Clear();
-        session.ClickAndWaitForReload(By.XPath("//button[normalize-space()='Suspend account']"));
+        session.ConfirmAndWaitForReload(By.XPath("//button[normalize-space()='Suspend account']"));
     }
 
     public void SuspendByEmail(string email, string reason)
     {
         OpenDetailsByEmail(email);
         session.Type(By.Id("Reason"), reason);
-        session.ClickAndWaitForReload(By.XPath("//button[normalize-space()='Suspend account']"));
+        session.ConfirmAndWaitForReload(By.XPath("//button[normalize-space()='Suspend account']"));
         session.WaitUntil(d => d.PageSource.Contains("Account suspended."), "Expected suspension confirmation.");
     }
 
@@ -173,7 +173,7 @@ public sealed class AdminUsersPage(BrowserSession session)
     {
         OpenDetailsByEmail(email);
         session.Type(By.Id("Reason"), reason);
-        session.ClickAndWaitForReload(By.XPath("//button[normalize-space()='Reinstate account']"));
+        session.ConfirmAndWaitForReload(By.XPath("//button[normalize-space()='Reinstate account']"));
         session.WaitUntil(d => d.PageSource.Contains("Account reinstated."), "Expected reinstatement confirmation.");
     }
 
@@ -310,7 +310,7 @@ public sealed class AdminListingsPage(BrowserSession session)
     {
         Inspect(petId);
         session.Type(By.Id("ModerationReason"), reason);
-        session.ClickAndWaitForReload(By.XPath("//button[@form='moderation-form' and normalize-space()='Remove Listing']"));
+        session.ConfirmAndWaitForReload(By.XPath("//button[@form='moderation-form' and normalize-space()='Remove Listing']"));
         session.WaitUntil(d => d.PageSource.Contains("Removed by admin"), "Expected listing to be marked removed.");
     }
 
@@ -318,7 +318,7 @@ public sealed class AdminListingsPage(BrowserSession session)
     {
         Inspect(petId);
         session.Type(By.Id("ModerationReason"), reason);
-        session.ClickAndWaitForReload(By.XPath("//button[@form='moderation-form' and normalize-space()='Restore Listing']"));
+        session.ConfirmAndWaitForReload(By.XPath("//button[@form='moderation-form' and normalize-space()='Restore Listing']"));
         session.WaitUntil(d => d.PageSource.Contains("Listing restored."), "Expected listing to be restored.");
     }
 

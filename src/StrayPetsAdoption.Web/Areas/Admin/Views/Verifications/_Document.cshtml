@@ -19,12 +19,14 @@ else
     <p><a href="@downloadUrl">Download</a></p>
     @if (Model.IsPending)
     {
-        <form method="post" asp-action="Approve" asp-route-id="@Model.UserId" class="mb-2">
+        <form method="post" asp-action="Approve" asp-route-id="@Model.UserId" class="mb-2"
+              data-confirm="Approve this document?" data-confirm-label="Approve" data-confirm-style="btn-success">
             <input type="hidden" name="Type" value="@Model.Type" />
             <input type="hidden" name="FileName" value="@Model.FileName" />
             <button type="submit" class="btn btn-success">Approve</button>
         </form>
-        <form method="post" asp-action="Reject" asp-route-id="@Model.UserId" class="col-md-6">
+        <form method="post" asp-action="Reject" asp-route-id="@Model.UserId" class="col-md-6"
+              data-confirm="Reject this document?" data-confirm-label="Reject">
             <input type="hidden" name="Type" value="@Model.Type" />
             <input type="hidden" name="FileName" value="@Model.FileName" />
             <input name="Reason" required maxlength="500" class="form-control mb-2" placeholder="Rejection reason" aria-label="Rejection reason" />

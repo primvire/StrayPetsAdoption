@@ -17,7 +17,10 @@
 @if (user.Role is not null)
 {
     <p><a asp-controller="Verifications" asp-action="Review" asp-route-id="@user.Id">Verification documents</a></p>
-    <form asp-action="@action" asp-route-id="@user.Id" method="post" class="col-md-6">
+    <form asp-action="@action" asp-route-id="@user.Id" method="post" class="col-md-6"
+          data-confirm="@(user.IsSuspended ? "Reinstate this account and make their listings visible again?" : "Suspend this account, end active sessions, and hide their listings?")"
+          data-confirm-label="@action account"
+          data-confirm-style="@(user.IsSuspended ? "btn-success" : "btn-danger")">
         <label for="Reason" class="form-label">Reason</label>
         <input id="Reason" name="Reason" required maxlength="500" class="form-control mb-2" />
         <button type="submit" class="btn @(user.IsSuspended ? "btn-success" : "btn-danger")">@action account</button>

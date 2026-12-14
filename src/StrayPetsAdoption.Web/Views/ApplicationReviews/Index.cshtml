@@ -42,9 +42,12 @@
                     <input type="hidden" name="petId" value="@Model.Id" />
                     @if (!Model.IsRemovedByAdmin && !isSuspended)
                     {
-                        <button type="submit" asp-action="Approve" asp-route-id="@application.Id" class="btn btn-success">Approve</button>
+                        <button type="submit" asp-action="Approve" asp-route-id="@application.Id" class="btn btn-success"
+                                data-confirm="Approve this adoption application? The pet will be marked adopted and all other pending applications will be closed."
+                                data-confirm-label="Approve" data-confirm-style="btn-success">Approve</button>
                     }
-                    <button type="submit" asp-action="Reject" asp-route-id="@application.Id" class="btn btn-outline-danger">Reject</button>
+                    <button type="submit" asp-action="Reject" asp-route-id="@application.Id" class="btn btn-outline-danger"
+                            data-confirm="Reject this adoption application?" data-confirm-label="Reject">Reject</button>
                 </form>
             }
         </div>

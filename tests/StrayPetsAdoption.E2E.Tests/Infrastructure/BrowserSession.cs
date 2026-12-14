@@ -177,9 +177,44 @@ public sealed class BrowserSession : IDisposable
     /// </summary>
     public void ClickAndWaitForReload(By by)
     {
-        var previousAnchor = Driver.FindElements(By.CssSelector("main")).FirstOrDefault()
-            ?? Driver.FindElement(By.TagName("body"));
+        var previousAnchor = CaptureReloadAnchor();
         Click(by);
+        WaitForReloadAfter(previousAnchor);
+    }
+
+    public void ConfirmAndWaitForReload(By by)
+    {
+        ConfirmElementAndWaitForReload(WaitVisible(by));
+    }
+
+    public void ConfirmElementAndWaitForReload(IWebElement element)
+    {
+        var previousAnchor = CaptureReloadAnchor();
+        ScrollIntoView(element);
+        try
+        {
+            element.Click();
+        }
+        catch (ElementClickInterceptedException)
+        {
+            ((IJavaScriptExecutor)Driver).ExecuteScript("arguments[0].click();", element);
+        }
+
+        SlowPause();
+        if (Equals(((IJavaScriptExecutor)Driver).ExecuteScript("return typeof bootstrap !== 'undefined';"), true))
+        {
+            Click(By.Id("confirm-action-submit"));
+        }
+
+        WaitForReloadAfter(previousAnchor);
+    }
+
+    private IWebElement CaptureReloadAnchor() =>
+        Driver.FindElements(By.CssSelector("main")).FirstOrDefault()
+        ?? Driver.FindElement(By.TagName("body"));
+
+    private void WaitForReloadAfter(IWebElement previousAnchor)
+    {
         WaitUntil(_ =>
         {
             try

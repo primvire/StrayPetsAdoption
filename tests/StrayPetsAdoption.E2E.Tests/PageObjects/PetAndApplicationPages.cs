@@ -269,24 +269,14 @@ public sealed class ApplicationReviewsPage(BrowserSession session)
     {
         var card = FindCardForApplicant(applicantFullName);
         var btn = card.FindElement(By.XPath(".//button[normalize-space()='Approve']"));
-        var anchor = session.WaitVisible(By.CssSelector("main"));
-        session.ScrollIntoView(btn);
-        btn.Click();
-        session.WaitUntil(_ => { try { return !anchor.Displayed && false; } catch (StaleElementReferenceException) { return true; } });
-        session.WaitUntil(d => ((IJavaScriptExecutor)d).ExecuteScript("return document.readyState")?.ToString() == "complete");
-        session.WaitVisible(By.CssSelector("main"));
+        session.ConfirmElementAndWaitForReload(btn);
     }
 
     public void RejectForApplicant(string applicantFullName)
     {
         var card = FindCardForApplicant(applicantFullName);
         var btn = card.FindElement(By.XPath(".//button[normalize-space()='Reject']"));
-        var anchor = session.WaitVisible(By.CssSelector("main"));
-        session.ScrollIntoView(btn);
-        btn.Click();
-        session.WaitUntil(_ => { try { return !anchor.Displayed && false; } catch (StaleElementReferenceException) { return true; } });
-        session.WaitUntil(d => ((IJavaScriptExecutor)d).ExecuteScript("return document.readyState")?.ToString() == "complete");
-        session.WaitVisible(By.CssSelector("main"));
+        session.ConfirmElementAndWaitForReload(btn);
     }
 
     public int CountDecisionButtons() =>

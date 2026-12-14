@@ -456,7 +456,7 @@ public sealed partial class EmailsAndModerationTests(EmailsAndModerationFixture 
 
             fx.AdminSession.WaitVisible(By.Id("Name")).Clear();
             fx.AdminSession.Type(By.Id("ModerationReason"), "Removed even with empty Name");
-            fx.AdminSession.ClickAndWaitForReload(By.XPath("//button[@form='moderation-form' and normalize-space()='Remove Listing']"));
+            fx.AdminSession.ConfirmAndWaitForReload(By.XPath("//button[@form='moderation-form' and normalize-space()='Remove Listing']"));
             Assert.Equal("Listing removed from public view.", fx.AdminSession.GetStatusMessage());
             RetestRecorder.RecordPassed(fx.AdminSession, 5, "MOD-28", "RemoveWorksIndependentlyWithEmptyName",
                 "Save Changes without reason refused ('Enter a reason.') without removing listing; Remove Listing succeeded even with cleared Name.",

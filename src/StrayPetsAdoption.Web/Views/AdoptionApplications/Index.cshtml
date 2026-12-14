@@ -38,7 +38,9 @@ else
                     }
                     @if (application.Status == ApplicationStatus.Pending)
                     {
-                        <form asp-action="Withdraw" asp-route-id="@application.Id" method="post">
+                        <form asp-action="Withdraw" asp-route-id="@application.Id" method="post"
+                              data-confirm="Cancel this adoption application? You can apply again later while the pet is open."
+                              data-confirm-label="Cancel application">
                             <button type="submit" class="btn btn-sm btn-outline-danger">Cancel application</button>
                         </form>
                     }

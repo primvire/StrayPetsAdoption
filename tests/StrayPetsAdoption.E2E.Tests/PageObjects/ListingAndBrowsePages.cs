@@ -147,11 +147,7 @@ public sealed class PetFormPage(BrowserSession session)
     {
         var tiles = session.Driver.FindElements(By.CssSelector("ul[aria-label='Photos of the listing'] li.photo-tile"));
         var btn = tiles[index].FindElement(By.XPath(".//button[normalize-space()='Delete']"));
-        session.ScrollIntoView(btn);
-        var anchor = session.WaitVisible(By.CssSelector("main"));
-        btn.Click();
-        session.WaitUntil(_ => { try { return !anchor.Displayed && false; } catch (StaleElementReferenceException) { return true; } });
-        session.WaitVisible(By.CssSelector("main"));
+        session.ConfirmElementAndWaitForReload(btn);
     }
 
     public int CountExistingDeleteButtons() =>
@@ -208,11 +204,7 @@ public sealed class PetPhotosPage(BrowserSession session)
     {
         var cards = session.Driver.FindElements(By.CssSelector("main .row .card"));
         var btn = cards[cardIndex].FindElement(By.XPath(".//button[normalize-space()='Delete']"));
-        session.ScrollIntoView(btn);
-        var anchor = session.WaitVisible(By.CssSelector("main"));
-        btn.Click();
-        session.WaitUntil(_ => { try { return !anchor.Displayed && false; } catch (StaleElementReferenceException) { return true; } });
-        session.WaitVisible(By.CssSelector("main"));
+        session.ConfirmElementAndWaitForReload(btn);
     }
 }
 
@@ -413,14 +405,14 @@ public sealed class AdopterApplicationsPage(BrowserSession session)
     public void WithdrawFirstPending()
     {
         Open();
-        session.ClickAndWaitForReload(By.XPath("(//button[normalize-space()='Cancel application' or normalize-space()='Withdraw'])[1]"));
+        session.ConfirmAndWaitForReload(By.XPath("(//button[normalize-space()='Cancel application' or normalize-space()='Withdraw'])[1]"));
     }
 
     public void WithdrawForPet(string petName)
     {
         Open();
         var btn = By.XPath($"//table//tr[contains(., '{petName}')]//button[normalize-space()='Cancel application']");
-        session.ClickAndWaitForReload(btn);
+        session.ConfirmAndWaitForReload(btn);
     }
 
     public string? GetOpenChatHrefForPet(string petName)

@@ -34,7 +34,8 @@
                         }
                         @if (photos.Count > 1)
                         {
-                            <form asp-action="RemovePhoto" asp-route-id="@Model.Id" method="post">
+                            <form asp-action="RemovePhoto" asp-route-id="@Model.Id" method="post"
+                                  data-confirm="Delete this photo from the listing?" data-confirm-label="Delete photo">
                                 <input type="hidden" name="photoId" value="@photo.Id" />
                                 <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
                             </form>

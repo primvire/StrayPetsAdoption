@@ -33,7 +33,9 @@
                         @if (Model.ExistingPhotos.Count > 1)
                         {
                             <button type="submit" form="photo-delete-@photo.Id" class="photo-chip photo-chip-danger"
-                                    aria-label="Delete this photo">Delete</button>
+                                    aria-label="Delete this photo"
+                                    data-confirm="Delete this photo now? Any unsaved listing changes on this page will be discarded."
+                                    data-confirm-label="Delete photo">Delete</button>
                         }
                     </div>
                 </li>
