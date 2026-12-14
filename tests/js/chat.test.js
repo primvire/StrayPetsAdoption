@@ -2,7 +2,7 @@
 // Usage, from the repository folder: node tests/js/chat.test.js
 "use strict";
 const path = require("path");
-const { linkify, isSafeHttps, newMessages, shouldSend, LINK_REL } = require(path.resolve(__dirname, "../../src/StrayPetsAdoption.Web/wwwroot/js/chat.js"));
+const { linkify, isSafeHttps, newMessages, shouldSend, validateChatPhoto, LINK_REL } = require(path.resolve(__dirname, "../../src/StrayPetsAdoption.Web/wwwroot/js/chat.js"));
 
 let failures = 0;
 const check = (name, ok, detail) => { console.log(ok ? "PASS" : "FAIL", name, ok ? "" : JSON.stringify(detail)); if (!ok) failures++; };
@@ -30,6 +30,10 @@ check("Enter sends", shouldSend({ key: "Enter", shiftKey: false, isComposing: fa
 check("Shift+Enter adds a line", !shouldSend({ key: "Enter", shiftKey: true, isComposing: false }));
 check("Enter while composing (input methods) does not send", !shouldSend({ key: "Enter", shiftKey: false, isComposing: true }));
 check("other keys do not send", !shouldSend({ key: "a", shiftKey: false, isComposing: false }));
+
+check("valid chat photo passes", validateChatPhoto({ name: "cat.jpg", type: "image/jpeg", size: 1024 }, 5 * 1024 * 1024) === null);
+check("oversized chat photo rejected", validateChatPhoto({ name: "big.jpg", type: "image/jpeg", size: 6 * 1024 * 1024 }, 5 * 1024 * 1024) === "The photo must be 5 MB or smaller.");
+check("invalid chat photo type rejected", validateChatPhoto({ name: "bad.gif", type: "image/gif", size: 1024 }, 5 * 1024 * 1024) === "The photo must be a .jpg, .jpeg, .png or .webp file.");
 
 console.log(failures === 0 ? "all passed" : `${failures} failed`);
 process.exit(failures === 0 ? 0 : 1);

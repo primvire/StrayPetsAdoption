@@ -6,6 +6,17 @@
 
     const POLL_MS = 5000;
     const LINK_REL = "nofollow noopener noreferrer ugc";
+    const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+    const ALLOWED_EXT = /\.(jpe?g|png|webp)$/i;
+    const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
+
+    function validateChatPhoto(file, maxBytes) {
+        if (!file) return null;
+        const typeOk = file.type ? ALLOWED_TYPES.has(file.type.toLowerCase()) : ALLOWED_EXT.test(file.name || "");
+        if (!typeOk) return "The photo must be a .jpg, .jpeg, .png or .webp file.";
+        if (file.size > (maxBytes || DEFAULT_MAX_BYTES)) return "The photo must be 5 MB or smaller.";
+        return null;
+    }
 
     /** Splits text into plain parts and https:// links. Trailing punctuation stays outside the link. */
     function linkify(text) {
@@ -48,7 +59,7 @@
     }
 
     if (typeof module !== "undefined" && module.exports) {
-        module.exports = { linkify, isSafeHttps, newMessages, shouldSend, LINK_REL };
+        module.exports = { linkify, isSafeHttps, newMessages, shouldSend, validateChatPhoto, LINK_REL };
         return;
     }
 
@@ -192,6 +203,8 @@
     const count = document.getElementById("count");
     const error = document.getElementById("send-error");
     const clientId = document.getElementById("client-message-id");
+    const submitBtn = form.querySelector("button[type='submit']");
+    const maxPhotoBytes = Number(photo?.dataset.maxBytes) || DEFAULT_MAX_BYTES;
     let pendingId = null;
     let sending = false;
 
@@ -212,7 +225,8 @@
 
     photo.addEventListener("change", () => {
         const file = photo.files[0];
-        if (!file) { preview.hidden = true; return; }
+        if (!file) { preview.hidden = true; error.textContent = ""; return; }
+        error.textContent = validateChatPhoto(file, maxPhotoBytes) || "";
         const img = preview.querySelector("img");
         if (img.src) URL.revokeObjectURL(img.src);
         img.src = URL.createObjectURL(file);
@@ -221,13 +235,18 @@
     document.getElementById("photo-clear").addEventListener("click", () => {
         photo.value = "";
         preview.hidden = true;
+        error.textContent = "";
     });
 
     form.addEventListener("submit", async event => {
         event.preventDefault();
         if (sending) return;
-        if (!body.value.trim() && !photo.files.length) { error.textContent = "Type a message or choose a photo."; return; }
+        const selectedFile = photo.files[0];
+        if (!body.value.trim() && !selectedFile) { error.textContent = "Type a message or choose a photo."; return; }
+        const photoErr = validateChatPhoto(selectedFile, maxPhotoBytes);
+        if (photoErr) { error.textContent = photoErr; pendingId = null; return; }
         sending = true;
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Sending…"; }
         error.textContent = "";
         // The same id is reused if this send is retried, so the server stores the message once.
         pendingId = pendingId || newClientId();
@@ -249,6 +268,7 @@
             error.textContent = "No connection. Press Send again; the message will not be sent twice.";
         } finally {
             sending = false;
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Send"; }
         }
     });
 })(typeof window !== "undefined" ? window : globalThis);
