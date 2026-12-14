@@ -90,7 +90,8 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos,
     }
 
     public async Task<PetSaveResult> UpdateAsync(
-        int petId, string rescuerId, PetDetails details, byte[] rowVersion, bool fosterNeeded = false)
+        int petId, string rescuerId, PetDetails details, byte[] rowVersion, bool fosterNeeded = false,
+        IReadOnlyList<IFormFile>? newPhotos = null)
     {
         var pet = await FindEditableAsync(petId, rescuerId);
         if (pet is null)
@@ -108,17 +109,44 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos,
             return PetSaveResult.InvalidLocation;
         }
 
+        List<string> addedUrls = [];
+        if (newPhotos is { Count: > 0 })
+        {
+            if (PhotoCountError(newPhotos.Count, pet.Photos.Count) is { } countError)
+            {
+                return PetSaveResult.InvalidPhoto(countError);
+            }
+
+            if (!pet.RowVersion.SequenceEqual(rowVersion))
+            {
+                return PetSaveResult.Conflict;
+            }
+
+            var (urls, photoError) = await SaveAllAsync(newPhotos);
+            if (photoError is not null)
+            {
+                return PetSaveResult.InvalidPhoto(photoError);
+            }
+
+            addedUrls = urls;
+        }
+
         located.ApplyTo(pet);
         pet.SetFosterNeeded(fosterNeeded, await db.HasPendingApplicationsAsync(pet.Id));
+        foreach (var url in addedUrls)
+        {
+            pet.AddPhoto(url);
+        }
 
         // The save succeeds only if nobody changed the listing since the form was opened.
         db.Entry(pet).Property(p => p.RowVersion).OriginalValue = rowVersion;
         try
         {
-            await db.SaveChangesAsync();
+            await SaveOrDiscardPhotosAsync(addedUrls);
         }
         catch (DbUpdateConcurrencyException)
         {
+            addedUrls.ForEach(photos.Delete);
             return PetSaveResult.Conflict;
         }
 

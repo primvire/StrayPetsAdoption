@@ -130,7 +130,7 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
             return View(WithPhotos(model, pet));
         }
 
-        var result = await pets.UpdateAsync(id, RescuerId, model.ToDetails(), model.GetRowVersion(), model.FosterNeeded);
+        var result = await pets.UpdateAsync(id, RescuerId, model.ToDetails(), model.GetRowVersion(), model.FosterNeeded, model.Photos);
         if (result.IsUnverified)
         {
             return RedirectToVerification();
@@ -139,6 +139,12 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
         if (result.IsInvalidLocation)
         {
             ModelState.AddModelError(nameof(model.CityOrMunicipality), Services.Pets.PetLocation.Required);
+            return View(WithPhotos(model, pet));
+        }
+
+        if (result.PhotoError is not null)
+        {
+            ModelState.AddModelError(nameof(model.Photos), result.PhotoError);
             return View(WithPhotos(model, pet));
         }
 
@@ -153,13 +159,6 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
         if (result.PetId is null)
         {
             return NotFound();
-        }
-
-        // The details are saved; new photos are added after, all or none.
-        if (model.Photos.Count > 0 && (await pets.AddPhotosAsync(id, RescuerId, model.Photos)).Error is { } photoError)
-        {
-            TempData[TempDataKeys.StatusMessage] = $"Your changes were saved, but the new photos were not added. {photoError}";
-            return RedirectToAction(nameof(Edit), new { id });
         }
 
         return RedirectWithMessage(model.Photos.Count > 0 ? "Listing and photos updated." : "Listing updated.");

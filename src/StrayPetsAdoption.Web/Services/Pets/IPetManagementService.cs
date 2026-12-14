@@ -24,8 +24,10 @@ public interface IPetManagementService
     Task<PetSaveResult> CreateAsync(
         string rescuerId, PetDetails details, IReadOnlyList<IFormFile> photos, int primaryIndex = 0, bool fosterNeeded = false);
 
-    /// <summary>Fails with a conflict when the listing changed after <paramref name="rowVersion"/> was read.</summary>
-    Task<PetSaveResult> UpdateAsync(int petId, string rescuerId, PetDetails details, byte[] rowVersion, bool fosterNeeded = false);
+    /// <summary>Fails with a conflict when the listing changed after <paramref name="rowVersion"/> was read. New photos are checked before any change is saved.</summary>
+    Task<PetSaveResult> UpdateAsync(
+        int petId, string rescuerId, PetDetails details, byte[] rowVersion, bool fosterNeeded = false,
+        IReadOnlyList<IFormFile>? newPhotos = null);
 
     /// <summary>Adds photos at the end of the gallery, up to <see cref="Pet.MaxPhotos"/> in all; all or none.</summary>
     Task<PhotoChangeResult> AddPhotosAsync(int petId, string rescuerId, IReadOnlyList<IFormFile> files);

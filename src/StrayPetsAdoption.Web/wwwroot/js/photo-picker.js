@@ -121,4 +121,58 @@
             sync();
         });
     });
+
+    // Keep unsaved listing edits when Make main or Delete triggers a photo postback on Edit.
+    const editForm = document.querySelector("form.listing-form[data-pet-id]");
+    if (editForm && typeof sessionStorage !== "undefined") {
+        const draftKey = `spap-edit-draft-${editForm.dataset.petId}`;
+        const serializeDraft = () => {
+            const fields = [];
+            editForm.querySelectorAll("input, select, textarea").forEach(el => {
+                if (!el.name || el.type === "file" || el.type === "hidden") return;
+                if (el.type === "checkbox" || el.type === "radio") {
+                    fields.push({ name: el.name, value: el.value, checked: el.checked, kind: "check" });
+                } else {
+                    fields.push({ name: el.name, value: el.value, kind: "value" });
+                }
+            });
+            return JSON.stringify(fields);
+        };
+
+        const rawDraft = sessionStorage.getItem(draftKey);
+        if (rawDraft) {
+            sessionStorage.removeItem(draftKey);
+            try {
+                const saved = JSON.parse(rawDraft);
+                if (Array.isArray(saved)) {
+                    saved.forEach(entry => {
+                        if (entry.kind === "check") {
+                            const match = [...editForm.querySelectorAll("input[type='checkbox'], input[type='radio']")]
+                                .find(el => el.name === entry.name && el.value === entry.value);
+                            if (match) match.checked = Boolean(entry.checked);
+                        } else {
+                            const el = editForm.querySelector(`[name="${CSS.escape(entry.name)}"]`);
+                            if (el) {
+                                el.value = entry.value;
+                                if (el.dataset.addressLevel) el.dataset.addressValue = entry.value;
+                                el.dispatchEvent(new Event("change", { bubbles: true }));
+                            }
+                        }
+                    });
+                }
+            } catch {
+                // Ignore corrupt storage values.
+            }
+        }
+
+        document.querySelectorAll("form[id^='photo-main-'], form[id^='photo-delete-']").forEach(photoForm => {
+            photoForm.addEventListener("submit", () => {
+                sessionStorage.setItem(draftKey, serializeDraft());
+            });
+        });
+
+        editForm.addEventListener("submit", () => {
+            sessionStorage.removeItem(draftKey);
+        });
+    }
 })(typeof window !== "undefined" ? window : globalThis);

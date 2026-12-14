@@ -82,6 +82,30 @@ public class MultiPhotoListingTests : IDisposable
         Assert.Empty(_storage.Saved);
     }
 
+    [Fact]
+    public async Task Edit_saves_nothing_when_any_new_photo_is_refused()
+    {
+        var rescuer = await _database.AddUserAsync(UserRole.Rescuer);
+        var pet = await _database.AddPetAsync(rescuer, "OldName");
+        var version = (await _database.GetPetAsync(pet.Id)).RowVersion;
+        var updatedDetails = TestDatabase.DetailsOf(await _database.GetPetAsync(pet.Id), "NewName");
+
+        await using (var db = _database.CreateContext())
+        {
+            var result = await new PetManagementService(db, _storage, TestDatabase.Addresses)
+                .UpdateAsync(pet.Id, rescuer.Id, updatedDetails, version, fosterNeeded: true, [Photo("good.jpg"), Photo("bad.pdf")]);
+
+            Assert.Null(result.PetId);
+            Assert.StartsWith("bad.pdf:", result.PhotoError);
+        }
+
+        var unchanged = await WithPhotosAsync(pet.Id);
+        Assert.Equal("OldName", unchanged.Name);
+        Assert.False(unchanged.IsFosterNeeded);
+        Assert.Single(unchanged.Photos);
+        Assert.Equal(["/uploads/pets/good.jpg"], _storage.Deleted);
+    }
+
     private async Task<PetSaveResult> CreateAsync(string rescuerId, IReadOnlyList<IFormFile> photos, int primaryIndex = 0)
     {
         var template = new Pet

@@ -599,10 +599,12 @@ public sealed class PetListingsAndBrowseTests(PetListingsAndBrowseFixture fx)
                 noJs.Type(By.Id("HealthStatus"), "Updated without JS");
                 noJsForm.ChoosePhotos(fx.Files.FakeJpg);
                 noJsForm.Save();
-                Assert.Contains("Your changes were saved, but the new photos were not added.", noJs.GetStatusMessage());
+                Assert.Contains("fake.jpg:", noJs.WaitVisible(By.CssSelector("main")).Text);
                 Assert.Equal("Updated without JS", noJs.WaitVisible(By.Id("HealthStatus")).GetAttribute("value"));
+                noJsForm.OpenEdit(fx.Pet3PhotoId);
+                Assert.NotEqual("Updated without JS", noJs.WaitVisible(By.Id("HealthStatus")).GetAttribute("value"));
                 RetestRecorder.RecordPassed(noJs, 3, "PET-29", "NoJsEditKeptDetailsRejectedBadPhoto",
-                    "Edit saved details ('Your changes were saved, but the new photos were not added.') and rejected fake.jpg.");
+                    "Refusing fake.jpg on Edit saved neither partial text edits nor photos while keeping typed form values.");
             }
 
             // PET-30: Edit traits (saved start checked; update set; clear all removes Personality section; Lap pet label).

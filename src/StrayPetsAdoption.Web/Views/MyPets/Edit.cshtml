@@ -4,7 +4,7 @@
     ViewData["Title"] = "Edit listing";
 }
 <h1>Edit listing</h1>
-<form asp-action="Edit" asp-route-id="@Model.PetId" method="post" enctype="multipart/form-data" class="listing-form">
+<form asp-action="Edit" asp-route-id="@Model.PetId" method="post" enctype="multipart/form-data" class="listing-form" data-pet-id="@Model.PetId">
     <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
     <input type="hidden" asp-for="RowVersion" />
     <div class="listing-grid">
