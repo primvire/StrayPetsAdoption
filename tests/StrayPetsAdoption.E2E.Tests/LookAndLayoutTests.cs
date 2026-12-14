@@ -391,6 +391,19 @@ public sealed class LookAndLayoutTests(LookAndLayoutWorkflowFixture fixture)
         Assert.Contains("Story", formSteps);
         Assert.Contains("Photos", formSteps);
         Assert.Contains("FosterNeeded", formSteps);
+
+        var actionsBelowSide = (bool)((IJavaScriptExecutor)fixture.RescuerSession.Driver).ExecuteScript("""
+            const side = document.querySelector('.listing-side').getBoundingClientRect();
+            const actions = document.querySelector('.listing-actions').getBoundingClientRect();
+            return actions.top >= side.bottom - 2;
+            """)!;
+        Assert.True(actionsBelowSide, "Listing Save/Cancel actions should sit below the two-column form on wide screens.");
+
+        fixture.RescuerSession.SelectByText(By.Id("Species"), "Dog");
+        Assert.False(fixture.RescuerSession.Driver.FindElement(By.CssSelector("[data-fiv-felv-field]")).Displayed);
+        fixture.RescuerSession.SelectByText(By.Id("Species"), "Cat");
+        Assert.True(fixture.RescuerSession.Driver.FindElement(By.CssSelector("[data-fiv-felv-field]")).Displayed);
+
         RetestRecorder.RecordPassed(fixture.RescuerSession, 15, "UI-04", "KeyboardTabFocusOrder",
             $"Tabbed with visible focus outlines across header, Browse card, gallery controls, and full listing form ({formSteps.Count} controls from Name through FosterNeeded including Location, Photos, Traits, Health, Save/Cancel).");
 

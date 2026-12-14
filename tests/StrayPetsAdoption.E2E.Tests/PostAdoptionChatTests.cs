@@ -217,6 +217,17 @@ public sealed class PostAdoptionChatTests(PostAdoptionChatWorkflowFixture fixtur
         Assert.Equal(fixture.Rescuer1.FullName, counterpartProfile.GetProfileName());
 
         a1Chat.Open(fixture.Conv1Id);
+        var stickyClearsTopbar = (bool)((IJavaScriptExecutor)fixture.Adopter1Session.Driver).ExecuteScript("""
+            const topbar = document.querySelector('header.topbar');
+            const sticky = document.querySelector('#chat .sticky-top');
+            return topbar && sticky && parseFloat(getComputedStyle(sticky).top) >= topbar.getBoundingClientRect().height;
+            """)!;
+        Assert.True(stickyClearsTopbar, "Sticky chat header must sit below the fixed topbar.");
+
+        fixture.Adopter1Session.ClickAndWaitForReload(By.CssSelector("#chat h1 a"));
+        Assert.Contains($"/Pets/Details/{fixture.Pet1Id}", fixture.Adopter1Session.Driver.Url, StringComparison.OrdinalIgnoreCase);
+
+        a1Chat.Open(fixture.Conv1Id);
         a1Chat.DismissHandoverTip();
         fixture.Adopter1Session.Driver.Navigate().Refresh();
         fixture.Adopter1Session.WaitVisible(By.Id("chat"));

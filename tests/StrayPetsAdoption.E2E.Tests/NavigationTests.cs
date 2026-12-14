@@ -262,6 +262,10 @@ public sealed class NavigationTests(NavigationWorkflowFixture fixture)
             "Signed-out and Admin both see Home, Browse Pets, How to adopt (Privacy in footer); Admin also sees Dashboard and 'Admin dashboard' button.",
             guestHomeShot);
 
+        fixture.AdminSession.GoTo("/Admin/Users");
+        adminNav.OpenAccountMenu();
+        Assert.Equal("page", fixture.AdminSession.WaitVisible(By.CssSelector("ul.account-menu a[href='/Admin/Users']")).GetAttribute("aria-current"));
+        adminNav.CloseAccountMenuIfOpen();
         fixture.AdminSession.GoTo("/Profile");
         fixture.AdminSession.WaitUntil(
             d => d.Url.Contains("/Account/AccessDenied", StringComparison.OrdinalIgnoreCase),
@@ -314,6 +318,8 @@ public sealed class NavigationTests(NavigationWorkflowFixture fixture)
         Assert.Contains("How to adopt", adopterDrawer);
         Assert.Contains("My Applications", adopterDrawer);
         Assert.Contains("My profile", adopterDrawer);
+        Assert.Contains("Account and verification", adopterDrawer);
+        Assert.NotEmpty(fixture.Adopter1Session.Driver.FindElements(By.CssSelector("#site-menu form[action*='Logout'] button[type='submit']")));
         Assert.DoesNotContain("List a pet", adopterDrawer);
         Assert.DoesNotContain("My Pets", adopterDrawer);
         var adopterMobileShot = RetestRecorder.Capture(fixture.Adopter1Session, 9, "NAV-07", "PhoneMenuAdopter");
