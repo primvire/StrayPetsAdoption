@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Services.Applications;
+using StrayPetsAdoption.Web.ViewModels.Common;
 
 namespace StrayPetsAdoption.Web.Controllers;
 
@@ -12,10 +13,23 @@ public class ApplicationReviewsController(IApplicationReviewService reviews) : C
     private string RescuerId => User.GetUserId()!;
 
     [HttpGet]
-    public async Task<IActionResult> Index(int petId)
+    public async Task<IActionResult> Index(int petId, string? status = null)
     {
         var pet = await reviews.FindPetWithApplicationsAsync(petId, RescuerId);
-        return pet is null ? NotFound() : View(pet);
+        if (pet is null)
+        {
+            return NotFound();
+        }
+
+        var filtered = StatusTabs.Filter(
+            pet.Applications,
+            status,
+            StatusTabs.ApplicationGroups,
+            key => Url?.Action(nameof(Index), new { petId, status = key }) ?? (key is null ? $"/ApplicationReviews?petId={petId}" : $"/ApplicationReviews?petId={petId}&status={key}"),
+            out var tabs);
+        ViewData[StatusTabs.ViewDataKey] = tabs;
+        ViewData[StatusTabs.FilteredAppsKey] = filtered;
+        return View(pet);
     }
 
     [HttpPost]

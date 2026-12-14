@@ -6,6 +6,7 @@ using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Dashboards;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.Services.SavedPets;
+using StrayPetsAdoption.Web.ViewModels.Common;
 using StrayPetsAdoption.Web.ViewModels.Pets;
 
 namespace StrayPetsAdoption.Web.Controllers;
@@ -23,13 +24,20 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
     private string RescuerId => User.GetUserId()!;
 
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? status = null)
     {
         ViewData[nameof(RescuerSummary)] = await dashboards.ForRescuerAsync(RescuerId);
         ViewData[nameof(RescuerSaveInsights)] = await saved.RescuerInsightsAsync(RescuerId);
-        var list = await pets.ListAsync(RescuerId);
-        ViewData[SaveCountsKey] = await saved.SaveCountsAsync(list.Select(p => p.Id));
-        return View(list);
+        var all = await pets.ListAsync(RescuerId);
+        ViewData[SaveCountsKey] = await saved.SaveCountsAsync(all.Select(p => p.Id));
+        var filtered = StatusTabs.Filter(
+            all,
+            status,
+            StatusTabs.PetGroups,
+            key => Url?.Action(nameof(Index), new { status = key }) ?? (key is null ? "/MyPets" : $"/MyPets?status={key}"),
+            out var tabs);
+        ViewData[StatusTabs.ViewDataKey] = tabs;
+        return View(filtered);
     }
 
     /// <summary>

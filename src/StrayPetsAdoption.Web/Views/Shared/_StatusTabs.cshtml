@@ -1,0 +1,18 @@
+@model IReadOnlyList<StrayPetsAdoption.Web.ViewModels.Common.StatusTab>
+@if (Model is { Count: > 0 } && Model[0].Count > 0)
+{
+    <nav aria-label="Filter by status" class="mb-3">
+        <ul class="nav nav-pills gap-1 flex-wrap">
+            @foreach (var tab in Model)
+            {
+                <li class="nav-item">
+                    <a class="nav-link py-1 px-3 @(tab.IsActive ? "active" : "")"
+                       href="@tab.Url"
+                       aria-current="@(tab.IsActive ? "page" : null)">
+                        @tab.Label <span class="badge rounded-pill @(tab.IsActive ? "text-bg-light" : "text-bg-secondary") ms-1">@tab.Count</span>
+                    </a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

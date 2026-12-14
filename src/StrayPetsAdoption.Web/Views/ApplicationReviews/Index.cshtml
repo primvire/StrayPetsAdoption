@@ -4,14 +4,25 @@
 @model StrayPetsAdoption.Web.Models.Entities.Pet
 @{
     ViewData["Title"] = "Applications";
+    var tabs = ViewData[StrayPetsAdoption.Web.ViewModels.Common.StatusTabs.ViewDataKey] as IReadOnlyList<StrayPetsAdoption.Web.ViewModels.Common.StatusTab>;
+    var displayed = ViewData[StrayPetsAdoption.Web.ViewModels.Common.StatusTabs.FilteredAppsKey] as IReadOnlyList<StrayPetsAdoption.Web.Models.Entities.AdoptionApplication>
+        ?? Model.Applications.ToList();
 }
 <h1>Applications for @Model.Name <span class="badge fs-6 @PetDisplay.BadgeClass(Model.Status)">@Model.Status</span></h1>
 <p><a asp-controller="MyPets" asp-action="Index">Back to my pets</a></p>
+@if (tabs is not null)
+{
+    <partial name="_StatusTabs" model="tabs" />
+}
 @if (Model.Applications.Count == 0)
 {
     <p>No applications yet.</p>
 }
-@foreach (var application in Model.Applications)
+else if (displayed.Count == 0)
+{
+    <p>No applications match this status. <a href="@(tabs![0].Url)">Show all applications</a></p>
+}
+@foreach (var application in displayed)
 {
     <div class="card mb-3">
         <div class="card-body">

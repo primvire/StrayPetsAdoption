@@ -4,6 +4,7 @@ using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Services.Applications;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.ViewModels.Applications;
+using StrayPetsAdoption.Web.ViewModels.Common;
 
 namespace StrayPetsAdoption.Web.Controllers;
 
@@ -16,7 +17,18 @@ public class AdoptionApplicationsController(
     private string AdopterId => User.GetUserId()!;
 
     [HttpGet]
-    public async Task<IActionResult> Index() => View(await applications.ListAsync(AdopterId));
+    public async Task<IActionResult> Index(string? status = null)
+    {
+        var all = await applications.ListAsync(AdopterId);
+        var filtered = StatusTabs.Filter(
+            all,
+            status,
+            StatusTabs.ApplicationGroups,
+            key => Url?.Action(nameof(Index), new { status = key }) ?? (key is null ? "/AdoptionApplications" : $"/AdoptionApplications?status={key}"),
+            out var tabs);
+        ViewData[StatusTabs.ViewDataKey] = tabs;
+        return View(filtered);
+    }
 
     [HttpGet]
     public async Task<IActionResult> Create(int petId)
