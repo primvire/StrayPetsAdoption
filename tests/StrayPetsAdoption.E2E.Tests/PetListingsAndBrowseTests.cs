@@ -1279,6 +1279,91 @@ public sealed class PetListingsAndBrowseTests(PetListingsAndBrowseFixture fx)
             new PetDetailsPage(fx.AdopterSession).Open(reunitePetId);
             Assert.Empty(fx.AdopterSession.Driver.FindElements(By.XPath("//a[normalize-space()='Apply to adopt']")));
         });
+
+    [Fact, TestPriority(7)]
+    public Task Step07_Phase3_BrowseSorting_TraitFilters_StatusTabs_And_SavedSearchAlerts() =>
+        fx.RunWithScreenshotOnFailureAsync(nameof(Step07_Phase3_BrowseSorting_TraitFilters_StatusTabs_And_SavedSearchAlerts), async () =>
+        {
+            var form = new PetFormPage(fx.Rescuer1Session);
+            var youngName = $"P3Srt-{fx.RunId}-Yng";
+            var oldName = $"P3Srt-{fx.RunId}-Old";
+
+            form.OpenCreate();
+            form.FillBasics(youngName, "Cat", "Puspin", 3, "Female", "Small", "Healthy", "Playful kitten");
+            form.SelectLocation("Region IV-A (CALABARZON)", "Cavite", "City of Dasmariñas");
+            form.ChoosePhotos(fx.Files.PetJpg);
+            form.ToggleTrait("Playful");
+            form.Save();
+
+            form.OpenCreate();
+            form.FillBasics(oldName, "Cat", "Puspin", 36, "Male", "Medium", "Healthy", "Calm adult cat");
+            form.SelectLocation("Region IV-A (CALABARZON)", "Cavite", "City of Dasmariñas");
+            form.ChoosePhotos(fx.Files.Pet3Png);
+            form.ToggleTrait("Calm");
+            form.Save();
+
+            // 1. Browse sorting (#quick-sort) + trait filter pills.
+            var browse = new BrowseFeedPage(fx.AdopterSession);
+            browse.Open($"Search={Uri.EscapeDataString($"P3Srt-{fx.RunId}")}");
+            new SelectElement(fx.AdopterSession.WaitVisible(By.Id("quick-sort"))).SelectByText("Youngest first");
+            fx.AdopterSession.WaitUntil(d => d.Url.Contains("Sort=2", StringComparison.OrdinalIgnoreCase)
+                || d.Url.Contains("Sort=Youngest", StringComparison.OrdinalIgnoreCase),
+                "Expected Browse to reload with Youngest sort.");
+            Assert.Equal([youngName, oldName], browse.GetVisibleCardNames().ToArray());
+
+            new SelectElement(fx.AdopterSession.WaitVisible(By.Id("quick-sort"))).SelectByText("Oldest first");
+            fx.AdopterSession.WaitUntil(d => d.Url.Contains("Sort=3", StringComparison.OrdinalIgnoreCase)
+                || d.Url.Contains("Sort=Oldest", StringComparison.OrdinalIgnoreCase),
+                "Expected Browse to reload with Oldest sort.");
+            Assert.Equal([oldName, youngName], browse.GetVisibleCardNames().ToArray());
+
+            browse.EnsureFiltersExpanded();
+            fx.AdopterSession.Click(By.CssSelector("label[for='browse-trait-Playful']"));
+            browse.SubmitSearchForm();
+            Assert.Equal([youngName], browse.GetVisibleCardNames().ToArray());
+
+            // 2. Saved-search alert creation, live email trigger on new listing, pause/resume/remove.
+            var alertTag = $"P3Alert-{fx.RunId}";
+            browse.Open($"Search={Uri.EscapeDataString(alertTag)}&Traits%5B0%5D=Playful");
+            fx.AdopterSession.ClickAndWaitForReload(By.XPath("//button[normalize-space()='Notify me of new matches']"));
+            Assert.Equal("Search alert saved. We'll email you when matching pets are listed.", fx.AdopterSession.GetStatusMessage());
+
+            form.OpenCreate();
+            form.FillBasics(alertTag, "Cat", "Puspin", 5, "Female", "Small", "Healthy", "Playful rescue");
+            form.SelectLocation("Region IV-A (CALABARZON)", "Cavite", "City of Dasmariñas");
+            form.ChoosePhotos(fx.Files.PetJpg);
+            form.ToggleTrait("Playful");
+            form.Save();
+
+            if (fx.Helper.CanReadOtpFromLog)
+            {
+                var emails = await fx.Helper.ReadLoggedEmailsAsync(fx.Adopter1.Email, "New pet matching", TimeSpan.FromSeconds(5));
+                Assert.Contains(emails, e => e.Subject.Contains(alertTag, StringComparison.Ordinal));
+            }
+
+            fx.AdopterSession.GoTo("/SavedAlerts");
+            Assert.Contains("1 of 10 alerts", fx.AdopterSession.WaitVisible(By.CssSelector("main")).Text);
+            fx.AdopterSession.ClickAndWaitForReload(By.XPath("//button[normalize-space()='Pause']"));
+            Assert.Equal("Search alert paused.", fx.AdopterSession.GetStatusMessage());
+            fx.AdopterSession.ClickAndWaitForReload(By.XPath("//button[normalize-space()='Resume']"));
+            Assert.Equal("Search alert resumed.", fx.AdopterSession.GetStatusMessage());
+            fx.AdopterSession.Click(By.XPath("//button[normalize-space()='Remove']"));
+            fx.AdopterSession.WaitVisible(By.Id("confirm-action-submit"));
+            fx.AdopterSession.ClickAndWaitForReload(By.Id("confirm-action-submit"));
+            Assert.Equal("Search alert removed.", fx.AdopterSession.GetStatusMessage());
+
+            // 3. Status tabs on My Pets and My Applications.
+            fx.Rescuer1Session.GoTo("/MyPets");
+            fx.Rescuer1Session.ClickAndWaitForReload(By.CssSelector("nav[aria-label='Filter by status'] a[href*='status=archived']"));
+            var archivedTable = fx.Rescuer1Session.WaitVisible(By.Id("my-pets")).Text;
+            Assert.Contains($"Deadlock-{fx.RunId}", archivedTable);
+            Assert.DoesNotContain(youngName, archivedTable);
+
+            fx.AdopterSession.GoTo("/AdoptionApplications");
+            fx.AdopterSession.ClickAndWaitForReload(By.CssSelector("nav[aria-label='Filter by status'] a[href*='status=rejected']"));
+            var rejectedText = fx.AdopterSession.WaitVisible(By.CssSelector("main")).Text;
+            Assert.Contains($"Reunite-{fx.RunId}", rejectedText);
+        });
 }
 
 internal static class PetFormPageExtensions
