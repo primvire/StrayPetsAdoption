@@ -214,4 +214,43 @@ public class ApplicationUser : IdentityUser, IHasCreatedAt
         PendingEmail = null;
         PendingEmailExpiresAt = null;
     }
+
+    public string? ClearValidIdFile()
+    {
+        var previous = ValidIdFileName;
+        ValidIdFileName = null;
+        return previous;
+    }
+
+    public string? ClearShelterCertificateFile()
+    {
+        var previous = ShelterCertificateFileName;
+        ShelterCertificateFileName = null;
+        return previous;
+    }
+
+    /// <summary>
+    /// Removes personal identifiers and credentials while retaining the primary key so closed adoption records,
+    /// chats, questions and moderation logs stay intact.
+    /// </summary>
+    public void AnonymizeAsDeleted(string placeholderEmail)
+    {
+        SetName("Deleted", "User", suffix: null);
+        ShelterName = null;
+        Email = placeholderEmail;
+        NormalizedEmail = placeholderEmail.ToUpperInvariant();
+        UserName = placeholderEmail;
+        NormalizedUserName = placeholderEmail.ToUpperInvariant();
+        EmailConfirmed = false;
+        PhoneNumber = null;
+        PhoneNumberConfirmed = false;
+        PasswordHash = null;
+        LockoutEnabled = true;
+        LockoutEnd = DateTimeOffset.MaxValue;
+        SecurityStamp = Guid.NewGuid().ToString("N");
+        ConcurrencyStamp = Guid.NewGuid().ToString("N");
+        ClearPendingEmail();
+        IsSuspended = true;
+        SuspensionReason = "Account deleted by member.";
+    }
 }

@@ -1,0 +1,37 @@
+@model StrayPetsAdoption.Web.ViewModels.Profile.DeleteAccountViewModel
+@{
+    ViewData["Title"] = "Delete account";
+}
+<h1 class="text-danger">Delete account</h1>
+<div class="alert alert-warning col-md-7" role="note">
+    <p class="mb-2"><strong>This action is permanent and cannot be undone.</strong></p>
+    <ul class="mb-0">
+        <li>Your name, email address, profile details, saved pets, search alerts, verification ID files and sign-in credentials will be deleted and anonymized.</li>
+        <li>Your open listings without applications will be deleted; open applications you submitted will be withdrawn.</li>
+        <li>Any existing adoption history, messages or moderation records remain anonymized under <em>Deleted User</em> so other participants and audit trails stay intact.</li>
+    </ul>
+</div>
+<form asp-action="Delete" method="post" class="col-md-5">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="mb-3">
+        <label asp-for="ConfirmationText" class="form-label"></label>
+        <input asp-for="ConfirmationText" class="form-control" autocomplete="off" placeholder="DELETE" />
+        <span asp-validation-for="ConfirmationText" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="CurrentPassword" class="form-label"></label>
+        <div class="password-field">
+            <input asp-for="CurrentPassword" class="form-control" autocomplete="current-password" />
+            <partial name="_PasswordToggle" />
+        </div>
+        <span asp-validation-for="CurrentPassword" class="text-danger"></span>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <button type="submit" class="btn btn-danger px-4">Permanently delete account</button>
+        <a asp-controller="Profile" asp-action="Index" class="btn btn-link">Cancel</a>
+    </div>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/password-toggle.js" asp-append-version="true"></script>
+}

@@ -110,6 +110,8 @@ builder.Services.AddSingleton<IPhilippineAddressDirectory>(PhilippineAddressDire
 builder.Services.AddScoped<IApplicationReviewService, ApplicationReviewService>();
 
 builder.Services.AddScoped<IVerificationSubmissionService, VerificationSubmissionService>();
+builder.Services.AddScoped<IVerificationDocumentRetentionService, VerificationDocumentRetentionService>();
+builder.Services.AddHostedService<VerificationDocumentCleanupWorker>();
 builder.Services.AddScoped<IVerificationReviewService, VerificationReviewService>();
 builder.Services.AddScoped<IUserModerationService, UserModerationService>();
 builder.Services.AddScoped<IListingModerationService, ListingModerationService>();

@@ -38,3 +38,12 @@ public class VerifyEmailChangeViewModel
     [Display(Name = "6-digit verification code")]
     public string Code { get; set; } = string.Empty;
 }
+
+public class DeleteAccountViewModel
+{
+    [Required(ErrorMessage = "Enter your current password."), DataType(DataType.Password), Display(Name = "Current password")]
+    public string CurrentPassword { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Type DELETE to confirm."), Display(Name = "Type DELETE to confirm")]
+    public string ConfirmationText { get; set; } = string.Empty;
+}

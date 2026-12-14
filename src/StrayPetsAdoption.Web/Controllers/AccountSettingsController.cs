@@ -136,4 +136,37 @@ public class AccountSettingsController(IAccountSettingsService settings) : Contr
             ? RedirectToAction(nameof(HomeController.Index), "Home")
             : RedirectToAction(nameof(ProfileController.Index), "Profile");
     }
+
+    [Authorize(Roles = AppRoles.Members)]
+    [HttpGet("/Profile/Delete")]
+    public IActionResult Delete() => View(new DeleteAccountViewModel());
+
+    [Authorize(Roles = AppRoles.Members)]
+    [HttpPost("/Profile/Delete"), EnableRateLimiting(AuthRateLimiting.PolicyName)]
+    public async Task<IActionResult> Delete(DeleteAccountViewModel model)
+    {
+        if (!string.Equals(model.ConfirmationText?.Trim(), "DELETE", StringComparison.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError(nameof(model.ConfirmationText), "Type DELETE to confirm.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var result = await settings.DeleteAccountAsync(UserId, model.CurrentPassword);
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error);
+            }
+
+            return View(model);
+        }
+
+        TempData[TempDataKeys.StatusMessage] = result.Message;
+        return RedirectToAction(nameof(HomeController.Index), "Home");
+    }
 }
