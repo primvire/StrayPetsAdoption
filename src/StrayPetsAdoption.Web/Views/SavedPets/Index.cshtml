@@ -17,7 +17,10 @@
 }
 <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
     <h1>&#9829; Saved pets</h1>
-    <span class="text-muted" data-saved-summary data-max-saved="@SavedPet.MaxPerUser">@savedPage.TotalSaved of @SavedPet.MaxPerUser saved</span>
+    <div class="d-flex align-items-center gap-3">
+        <a asp-controller="SavedAlerts" asp-action="Index" class="btn btn-sm btn-outline-secondary no-print">Saved search alerts</a>
+        <span class="text-muted" data-saved-summary data-max-saved="@SavedPet.MaxPerUser">@savedPage.TotalSaved of @SavedPet.MaxPerUser saved</span>
+    </div>
 </div>
 <p class="text-muted no-print">Only you can see this list, your tags and your notes.</p>
 

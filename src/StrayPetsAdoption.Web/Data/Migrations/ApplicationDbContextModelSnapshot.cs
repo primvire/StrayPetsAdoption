@@ -819,6 +819,91 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.SavedSearchAlert", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CityOrMunicipality")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("FosterOnly")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("LastNotifiedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("MaxAgeMonths")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MinAgeMonths")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("Province")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Region")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Search")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Sex")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Size")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<bool>("SpayedNeutered")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Species")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("Traits")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive", "Species");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("SavedSearchAlerts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SavedSearchAlerts_Sex", "[Sex] IN (N'Male', N'Female', N'Unknown')");
+
+                            t.HasCheckConstraint("CK_SavedSearchAlerts_Size", "[Size] IN (N'Small', N'Medium', N'Large')");
+
+                            t.HasCheckConstraint("CK_SavedSearchAlerts_Species", "[Species] IN (N'Dog', N'Cat', N'Other')");
+                        });
+                });
+
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.UserProfile", b =>
                 {
                     b.Property<string>("UserId")
@@ -1088,6 +1173,17 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Pet");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.SavedSearchAlert", b =>
+                {
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("User");
                 });

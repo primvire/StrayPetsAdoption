@@ -1,0 +1,57 @@
+@using StrayPetsAdoption.Web.Models.Entities
+@model IReadOnlyList<SavedSearchAlert>
+@{
+    ViewData["Title"] = "Saved search alerts";
+}
+<div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
+    <h1 class="mb-0">Saved search alerts</h1>
+    <span class="text-muted">@Model.Count of @SavedSearchAlert.MaxPerUser alerts</span>
+</div>
+<p class="text-muted">We email you when a newly listed pet matches an active alert. <a asp-controller="Pets" asp-action="Index">Browse pets</a> or view <a asp-controller="SavedPets" asp-action="Index">Saved pets</a>.</p>
+
+@if (Model.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-4">
+            <p class="lead mb-2">You haven't saved any search alerts yet.</p>
+            <p class="text-muted mb-3">Filter by species, location, age or personality traits on Browse pets and select <strong>Notify me of new matches</strong>.</p>
+            <a asp-controller="Pets" asp-action="Index" class="btn btn-primary">Browse pets</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var alert in Model)
+        {
+            var route = alert.ToCriteria().ToRouteValues(1);
+            <div class="list-group-item d-flex flex-wrap gap-3 justify-content-between align-items-center py-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <strong>@alert.Name</strong>
+                        <span class="badge @(alert.IsActive ? "bg-success" : "bg-secondary")">@(alert.IsActive ? "Active" : "Paused")</span>
+                    </div>
+                    <div class="small text-muted mt-1">
+                        Created @alert.CreatedAt.LocalDateTime.ToString("MMM d, yyyy")
+                        @if (alert.LastNotifiedAt is { } lastSent)
+                        {
+                            <span> · Last match emailed @lastSent.LocalDateTime.ToString("MMM d, yyyy h:mm tt")</span>
+                        }
+                    </div>
+                </div>
+                <div class="d-flex gap-2 flex-wrap align-items-center">
+                    <a asp-controller="Pets" asp-action="Index" asp-all-route-data="route" class="btn btn-sm btn-outline-primary">Run search</a>
+                    <form asp-action="Toggle" asp-route-id="@alert.Id" method="post" class="d-inline">
+                        <input type="hidden" name="active" value="@(alert.IsActive ? "false" : "true")" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">@(alert.IsActive ? "Pause" : "Resume")</button>
+                    </form>
+                    <form asp-action="Delete" asp-route-id="@alert.Id" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                                data-confirm="Remove the saved search alert &ldquo;@alert.Name&rdquo;?"
+                                data-confirm-label="Remove">Remove</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+}

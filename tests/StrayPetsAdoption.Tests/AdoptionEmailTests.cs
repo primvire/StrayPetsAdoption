@@ -324,6 +324,33 @@ public class AdoptionEmailTests : IDisposable
         Assert.Empty(_sender.Sent);
     }
 
+    [Fact]
+    public void Saved_search_match_email_encodes_hostile_names_and_links_pet_and_alerts()
+    {
+        var pet = new Pet
+        {
+            RescuerId = "r1",
+            Name = Hostile,
+            Species = PetSpecies.Cat,
+            AgeMonths = 5,
+            Sex = PetSex.Female,
+            Size = PetSize.Small,
+            HealthStatus = "Vaccinated",
+            Story = "Friendly",
+            Location = "Cavite",
+        };
+        var subscriber = new ApplicationUser { Email = "adopter@test.example", FullName = Hostile };
+
+        var email = new AdoptionEmailComposer("https://site.example/").SavedSearchMatch(pet, subscriber, Hostile);
+
+        Assert.DoesNotContain("\r", email.Subject);
+        Assert.DoesNotContain("\n", email.Subject);
+        Assert.DoesNotContain("<script>", email.HtmlBody);
+        Assert.DoesNotContain("href=\"https://evil.example\"", email.HtmlBody);
+        Assert.Contains("https://site.example/Pets/Details/0", email.HtmlBody);
+        Assert.Contains("https://site.example/SavedAlerts", email.HtmlBody);
+    }
+
     private async Task<int> ConversationIdAsync(int applicationId)
     {
         await using var db = _database.CreateContext();

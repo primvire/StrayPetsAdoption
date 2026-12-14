@@ -29,6 +29,9 @@ public interface IAdoptionNotifier
 
     /// <summary>Tells a listing owner when an administrator edits, removes, or restores a listing.</summary>
     Task<bool> ListingModeratedAsync(int petId, ModerationAction action, string reason, string? moderationNote);
+
+    /// <summary>Tells a member when a newly published pet matches one of their saved-search alerts.</summary>
+    Task<bool> SavedSearchMatchAsync(int petId, string subscriberUserId, string alertName);
 }
 
 public class AdoptionNotifier(
@@ -150,6 +153,20 @@ public class AdoptionNotifier(
             await emailSender.SendAsync(Composer.ListingModerated(pet, pet.Rescuer, action, reason, moderationNote));
             return true;
         }, $"Listing moderation ({action}) email for listing {petId}");
+
+    public Task<bool> SavedSearchMatchAsync(int petId, string subscriberUserId, string alertName) =>
+        TryNotifyAsync(async () =>
+        {
+            var pet = await db.Pets.AsNoTracking().SingleOrDefaultAsync(p => p.Id == petId);
+            var subscriber = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == subscriberUserId);
+            if (pet is null || subscriber is null || subscriber.IsSuspended || !subscriber.EmailConfirmed || string.IsNullOrWhiteSpace(subscriber.Email))
+            {
+                return false;
+            }
+
+            await emailSender.SendAsync(Composer.SavedSearchMatch(pet, subscriber, alertName));
+            return true;
+        }, $"Saved search alert email for listing {petId} to user {subscriberUserId}");
 
     private async Task<bool> TryNotifyAsync(Func<Task<bool>> send, string description)
     {

@@ -3,6 +3,7 @@ using System.Text;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Email;
+using StrayPetsAdoption.Web.ViewModels.Pets;
 
 namespace StrayPetsAdoption.Web.Services.Notifications;
 
@@ -243,6 +244,20 @@ public class AdoptionEmailComposer(string baseUrl)
             : reason;
 
         return BuildNotice(owner, subject, summary, "Reason", noteSuffix, links);
+    }
+
+    /// <summary>To a member with a matching saved-search alert: a newly listed pet fits their filters.</summary>
+    public EmailMessage SavedSearchMatch(Pet pet, ApplicationUser subscriber, string alertName)
+    {
+        var summary = $"A newly listed pet matches your saved search alert \"{alertName}\": {pet.Name} in {pet.Location}.";
+        var details = $"{pet.Species} · {pet.Breed ?? "Mixed / unspecified"} · {PetDisplay.Age(pet.AgeMonths)} · {pet.Sex} · {pet.Size}";
+        var links = new (string Label, string Url)[]
+        {
+            ("View pet", $"{_baseUrl}/Pets/Details/{pet.Id}"),
+            ("Manage saved alerts", $"{_baseUrl}/SavedAlerts"),
+        };
+
+        return BuildNotice(subscriber, $"New pet matching \"{alertName}\": {pet.Name}", summary, "Pet details", details, links);
     }
 
     private static EmailMessage BuildNotice(

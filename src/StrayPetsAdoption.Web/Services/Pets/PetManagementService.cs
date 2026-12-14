@@ -6,6 +6,7 @@ using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Applications;
 using StrayPetsAdoption.Web.Services.Notifications;
 using StrayPetsAdoption.Web.Services.Photos;
+using StrayPetsAdoption.Web.Services.SavedPets;
 
 namespace StrayPetsAdoption.Web.Services.Pets;
 
@@ -13,7 +14,8 @@ public class PetManagementService(
     ApplicationDbContext db,
     IPhotoStorage photos,
     IPhilippineAddressDirectory addresses,
-    IAdoptionNotifier? notifier = null)
+    IAdoptionNotifier? notifier = null,
+    ISavedSearchAlertService? alerts = null)
     : IPetManagementService
 {
     // Owners keep seeing listings an administrator removed, with the moderator's note.
@@ -90,6 +92,18 @@ public class PetManagementService(
 
         db.Pets.Add(pet);
         await SaveOrDiscardPhotosAsync(urls);
+
+        if (alerts is not null)
+        {
+            try
+            {
+                await alerts.NotifyMatchingAsync(pet.Id);
+            }
+            catch
+            {
+                // Email alerts must never undo a saved listing.
+            }
+        }
 
         return new PetSaveResult(pet.Id);
     }

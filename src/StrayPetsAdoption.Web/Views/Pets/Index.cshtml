@@ -56,6 +56,25 @@
             </button>
         </div>
     </div>
+    @if (User.Identity?.IsAuthenticated == true && !User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Admin))
+    {
+        <div class="d-flex flex-wrap align-items-center gap-2 pt-2 mt-2 border-top small">
+            @if (criteria.HasAlertableFilters)
+            {
+                <form asp-controller="SavedAlerts" asp-action="Create" method="post" class="d-inline">
+                    @foreach (var kv in criteria.ToRouteValues(1))
+                    {
+                        if (kv.Key != nameof(PetSearchCriteria.PageNumber) && kv.Key != nameof(PetSearchCriteria.Sort) && kv.Key != nameof(PetSearchCriteria.SavedOnly))
+                        {
+                            <input type="hidden" name="@kv.Key" value="@kv.Value" />
+                        }
+                    }
+                    <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill">Notify me of new matches</button>
+                </form>
+            }
+            <a asp-controller="SavedAlerts" asp-action="Index" class="btn btn-sm btn-link px-1">Saved alerts</a>
+        </div>
+    }
     <div class="collapse @(advanced ? "show" : "")" id="browse-filters">
         <div class="pt-3">
             <partial name="_SearchForm" model="criteria" />

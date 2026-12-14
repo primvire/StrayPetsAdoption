@@ -92,6 +92,7 @@ builder.Services.AddScoped<IUserProfileService, UserProfileService>();
 builder.Services.AddScoped<IChatService, ChatService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<ISavedPetService, SavedPetService>();
+builder.Services.AddScoped<ISavedSearchAlertService, SavedSearchAlertService>();
 builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 
 builder.Services.AddScoped<IPetCatalogService, PetCatalogService>();
