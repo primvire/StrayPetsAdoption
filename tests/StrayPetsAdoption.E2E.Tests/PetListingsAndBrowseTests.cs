@@ -566,13 +566,15 @@ public sealed class PetListingsAndBrowseTests(PetListingsAndBrowseFixture fx)
                 "'5 more allowed' updated to '3 more allowed' after saving 2 added photos; main photo preserved.",
                 pet27BeforeShot);
 
-            // PET-28: Unsaved story change is discarded when clicking Delete on a photo.
+            // PET-28: Unsaved story change is preserved in the form when clicking Delete on a photo, without saving to DB yet.
             fx.Rescuer1Session.Type(By.Id("Story"), "Unsaved temporary story text");
             form.DeleteExistingPhoto(4);
             Assert.Equal("Photo deleted.", fx.Rescuer1Session.GetStatusMessage());
-            Assert.Equal("Three photo cat", fx.Rescuer1Session.WaitVisible(By.Id("Story")).GetAttribute("value"));
-            RetestRecorder.RecordPassed(fx.Rescuer1Session, 3, "PET-28", "DeleteDiscardedUnsavedStory",
-                "Clicking Delete immediately removed photo and reloaded without the unsaved story edit.");
+            Assert.Equal("Unsaved temporary story text", fx.Rescuer1Session.WaitVisible(By.Id("Story")).GetAttribute("value"));
+            details.Open(fx.Pet3PhotoId);
+            Assert.Contains("Three photo cat", fx.Rescuer1Session.WaitVisible(By.CssSelector("main")).Text);
+            RetestRecorder.RecordPassed(fx.Rescuer1Session, 3, "PET-28", "DeletePreservedDraftStory",
+                "Clicking Delete immediately removed photo and kept the unsaved story edit in the form without saving it early.");
 
             // PET-26 & PET-29: JavaScript-off validation on Create (all or nothing) and Edit (details kept, invalid photo rejected).
             using (var noJs = new BrowserSession(fx.Settings, disableJavaScript: true))
@@ -1223,6 +1225,59 @@ public sealed class PetListingsAndBrowseTests(PetListingsAndBrowseFixture fx)
             RetestRecorder.RecordPassed(fx.AdminSession, 3, "BRW-24", "AdminNoSavedOrNearMe",
                 "Signed-out Saved/Near me open Login; member without address prompts Edit profile; member with address filters province; Admin sees neither.",
                 brw24SignedOutShot ?? string.Empty, fx.Brw24NoAddrShot ?? string.Empty, brw24MemberAddrShot);
+        });
+
+    [Fact, TestPriority(6)]
+    public void Step06_Phase2_DiscardedEdits_RemovedListingArchive_And_Reunited() =>
+        fx.RunWithScreenshotOnFailure(nameof(Step06_Phase2_DiscardedEdits_RemovedListingArchive_And_Reunited), () =>
+        {
+            // 1. Draft persistence across Make main on Edit listing.
+            var form = new PetFormPage(fx.Rescuer1Session);
+            form.OpenEdit(fx.Pet3PhotoId);
+            fx.Rescuer1Session.Type(By.Id("HealthStatus"), "Draft kept across Make main");
+            fx.Rescuer1Session.ClickAndWaitForReload(By.XPath("//button[contains(@form, 'photo-main-')]"));
+            Assert.Equal("Main photo changed.", fx.Rescuer1Session.GetStatusMessage());
+            Assert.Equal("Draft kept across Make main", fx.Rescuer1Session.WaitVisible(By.Id("HealthStatus")).GetAttribute("value"));
+
+            // 2. Owner can archive an admin-removed listing even when pending applications exist.
+            var deadlockName = $"Deadlock-{fx.RunId}";
+            form.OpenCreate();
+            form.FillBasics(deadlockName, "Cat", "Puspin", 7, "Female", "Small", "Healthy", "Pending deadlock check");
+            form.SelectLocation("Region IV-A (CALABARZON)", "Cavite", "City of Dasmariñas");
+            form.ChoosePhotos(fx.Files.PetJpg);
+            form.Save();
+            var deadlockPetId = new MyPetsPage(fx.Rescuer1Session).GetPetIdByName(deadlockName);
+            new ApplyPage(fx.AdopterSession).SubmitApplication(deadlockPetId, "Hoping to adopt");
+            new AdminListingsPage(fx.AdminSession).RemoveListing(deadlockPetId, "Phase 2 deadlock removal");
+
+            fx.Rescuer1Session.GoTo($"/MyPets/Delete/{deadlockPetId}");
+            Assert.Contains("removed by an administrator", fx.Rescuer1Session.WaitVisible(By.CssSelector("main")).Text);
+            new PetDeletePage(fx.Rescuer1Session).OpenAndConfirm(deadlockPetId);
+            Assert.Equal("Listing archived to preserve its history.", fx.Rescuer1Session.GetStatusMessage());
+
+            // 3. Reunited button closes listing + pending application via confirmation modal.
+            var reuniteName = $"Reunite-{fx.RunId}";
+            form.OpenCreate();
+            form.FillBasics(reuniteName, "Dog", "Aspin", 18, "Male", "Medium", "Healthy", "Owner search");
+            form.SelectLocation("Region IV-A (CALABARZON)", "Cavite", "City of Dasmariñas");
+            form.ChoosePhotos(fx.Files.Pet2Jpg);
+            form.Save();
+            var reunitePetId = new MyPetsPage(fx.Rescuer1Session).GetPetIdByName(reuniteName);
+            new ApplyPage(fx.AdopterSession).SubmitApplication(reunitePetId, "Available to adopt");
+
+            var details = new PetDetailsPage(fx.Rescuer1Session);
+            details.Open(reunitePetId);
+            fx.Rescuer1Session.Click(By.XPath("//button[normalize-space()='Mark reunited']"));
+            fx.Rescuer1Session.WaitVisible(By.Id("confirm-action-submit"));
+            fx.Rescuer1Session.ClickAndWaitForReload(By.Id("confirm-action-submit"));
+            Assert.Equal("Pet marked as reunited with its owner.", fx.Rescuer1Session.GetStatusMessage());
+            var reunitedMain = fx.Rescuer1Session.WaitVisible(By.CssSelector("main")).Text;
+            Assert.Contains("Reunited", reunitedMain);
+            Assert.Contains("This pet went home to its owner.", reunitedMain);
+            Assert.Empty(fx.Rescuer1Session.Driver.FindElements(By.XPath("//button[normalize-space()='Mark reunited']")));
+
+            new PetDetailsPage(fx.AdopterSession).Open(reunitePetId);
+            Assert.Empty(fx.AdopterSession.Driver.FindElements(By.XPath("//a[normalize-space()='Apply to adopt']")));
         });
 }
 
