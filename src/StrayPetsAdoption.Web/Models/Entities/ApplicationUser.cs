@@ -67,6 +67,10 @@ public class ApplicationUser : IdentityUser, IHasCreatedAt
 
     public DateTimeOffset? ShelterReviewedAt { get; private set; }
 
+    public string? PendingEmail { get; private set; }
+
+    public DateTimeOffset? PendingEmailExpiresAt { get; private set; }
+
     public ICollection<Pet> Pets { get; } = new List<Pet>();
 
     public ICollection<AdoptionApplication> AdoptionApplications { get; } = new List<AdoptionApplication>();
@@ -197,5 +201,17 @@ public class ApplicationUser : IdentityUser, IHasCreatedAt
         IsSuspended = false;
         SuspensionReason = null;
         return true;
+    }
+
+    public void StartEmailChange(string newEmail, DateTimeOffset expiresAt)
+    {
+        PendingEmail = newEmail;
+        PendingEmailExpiresAt = expiresAt;
+    }
+
+    public void ClearPendingEmail()
+    {
+        PendingEmail = null;
+        PendingEmailExpiresAt = null;
     }
 }

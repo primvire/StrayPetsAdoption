@@ -88,6 +88,7 @@ builder.Services.AddSingleton<IVerificationCodeGenerator, SixDigitCodeGenerator>
 builder.Services.AddScoped<IVerificationCodeService, VerificationCodeService>();
 builder.Services.AddScoped<IVerificationCodeMailer, VerificationCodeMailer>();
 builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IAccountSettingsService, AccountSettingsService>();
 builder.Services.AddScoped<IUserProfileService, UserProfileService>();
 builder.Services.AddScoped<IChatService, ChatService>();
 builder.Services.AddScoped<IAdoptionUpdateService, AdoptionUpdateService>();

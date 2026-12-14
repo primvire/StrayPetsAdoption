@@ -33,6 +33,7 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
         builder.Property(u => u.ShelterName).HasMaxLength(150);
         builder.Property(u => u.ShelterCertificateFileName).HasMaxLength(100);
         builder.Property(u => u.ShelterRejectionReason).HasMaxLength(500);
+        builder.Property(u => u.PendingEmail).HasMaxLength(256);
 
         builder.HasIndex(u => u.IsSuspended);
         builder.HasIndex(u => u.IdVerificationStatus);

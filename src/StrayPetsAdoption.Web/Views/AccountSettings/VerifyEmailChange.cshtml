@@ -1,0 +1,21 @@
+@model StrayPetsAdoption.Web.ViewModels.Profile.VerifyEmailChangeViewModel
+@{
+    ViewData["Title"] = "Confirm new email";
+}
+<h1>Confirm your new email</h1>
+<p class="text-muted">Enter the 6-digit code we sent to <strong>@Model.PendingEmail</strong>. Your current email stays active until you confirm.</p>
+<form asp-action="VerifyEmailChange" method="post" class="col-md-5">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="mb-3">
+        <label asp-for="Code" class="form-label"></label>
+        <input asp-for="Code" class="form-control" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
+        <span asp-validation-for="Code" class="text-danger"></span>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <button type="submit" class="btn btn-butter px-4">Confirm new email</button>
+        <a asp-action="ChangeEmail" class="btn btn-link">Start over</a>
+    </div>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

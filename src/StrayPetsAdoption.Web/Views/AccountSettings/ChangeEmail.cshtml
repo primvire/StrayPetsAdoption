@@ -1,0 +1,37 @@
+@model StrayPetsAdoption.Web.ViewModels.Profile.ChangeEmailViewModel
+@{
+    ViewData["Title"] = "Change email";
+}
+<h1>Change email address</h1>
+<p class="text-muted">Current login email: <strong>@Model.CurrentEmail</strong></p>
+@if (!string.IsNullOrEmpty(Model.PendingEmail))
+{
+    <div class="alert alert-info">
+        A verification code was sent to <strong>@Model.PendingEmail</strong>.
+        <a asp-action="VerifyEmailChange" class="alert-link ms-1">Enter your 6-digit code</a>.
+    </div>
+}
+<form asp-action="ChangeEmail" method="post" class="col-md-5">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="mb-3">
+        <label asp-for="NewEmail" class="form-label"></label>
+        <input asp-for="NewEmail" class="form-control" autocomplete="email" />
+        <span asp-validation-for="NewEmail" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="CurrentPassword" class="form-label"></label>
+        <div class="password-field">
+            <input asp-for="CurrentPassword" class="form-control" autocomplete="current-password" />
+            <partial name="_PasswordToggle" />
+        </div>
+        <span asp-validation-for="CurrentPassword" class="text-danger"></span>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <button type="submit" class="btn btn-butter px-4">Send verification code</button>
+        <a asp-controller="Profile" asp-action="Index" class="btn btn-link">Cancel</a>
+    </div>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/password-toggle.js" asp-append-version="true"></script>
+}

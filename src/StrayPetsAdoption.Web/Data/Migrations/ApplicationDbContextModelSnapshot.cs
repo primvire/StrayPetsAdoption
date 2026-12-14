@@ -399,6 +399,13 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.Property<string>("PasswordHash")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PendingEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTimeOffset?>("PendingEmailExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("PhoneNumber")
                         .HasColumnType("nvarchar(max)");
 
@@ -583,7 +590,7 @@ namespace StrayPetsAdoption.Web.Data.Migrations
 
                     b.ToTable("EmailVerificationCodes", null, t =>
                         {
-                            t.HasCheckConstraint("CK_EmailVerificationCodes_Purpose", "[Purpose] IN (N'EmailVerification', N'PasswordReset')");
+                            t.HasCheckConstraint("CK_EmailVerificationCodes_Purpose", "[Purpose] IN (N'EmailVerification', N'PasswordReset', N'EmailChange')");
                         });
                 });
 
