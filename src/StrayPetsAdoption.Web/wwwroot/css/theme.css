@@ -1196,3 +1196,98 @@ a.stat-card:hover, a.stat-card:focus-visible {
   background: var(--sky-soft) !important;
   border-left: 4px solid var(--blue) !important;
 }
+
+/* ---- Site-wide animations & playful micro-interactions (respects prefers-reduced-motion) */
+
+@keyframes fadeSlideUp {
+  from { opacity: .2; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cardPopIn {
+  from { opacity: .25; transform: translateY(8px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes heartPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.28); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pawWiggle {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  30% { transform: rotate(-10deg) scale(1.06); }
+  65% { transform: rotate(8deg) scale(1.06); }
+}
+
+@keyframes alertSlideIn {
+  from { opacity: .2; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Header & navigation */
+.brand-mark { transition: transform .2s ease; }
+.brand:hover .brand-mark { animation: pawWiggle .42s ease; }
+.topnav-link, .icon-btn, .account-btn { transition: background-color .15s, color .15s, border-color .15s, transform .12s; }
+.icon-btn:hover { transform: scale(1.05); }
+.icon-btn:active, .account-btn:active { transform: scale(.96); }
+
+/* Buttons & pills */
+.btn, .chip, .active-filter-chip, .tag-toggle, .social-link {
+  transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s, transform .12s;
+}
+.btn:active:not(:disabled), .chip:active, .active-filter-chip:active { transform: translateY(1px); }
+.chip:hover, .active-filter-chip:hover, .tag-toggle:hover, .social-link:hover { transform: translateY(-1px); }
+
+/* Form fields */
+.form-control, .form-select { transition: background-color .15s, border-color .15s, box-shadow .15s; }
+
+/* Home hero & step cards */
+.hero-copy { animation: fadeSlideUp .3s cubic-bezier(.22, 1, .36, 1) both; }
+.hero-photo { transition: transform .28s cubic-bezier(.22, 1, .36, 1), box-shadow .28s ease; animation: cardPopIn .34s cubic-bezier(.22, 1, .36, 1) both; }
+.hero:hover .hero-photo-0 { transform: rotate(4.5deg) translateY(-4px); }
+.hero:hover .hero-photo-1 { transform: rotate(-6.5deg) translate(-3px, -3px); }
+.hero:hover .hero-photo-2 { transform: rotate(0.5deg) translateY(-5px); }
+.how-steps .offset-card { transition: transform .18s, box-shadow .18s; animation: fadeSlideUp .28s cubic-bezier(.22, 1, .36, 1) both; }
+.how-steps .offset-card:nth-child(2) { animation-delay: 60ms; }
+.how-steps .offset-card:nth-child(3) { animation-delay: 120ms; }
+.how-steps .offset-card:hover { transform: translateY(-2px); }
+
+/* Pet cards, carousel & saved strips */
+.pet-card-photo { overflow: hidden; }
+.pet-card .card-img-top, .band-photo img, .story img { transition: transform .25s ease; }
+.band-photo, .story { overflow: hidden; }
+.pet-card:hover .card-img-top, .band-card:hover .band-photo img, .story:hover img { transform: scale(1.035); }
+.pet-grid > .col { animation: cardPopIn .24s cubic-bezier(.22, 1, .36, 1) both; }
+.pet-grid > .col:nth-child(2) { animation-delay: 30ms; }
+.pet-grid > .col:nth-child(3) { animation-delay: 60ms; }
+.pet-grid > .col:nth-child(4) { animation-delay: 90ms; }
+.pet-grid > .col:nth-child(5) { animation-delay: 120ms; }
+.pet-grid > .col:nth-child(n+6) { animation-delay: 140ms; }
+
+/* Heart save pop */
+.heart-btn { transition: transform .15s, background-color .15s; }
+.heart-btn:hover { transform: scale(1.1); }
+.heart-btn:active { transform: scale(.92); }
+.heart-btn[aria-pressed="true"] { animation: heartPop .32s cubic-bezier(.34, 1.56, .64, 1); }
+
+/* Sidebar & feed links */
+.rail-link, .rail-pet { transition: background-color .15s, transform .15s, color .15s; }
+.rail-link:hover, .rail-pet:hover { transform: translateX(2px); }
+
+/* Alerts, chat bubbles, Q&A & updates */
+.alert { animation: alertSlideIn .22s ease-out both; }
+#messages > div[data-message-id] { animation: fadeSlideUp .18s ease-out both; }
+#questions .card, #updates .card, .profile-card, .details-panel { animation: fadeSlideUp .24s ease-out both; }
+.profile-avatar { transition: transform .2s ease, box-shadow .2s ease; }
+.profile-avatar:hover { transform: scale(1.03); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
