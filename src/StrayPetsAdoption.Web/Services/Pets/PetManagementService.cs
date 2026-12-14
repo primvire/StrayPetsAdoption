@@ -4,11 +4,16 @@ using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Applications;
+using StrayPetsAdoption.Web.Services.Notifications;
 using StrayPetsAdoption.Web.Services.Photos;
 
 namespace StrayPetsAdoption.Web.Services.Pets;
 
-public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos, IPhilippineAddressDirectory addresses)
+public class PetManagementService(
+    ApplicationDbContext db,
+    IPhotoStorage photos,
+    IPhilippineAddressDirectory addresses,
+    IAdoptionNotifier? notifier = null)
     : IPetManagementService
 {
     // Owners keep seeing listings an administrator removed, with the moderator's note.
@@ -258,7 +263,8 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos,
         }
 
         var applications = db.AdoptionApplications.Where(a => a.PetId == petId);
-        if (await applications.AnyAsync(a => a.Status == ApplicationStatus.Pending))
+        var pendingApplications = await applications.Where(a => a.Status == ApplicationStatus.Pending).ToListAsync();
+        if (pendingApplications.Count > 0 && !pet.IsRemovedByAdmin)
         {
             return PetDeleteResult.HasPendingApplications;
         }
@@ -268,9 +274,31 @@ public class PetManagementService(ApplicationDbContext db, IPhotoStorage photos,
             || await applications.AnyAsync()
             || await db.ModerationLogs.AnyAsync(l => l.PetId == petId))
         {
+            var closedIds = new List<int>();
+            foreach (var pending in pendingApplications)
+            {
+                if (pending.TryReject())
+                {
+                    closedIds.Add(pending.Id);
+                }
+            }
+
+            if (closedIds.Count > 0)
+            {
+                pet.SyncStatusWithApplications(hasPendingApplications: false);
+            }
+
             pet.Archive();
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
+            if (notifier is not null)
+            {
+                foreach (var closedId in closedIds)
+                {
+                    await notifier.RejectedAsync(closedId, adoptedByAnother: false);
+                }
+            }
+
             return PetDeleteResult.Archived;
         }
 

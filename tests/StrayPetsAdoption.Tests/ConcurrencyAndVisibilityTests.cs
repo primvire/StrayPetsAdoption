@@ -198,6 +198,37 @@ public class ConcurrencyAndVisibilityTests : IDisposable
         Assert.Single((await new PetCatalogService(context).SearchAsync(new PetSearchCriteria())).Items);
     }
 
+    [Fact]
+    public async Task Owner_can_archive_an_admin_removed_listing_with_pending_applications()
+    {
+        var rescuer = await _database.AddUserAsync(UserRole.Rescuer);
+        var pet = await _database.AddPetAsync(rescuer);
+        var adopter = await _database.AddUserAsync(UserRole.Adopter);
+        await using (var db = _database.CreateContext())
+        {
+            await _database.Applications(db).ApplyAsync(pet.Id, adopter.Id, Samples.Application);
+        }
+
+        await using (var db = _database.CreateContext())
+        {
+            await new ListingModerationService(db, new NoPhotoStorage(), TestDatabase.Addresses, _database.Notifier)
+                .RemoveAsync(pet.Id, _database.Admin.Id, "Policy violation");
+        }
+
+        var applicationId = await _database.GetApplicationIdAsync(pet.Id, adopter.Id);
+        await using (var db = _database.CreateContext())
+        {
+            var manager = new PetManagementService(db, new NoPhotoStorage(), TestDatabase.Addresses, _database.Notifier);
+            Assert.Equal(PetDeleteResult.Archived, await manager.DeleteAsync(pet.Id, rescuer.Id));
+        }
+
+        var archived = await _database.GetPetAsync(pet.Id);
+        Assert.True(archived.IsArchived);
+        Assert.Equal(PetStatus.Available, archived.Status);
+        Assert.Equal(ApplicationStatus.Rejected, await _database.GetApplicationStatusAsync(applicationId));
+        Assert.Contains((applicationId, false), _database.Notifier.Rejections);
+    }
+
     private static PetManagementService Owner(ApplicationDbContext db) => new(db, new NoPhotoStorage(), TestDatabase.Addresses);
 
     public void Dispose() => _database.Dispose();
