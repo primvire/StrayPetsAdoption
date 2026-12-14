@@ -40,7 +40,7 @@
     @foreach (var card in cards)
     {
         <div class="col">
-            <a href="@card.Url" class="card h-100 text-decoration-none text-reset @(card.Attention ? "border-warning" : "")">
+            <a href="@card.Url" class="card stat-card h-100 text-decoration-none text-reset @(card.Attention ? "stat-attention border-warning" : "")">
                 <div class="card-body py-2">
                     <div class="fs-3 fw-bold">@card.Count</div>
                     <div class="small fw-semibold">@card.Label</div>

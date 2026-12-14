@@ -56,6 +56,25 @@
             </button>
         </div>
     </div>
+    @{
+        var activeChips = criteria.GetActiveFilterChips();
+    }
+    @if (activeChips.Count > 0)
+    {
+        <div class="active-filter-chips" aria-label="Active filters">
+            @foreach (var (chipLabel, clearRoute) in activeChips)
+            {
+                <a class="active-filter-chip" asp-action="Index" asp-all-route-data="clearRoute" title="Remove filter">
+                    <span>@chipLabel</span>
+                    <span aria-hidden="true">&times;</span>
+                </a>
+            }
+            @if (activeChips.Count > 1)
+            {
+                <a asp-action="Index" class="small ms-1">Clear all</a>
+            }
+        </div>
+    }
     @if (User.Identity?.IsAuthenticated == true && !User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Admin))
     {
         <div class="d-flex flex-wrap align-items-center gap-2 pt-2 mt-2 border-top small">

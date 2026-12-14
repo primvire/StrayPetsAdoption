@@ -1,7 +1,14 @@
 @model StrayPetsAdoption.Web.ViewModels.Profile.DeleteAccountViewModel
 @{
     ViewData["Title"] = "Delete account";
+    var breadcrumbs = new (string Label, string? Url)[]
+    {
+        ("Home", Url.Action("Index", "Home")),
+        ("Account and verification", Url.Action("Index", "Profile")),
+        ("Delete account", null),
+    };
 }
+<partial name="_Breadcrumb" model="breadcrumbs" />
 <h1 class="text-danger">Delete account</h1>
 <div class="alert alert-warning col-md-7" role="note">
     <p class="mb-2"><strong>This action is permanent and cannot be undone.</strong></p>

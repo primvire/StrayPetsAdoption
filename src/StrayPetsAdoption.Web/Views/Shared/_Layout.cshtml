@@ -38,7 +38,10 @@
                 </nav>
                 @if (TempData[StrayPetsAdoption.Web.Models.Common.TempDataKeys.StatusMessage] is string feedStatus)
                 {
-                    <div class="alert alert-info feed-alert" role="status">@feedStatus</div>
+                    <div class="alert alert-info alert-dismissible fade show feed-alert" role="status">
+                        @feedStatus
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
+                    </div>
                 }
                 @RenderBody()
             </main>
@@ -55,7 +58,10 @@
             <main role="main" id="main" class="pb-3" tabindex="-1">
                 @if (TempData[StrayPetsAdoption.Web.Models.Common.TempDataKeys.StatusMessage] is string statusMessage)
                 {
-                    <div class="alert alert-info" role="status">@statusMessage</div>
+                    <div class="alert alert-info alert-dismissible fade show" role="status">
+                        @statusMessage
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
+                    </div>
                 }
                 @RenderBody()
             </main>

@@ -31,14 +31,14 @@ else
     <div class="list-group mb-3">
         @foreach (var item in results.Items)
         {
-            <a asp-action="Conversation" asp-route-id="@item.ConversationId" class="list-group-item list-group-item-action d-flex gap-3 align-items-center @(item.UnreadCount > 0 ? "fw-semibold" : "")">
+            <a asp-action="Conversation" asp-route-id="@item.ConversationId" class="list-group-item list-group-item-action d-flex gap-3 align-items-center @(item.UnreadCount > 0 ? "fw-semibold inbox-unread" : "")">
                 @if (item.PetPhotoUrl is not null)
                 {
                     <img src="@item.PetPhotoUrl" alt="" width="56" height="56" class="rounded object-fit-cover flex-shrink-0" loading="lazy" />
                 }
                 else
                 {
-                    <span class="rounded bg-light flex-shrink-0" style="width: 56px; height: 56px"></span>
+                    <span class="photo-missing rounded flex-shrink-0" style="width: 56px; height: 56px; min-height: 0" aria-hidden="true">@StrayPetsAdoption.Web.ViewModels.Feed.FeedDisplay.Icon("paw", cssClass: "icon icon-sm")</span>
                 }
                 <span class="flex-grow-1 text-truncate">
                     <span class="d-block">@item.PetName · @item.CounterpartName</span>

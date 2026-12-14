@@ -1,7 +1,14 @@
 @model StrayPetsAdoption.Web.ViewModels.Profile.ChangeEmailViewModel
 @{
     ViewData["Title"] = "Change email";
+    var breadcrumbs = new (string Label, string? Url)[]
+    {
+        ("Home", Url.Action("Index", "Home")),
+        ("Account and verification", Url.Action("Index", "Profile")),
+        ("Change email", null),
+    };
 }
+<partial name="_Breadcrumb" model="breadcrumbs" />
 <h1>Change email address</h1>
 <p class="text-muted">Current login email: <strong>@Model.CurrentEmail</strong></p>
 @if (!string.IsNullOrEmpty(Model.PendingEmail))

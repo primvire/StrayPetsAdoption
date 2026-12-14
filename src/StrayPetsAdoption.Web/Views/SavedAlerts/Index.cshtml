@@ -2,7 +2,14 @@
 @model IReadOnlyList<SavedSearchAlert>
 @{
     ViewData["Title"] = "Saved search alerts";
+    var breadcrumbs = new (string Label, string? Url)[]
+    {
+        ("Home", Url.Action("Index", "Home")),
+        ("Saved pets", Url.Action("Index", "SavedPets")),
+        ("Saved search alerts", null),
+    };
 }
+<partial name="_Breadcrumb" model="breadcrumbs" />
 <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
     <h1 class="mb-0">Saved search alerts</h1>
     <span class="text-muted">@Model.Count of @SavedSearchAlert.MaxPerUser alerts</span>
@@ -24,14 +31,25 @@ else
     <div class="list-group">
         @foreach (var alert in Model)
         {
-            var route = alert.ToCriteria().ToRouteValues(1);
+            var alertCriteria = alert.ToCriteria();
+            var route = alertCriteria.ToRouteValues(1);
+            var chips = alertCriteria.GetActiveFilterChips();
             <div class="list-group-item d-flex flex-wrap gap-3 justify-content-between align-items-center py-3">
                 <div>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         <strong>@alert.Name</strong>
                         <span class="badge @(alert.IsActive ? "bg-success" : "bg-secondary")">@(alert.IsActive ? "Active" : "Paused")</span>
                     </div>
-                    <div class="small text-muted mt-1">
+                    @if (chips.Count > 0)
+                    {
+                        <div class="d-flex flex-wrap gap-1 mt-2">
+                            @foreach (var (chipLabel, _) in chips)
+                            {
+                                <span class="badge rounded-pill text-bg-light border fw-normal">@chipLabel</span>
+                            }
+                        </div>
+                    }
+                    <div class="small text-muted mt-2">
                         Created @alert.CreatedAt.LocalDateTime.ToString("MMM d, yyyy")
                         @if (alert.LastNotifiedAt is { } lastSent)
                         {

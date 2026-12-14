@@ -49,4 +49,12 @@
     modalEl.addEventListener("hidden.bs.modal", () => {
         pending = null;
     });
+
+    document.querySelectorAll("[data-char-count]").forEach(input => {
+        const target = document.getElementById(input.dataset.charCount);
+        if (!target) return;
+        const sync = () => { target.textContent = input.value.length; };
+        input.addEventListener("input", sync);
+        sync();
+    });
 })();

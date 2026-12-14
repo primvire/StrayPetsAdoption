@@ -1,102 +1,215 @@
+@using StrayPetsAdoption.Web.Models.Common
 @using StrayPetsAdoption.Web.Models.Enums
+@using StrayPetsAdoption.Web.ViewModels.Feed
 @model StrayPetsAdoption.Web.ViewModels.Profile.ProfileViewModel
 @{
     // Account settings and ID checks. "My profile" everywhere means the public page (Details), so it has its own name.
     ViewData["Title"] = "Account and verification";
     var user = Model.User;
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    var isPetManager = User.IsInRole(AppRoles.Rescuer) || User.IsInRole(AppRoles.Shelter);
+    var breadcrumbs = new (string Label, string? Url)[]
+    {
+        ("Home", Url.Action("Index", "Home")),
+        ("Account and verification", null),
+    };
 }
+<partial name="_Breadcrumb" model="breadcrumbs" />
 <h1>Account and verification</h1>
-<p class="lead mb-3">@user.DisplayName <partial name="_VerifiedBadge" model="@(user.VerifiedBadge ?? string.Empty)" /></p>
-<dl class="row">
-    <dt class="col-sm-3">Name</dt><dd class="col-sm-9">@user.FullName</dd>
-    <dt class="col-sm-3">Email</dt><dd class="col-sm-9">@user.Email</dd>
-    <dt class="col-sm-3">Account type</dt><dd class="col-sm-9">@user.Role</dd>
-</dl>
-<p>
-    <a asp-action="Edit" class="btn btn-butter">Edit public profile</a>
-    @if (!User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Admin))
-    {
-        <a asp-action="Details" asp-route-id="@user.Id" class="btn btn-outline-primary">View my profile</a>
-    }
-    <a asp-controller="AccountSettings" asp-action="ChangePassword" class="btn btn-outline-secondary">Change password</a>
-    <a asp-controller="AccountSettings" asp-action="ChangeEmail" class="btn btn-outline-secondary">Change email</a>
-    <a asp-controller="AccountSettings" asp-action="Delete" class="btn btn-outline-danger">Delete account</a>
-</p>
 
-<h2 class="h4">Valid ID</h2>
-@if (user.IdVerificationStatus == IdVerificationStatus.Approved)
-{
-    <p>Status: <strong>Approved</strong></p>
-}
-else if (user.HasPendingValidId)
-{
-    <p>Status: <strong>Pending review</strong>. An administrator will check your ID.</p>
-}
-else if (user.IdVerificationStatus == IdVerificationStatus.Rejected)
-{
-    <p>Status: <strong>Rejected</strong>. Reason: @user.IdRejectionReason</p>
-}
-else
-{
-    <p>Status: <strong>Not submitted</strong></p>
-}
-@if (!user.IsVerified)
-{
-    <p class="text-muted">
-        @(user.Role == UserRole.Adopter
-            ? "You can apply to adopt once your ID is approved."
-            : user.Role == UserRole.Shelter
-                ? "You can list pets once your ID and shelter certificate are approved."
-                : "You can list pets once your ID is approved.")
-    </p>
-}
-@if (user.CanSubmitValidId)
-{
-    <form asp-action="SubmitValidId" method="post" enctype="multipart/form-data" class="col-md-6 mb-4">
-        <partial name="_QaNotice" />
-        <label for="ValidId" class="form-label">Upload a valid government ID</label>
-        <input type="file" id="ValidId" name="ValidId" required class="form-control" accept="image/jpeg,image/png,image/webp" />
-        <div class="form-text">JPEG, PNG or WebP, up to 10 MB. Only administrators can see it.</div>
-        <button type="submit" class="btn btn-primary mt-2">Submit ID</button>
-    </form>
-}
+<div class="row g-4">
+    <div class="col-lg-5">
+        <section class="card mb-4" aria-labelledby="account-overview-heading">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    @if (user.Profile?.AvatarUrl is not null)
+                    {
+                        <img src="@user.Profile.AvatarUrl" alt="Profile photo of @user.DisplayName" class="avatar" style="width: 56px; height: 56px" />
+                    }
+                    else
+                    {
+                        <span class="avatar" style="width: 56px; height: 56px; font-size: 1.2rem" aria-hidden="true">@FeedDisplay.Initials(user.DisplayName)</span>
+                    }
+                    <div>
+                        <h2 id="account-overview-heading" class="h5 mb-1">@user.DisplayName</h2>
+                        <partial name="_VerifiedBadge" model="@(user.VerifiedBadge ?? string.Empty)" />
+                    </div>
+                </div>
+                <dl class="row mb-3 small">
+                    <dt class="col-4">Name</dt><dd class="col-8">@user.FullName</dd>
+                    <dt class="col-4">Email</dt><dd class="col-8 text-break">@user.Email</dd>
+                    <dt class="col-4">Account type</dt><dd class="col-8">@user.Role</dd>
+                </dl>
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-action="Edit" class="btn btn-butter btn-sm">Edit public profile</a>
+                    @if (!isAdmin)
+                    {
+                        <a asp-action="Details" asp-route-id="@user.Id" class="btn btn-outline-primary btn-sm">View my profile</a>
+                    }
+                </div>
+                @if (!isAdmin)
+                {
+                    <hr class="my-3" />
+                    <div class="d-flex flex-wrap gap-2 small">
+                        @if (isPetManager)
+                        {
+                            <a asp-controller="MyPets" asp-action="Index" class="btn btn-light btn-sm">My pets</a>
+                            <a asp-controller="MyPets" asp-action="Create" class="btn btn-light btn-sm">List a pet</a>
+                        }
+                        else if (User.IsInRole(AppRoles.Adopter))
+                        {
+                            <a asp-controller="AdoptionApplications" asp-action="Index" class="btn btn-light btn-sm">My applications</a>
+                        }
+                        <a asp-controller="SavedPets" asp-action="Index" class="btn btn-light btn-sm">Saved pets</a>
+                        <a asp-controller="SavedAlerts" asp-action="Index" class="btn btn-light btn-sm">Saved search alerts</a>
+                    </div>
+                }
+            </div>
+        </section>
 
-@if (user.Role != UserRole.Adopter)
-{
-    <h2 class="h4">Shelter verification</h2>
-    <p>
-        Status: <strong>@user.ShelterVerificationStatus</strong>
-        @if (user.ShelterName is not null)
-        {
-            <span>(@user.ShelterName)</span>
-        }
-        @if (user.ShelterVerificationStatus == ShelterVerificationStatus.Rejected)
-        {
-            <span>Reason: @user.ShelterRejectionReason</span>
-        }
-    </p>
-    @if (user.CanSubmitShelterCertificate)
-    {
-        <form asp-action="SubmitShelter" method="post" enctype="multipart/form-data" class="col-md-6">
-            <partial name="_QaNotice" />
-            <p>@(user.Role == UserRole.Rescuer ? "Run a registered shelter? Apply to upgrade your account." : "Submit a new certificate.")</p>
-            <div class="mb-2">
-                <label for="ShelterName" class="form-label">Shelter name</label>
-                <input id="ShelterName" name="ShelterName" value="@Model.Shelter.ShelterName" required maxlength="150" class="form-control" />
+        <section class="card" aria-labelledby="account-security-heading">
+            <div class="card-body">
+                <h2 id="account-security-heading" class="h5 mb-3">Security and account</h2>
+                <div class="hub-action-row">
+                    <div>
+                        <div class="fw-semibold">Password</div>
+                        <div class="small text-muted">Update your password regularly to protect your account.</div>
+                    </div>
+                    <a asp-controller="AccountSettings" asp-action="ChangePassword" class="btn btn-outline-secondary btn-sm">Change password</a>
+                </div>
+                <div class="hub-action-row">
+                    <div>
+                        <div class="fw-semibold">
+                            Email address
+                            @if (!string.IsNullOrEmpty(user.PendingEmail))
+                            {
+                                <span class="badge bg-warning ms-1">Pending: @user.PendingEmail</span>
+                            }
+                        </div>
+                        <div class="small text-muted">Change your sign-in email using a 6-digit verification code.</div>
+                    </div>
+                    <a asp-controller="AccountSettings" asp-action="ChangeEmail" class="btn btn-outline-secondary btn-sm">Change email</a>
+                </div>
+                <div class="hub-action-row">
+                    <div>
+                        <div class="fw-semibold text-danger">Delete account</div>
+                        <div class="small text-muted">Remove personal details and close your login permanently.</div>
+                    </div>
+                    <a asp-controller="AccountSettings" asp-action="Delete" class="btn btn-outline-danger btn-sm">Delete account</a>
+                </div>
             </div>
-            <div class="mb-2">
-                <label for="ShelterCertificate" class="form-label">Shelter certificate</label>
-                <input type="file" id="ShelterCertificate" name="ShelterCertificate" required class="form-control" accept="application/pdf,image/jpeg,image/png,image/webp" />
-                <div class="form-text">SEC/DTI Registration, Mayor's/Business Permit or BAI Animal Facility Registration. PDF, JPEG, PNG or WebP, up to 10 MB.</div>
+        </section>
+    </div>
+
+    <div class="col-lg-7">
+        <section class="card mb-4" aria-labelledby="valid-id-heading">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 id="valid-id-heading" class="h4 mb-0">Valid ID</h2>
+                    @if (user.IdVerificationStatus == IdVerificationStatus.Approved)
+                    {
+                        <span class="badge bg-success">Approved</span>
+                    }
+                    else if (user.HasPendingValidId)
+                    {
+                        <span class="badge bg-warning">Pending review</span>
+                    }
+                    else if (user.IdVerificationStatus == IdVerificationStatus.Rejected)
+                    {
+                        <span class="badge bg-danger">Rejected</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Not submitted</span>
+                    }
+                </div>
+
+                @if (user.IdVerificationStatus == IdVerificationStatus.Approved)
+                {
+                    <p class="mb-0">Status: <strong>Approved</strong>. Reviewed ID files are automatically deleted 30 days after review while keeping your verified badge intact.</p>
+                }
+                else if (user.HasPendingValidId)
+                {
+                    <p class="mb-0">Status: <strong>Pending review</strong>. An administrator will check your ID.</p>
+                }
+                else if (user.IdVerificationStatus == IdVerificationStatus.Rejected)
+                {
+                    <p class="text-danger mb-2">Status: <strong>Rejected</strong>. Reason: @user.IdRejectionReason</p>
+                }
+                else
+                {
+                    <p class="mb-2">Status: <strong>Not submitted</strong></p>
+                }
+
+                @if (!user.IsVerified)
+                {
+                    <p class="text-muted mt-2">
+                        @(user.Role == UserRole.Adopter
+                            ? "You can apply to adopt once your ID is approved."
+                            : user.Role == UserRole.Shelter
+                                ? "You can list pets once your ID and shelter certificate are approved."
+                                : "You can list pets once your ID is approved.")
+                    </p>
+                }
+
+                @if (user.CanSubmitValidId)
+                {
+                    <form asp-action="SubmitValidId" method="post" enctype="multipart/form-data" class="mt-3">
+                        <partial name="_QaNotice" />
+                        <label for="ValidId" class="form-label">Upload a valid government ID</label>
+                        <input type="file" id="ValidId" name="ValidId" required class="form-control" accept="image/jpeg,image/png,image/webp" />
+                        <div class="form-text">JPEG, PNG or WebP, up to 10 MB. Only administrators can see it.</div>
+                        <button type="submit" class="btn btn-primary mt-2">Submit ID</button>
+                    </form>
+                }
             </div>
-            <button type="submit" class="btn btn-primary">Submit shelter documents</button>
-        </form>
-    }
-    else if (user.Role == UserRole.Rescuer && !user.IsVerified)
-    {
-        <p class="text-muted">You can apply for a shelter upgrade once your ID is approved.</p>
-    }
-}
+        </section>
+
+        @if (user.Role != UserRole.Adopter)
+        {
+            <section class="card" aria-labelledby="shelter-verif-heading">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h2 id="shelter-verif-heading" class="h4 mb-0">Shelter verification</h2>
+                        <span class="badge @(user.ShelterVerificationStatus == ShelterVerificationStatus.Approved ? "bg-success" : user.ShelterVerificationStatus == ShelterVerificationStatus.Pending ? "bg-warning" : user.ShelterVerificationStatus == ShelterVerificationStatus.Rejected ? "bg-danger" : "bg-secondary")">@user.ShelterVerificationStatus</span>
+                    </div>
+                    <p>
+                        Status: <strong>@user.ShelterVerificationStatus</strong>
+                        @if (user.ShelterName is not null)
+                        {
+                            <span>(@user.ShelterName)</span>
+                        }
+                        @if (user.ShelterVerificationStatus == ShelterVerificationStatus.Rejected)
+                        {
+                            <span class="text-danger d-block mt-1">Reason: @user.ShelterRejectionReason</span>
+                        }
+                    </p>
+                    @if (user.CanSubmitShelterCertificate)
+                    {
+                        <form asp-action="SubmitShelter" method="post" enctype="multipart/form-data" class="mt-2">
+                            <partial name="_QaNotice" />
+                            <p>@(user.Role == UserRole.Rescuer ? "Run a registered shelter? Apply to upgrade your account." : "Submit a new certificate.")</p>
+                            <div class="mb-2">
+                                <label for="ShelterName" class="form-label">Shelter name</label>
+                                <input id="ShelterName" name="ShelterName" value="@Model.Shelter.ShelterName" required maxlength="150" class="form-control" />
+                            </div>
+                            <div class="mb-2">
+                                <label for="ShelterCertificate" class="form-label">Shelter certificate</label>
+                                <input type="file" id="ShelterCertificate" name="ShelterCertificate" required class="form-control" accept="application/pdf,image/jpeg,image/png,image/webp" />
+                                <div class="form-text">SEC/DTI Registration, Mayor's/Business Permit or BAI Animal Facility Registration. PDF, JPEG, PNG or WebP, up to 10 MB.</div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Submit shelter documents</button>
+                        </form>
+                    }
+                    else if (user.Role == UserRole.Rescuer && !user.IsVerified)
+                    {
+                        <p class="text-muted mb-0">You can apply for a shelter upgrade once your ID is approved.</p>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+</div>
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

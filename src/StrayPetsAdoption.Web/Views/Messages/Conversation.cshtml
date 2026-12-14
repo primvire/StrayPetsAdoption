@@ -120,12 +120,20 @@
                         </div>
                         <div class="col-sm-8">
                             <label for="update-photo" class="form-label small mb-1">Photo (optional, JPG/PNG/WebP up to 5 MB)</label>
-                            <input type="file" id="update-photo" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm" />
+                            <input type="file" id="update-photo" name="photo" accept="image/jpeg,image/png,image/webp" data-max-bytes="@StrayPetsAdoption.Web.Services.Photos.LocalPhotoStorage.MaxBytes" class="form-control form-control-sm" />
                         </div>
                     </div>
+                    <div id="update-photo-preview" class="mb-2" hidden>
+                        <img alt="Update photo preview" class="rounded border" style="max-height: 120px" />
+                        <button type="button" class="btn btn-sm btn-link" id="update-photo-clear">Remove photo</button>
+                    </div>
                     <label for="update-note" class="form-label small mb-1">Check-in note</label>
-                    <textarea id="update-note" name="note" rows="2" maxlength="@AdoptionUpdate.MaxNoteLength" class="form-control mb-2" placeholder="Share how @pet.Name is settling in, vet checkups, or photos."></textarea>
-                    <button type="submit" class="btn btn-primary btn-sm">Share update</button>
+                    <textarea id="update-note" name="note" rows="2" maxlength="@AdoptionUpdate.MaxNoteLength" data-char-count="update-note-count" class="form-control mb-2" placeholder="Share how @pet.Name is settling in, vet checkups, or photos."></textarea>
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <button type="submit" class="btn btn-primary btn-sm">Share update</button>
+                        <span class="small text-muted"><span id="update-note-count">0</span>/@AdoptionUpdate.MaxNoteLength</span>
+                        <span class="text-danger small" id="update-error" role="alert"></span>
+                    </div>
                 </div>
             </form>
         }

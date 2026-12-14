@@ -1,0 +1,20 @@
+@model IReadOnlyList<(string Label, string? Url)>
+<nav aria-label="Breadcrumb" class="breadcrumb-trail">
+    @for (var i = 0; i < Model.Count; i++)
+    {
+        var (label, url) = Model[i];
+        if (i > 0)
+        {
+            <span aria-hidden="true">/</span>
+        }
+
+        if (url is not null && i < Model.Count - 1)
+        {
+            <a href="@url">@label</a>
+        }
+        else
+        {
+            <span aria-current="page">@label</span>
+        }
+    }
+</nav>

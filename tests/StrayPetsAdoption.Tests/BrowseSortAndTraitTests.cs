@@ -83,6 +83,27 @@ public class BrowseSortAndTraitTests : IDisposable
         Assert.Equal("2", route["PageNumber"]);
     }
 
+    [Fact]
+    public void Active_filter_chips_remove_only_their_own_filter_and_keep_rest()
+    {
+        var criteria = new PetSearchCriteria
+        {
+            Species = PetSpecies.Cat,
+            Traits = [PersonalityTraits.Playful, PersonalityTraits.Calm],
+            SpayedNeutered = true,
+            Sort = PetSortOrder.Youngest,
+        };
+
+        var chips = criteria.GetActiveFilterChips();
+        Assert.Equal(4, chips.Count);
+
+        var clearPlayful = chips.Single(c => c.Label == "Trait: Playful").ClearRoute;
+        Assert.Equal("Cat", clearPlayful["Species"]);
+        Assert.Equal("Youngest", clearPlayful["Sort"]);
+        Assert.Equal("Calm", clearPlayful["Traits[0]"]);
+        Assert.False(clearPlayful.ContainsKey("Traits[1]"));
+    }
+
     private async Task<Pet> CreatePetAsync(string rescuerId, string name, int ageMonths, bool foster = false, PersonalityTraits traits = PersonalityTraits.None)
     {
         var pet = new Pet

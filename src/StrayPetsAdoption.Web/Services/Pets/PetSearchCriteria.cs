@@ -155,4 +155,105 @@ public class PetSearchCriteria : IValidatableObject
 
         return values.Where(v => !string.IsNullOrEmpty(v.Value)).ToDictionary(v => v.Key, v => v.Value!);
     }
+
+    /// <summary>Individual active filter chips with route dictionaries that clear just that chip.</summary>
+    public IReadOnlyList<(string Label, Dictionary<string, string> ClearRoute)> GetActiveFilterChips()
+    {
+        var chips = new List<(string Label, Dictionary<string, string> ClearRoute)>();
+
+        if (!string.IsNullOrWhiteSpace(Search))
+        {
+            var route = ToRouteValues(1);
+            route.Remove(nameof(Search));
+            chips.Add(($"Search: {Search.Trim()}", route));
+        }
+
+        if (Species is { } species)
+        {
+            var route = ToRouteValues(1);
+            route.Remove(nameof(Species));
+            chips.Add(($"Species: {species}", route));
+        }
+
+        if (!string.IsNullOrEmpty(Region))
+        {
+            var place = string.IsNullOrEmpty(CityOrMunicipality)
+                ? string.IsNullOrEmpty(Province) ? Region : Province
+                : $"{CityOrMunicipality}, {Province}";
+            var route = ToRouteValues(1);
+            route.Remove(nameof(Region));
+            route.Remove(nameof(Province));
+            route.Remove(nameof(CityOrMunicipality));
+            chips.Add(($"Location: {place}", route));
+        }
+
+        if (MinAgeMonths is not null || MaxAgeMonths is not null)
+        {
+            var route = ToRouteValues(1);
+            route.Remove(nameof(MinAgeMonths));
+            route.Remove(nameof(MaxAgeMonths));
+            chips.Add(($"Age: {MinAgeMonths?.ToString() ?? "0"}–{MaxAgeMonths?.ToString() ?? "any"} mo", route));
+        }
+
+        if (Size is { } size)
+        {
+            var route = ToRouteValues(1);
+            route.Remove(nameof(Size));
+            chips.Add(($"Size: {size}", route));
+        }
+
+        if (Sex is { } sex)
+        {
+            var route = ToRouteValues(1);
+            route.Remove(nameof(Sex));
+            chips.Add(($"Sex: {sex}", route));
+        }
+
+        if (Status is { } status)
+        {
+            var route = ToRouteValues(1);
+            route.Remove(nameof(Status));
+            chips.Add(($"Status: {ViewModels.Pets.PetDisplay.Name(status)}", route));
+        }
+
+        if (SpayedNeutered)
+        {
+            var route = ToRouteValues(1);
+            route.Remove(nameof(SpayedNeutered));
+            chips.Add(("Spayed / neutered", route));
+        }
+
+        if (SavedOnly)
+        {
+            var route = ToRouteValues(1);
+            route.Remove(nameof(SavedOnly));
+            chips.Add(("Saved only", route));
+        }
+
+        var activeTraits = Traits.Where(t => t != PersonalityTraits.None && Enum.IsDefined(t)).Distinct().ToList();
+        foreach (var trait in activeTraits)
+        {
+            var remaining = activeTraits.Where(t => t != trait).ToList();
+            var clone = new PetSearchCriteria
+            {
+                Search = Search,
+                Species = Species,
+                MinAgeMonths = MinAgeMonths,
+                MaxAgeMonths = MaxAgeMonths,
+                Size = Size,
+                Sex = Sex,
+                Region = Region,
+                Province = Province,
+                CityOrMunicipality = CityOrMunicipality,
+                Status = Status,
+                SpayedNeutered = SpayedNeutered,
+                SavedOnly = SavedOnly,
+                Sort = Sort,
+                Traits = remaining,
+            };
+            chips.Add(($"Trait: {ViewModels.Pets.PetDisplay.Name(trait)}", clone.ToRouteValues(1)));
+        }
+
+        return chips;
+    }
 }

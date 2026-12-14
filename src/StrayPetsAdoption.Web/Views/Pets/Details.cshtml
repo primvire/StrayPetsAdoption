@@ -46,30 +46,32 @@
             <dt class="col-sm-4">Listed by</dt><dd class="col-sm-8"><a asp-controller="Profile" asp-action="Details" asp-route-id="@pet.RescuerId">@pet.Rescuer?.DisplayName</a> <partial name="_VerifiedBadge" model="@(pet.Rescuer?.VerifiedBadge ?? string.Empty)" /></dd>
         </dl>
 
-        @if (traits.Count > 0)
-        {
-            <h2 class="h5">Personality</h2>
-            <p>
-                @foreach (var trait in traits)
-                {
-                    <span class="badge rounded-pill text-bg-light border me-1">@trait</span>
-                }
-            </p>
-        }
-
-        <h2 class="h5">Health</h2>
-        <ul class="list-unstyled">
-            <li>@(pet.IsSpayedNeutered ? "✔" : "✘") Spayed or neutered</li>
-            <li>@(pet.VaccinationStatus == VaccinationStatus.UpToDate ? "✔" : "•") Vaccinations: @PetDisplay.Name(pet.VaccinationStatus)</li>
-            @if (pet.Species == PetSpecies.Cat)
+        <div class="details-panel mb-3">
+            @if (traits.Count > 0)
             {
-                <li>@(pet.FivFelvStatus == FivFelvStatus.Negative ? "✔" : "•") FIV/FeLV: @PetDisplay.Name(pet.FivFelvStatus)</li>
+                <h2 class="h5">Personality</h2>
+                <p class="mb-3">
+                    @foreach (var trait in traits)
+                    {
+                        <span class="badge rounded-pill text-bg-light border me-1">@trait</span>
+                    }
+                </p>
             }
-        </ul>
-        @if (pet.MedicalNotes is not null)
-        {
-            <p class="small" style="white-space: pre-line">@pet.MedicalNotes</p>
-        }
+
+            <h2 class="h5">Health</h2>
+            <ul class="list-unstyled mb-0">
+                <li>@(pet.IsSpayedNeutered ? "✔" : "✘") Spayed or neutered</li>
+                <li>@(pet.VaccinationStatus == VaccinationStatus.UpToDate ? "✔" : "•") Vaccinations: @PetDisplay.Name(pet.VaccinationStatus)</li>
+                @if (pet.Species == PetSpecies.Cat)
+                {
+                    <li>@(pet.FivFelvStatus == FivFelvStatus.Negative ? "✔" : "•") FIV/FeLV: @PetDisplay.Name(pet.FivFelvStatus)</li>
+                }
+            </ul>
+            @if (pet.MedicalNotes is not null)
+            {
+                <p class="small mt-2 mb-0" style="white-space: pre-line">@pet.MedicalNotes</p>
+            }
+        </div>
 
         <h2 class="h4 mt-4">Story</h2>
         <p style="white-space: pre-line">@pet.Story</p>
@@ -102,6 +104,12 @@
             <button type="button" class="btn btn-outline-secondary" data-copy-pet-link="@petUrl">Copy link</button>
             <a asp-controller="Pets" asp-action="Index" class="btn btn-link">Back to browse</a>
         </div>
+        @if (Model.CanApply)
+        {
+            <p class="small text-muted mt-2 mb-0">
+                New to adopting? Review our <a asp-controller="Home" asp-action="HowToAdopt">How to adopt checklist</a> or <a href="#questions">ask @pet.Rescuer?.DisplayName a question below</a>.
+            </p>
+        }
     </div>
 </div>
 
@@ -121,8 +129,11 @@
                 <div class="card-body">
                     <label for="pet-question-input" class="form-label fw-semibold">Ask @pet.Rescuer?.DisplayName about @pet.Name</label>
                     <textarea id="pet-question-input" name="question" rows="2" maxlength="@StrayPetsAdoption.Web.Models.Entities.PetQuestion.MaxQuestionLength"
-                              class="form-control mb-2" placeholder="Ask about temperament, diet, house training or care before applying." required></textarea>
-                    <button type="submit" class="btn btn-primary btn-sm">Post question</button>
+                              data-char-count="question-char-count" class="form-control mb-2" placeholder="Ask about temperament, diet, house training or care before applying." required></textarea>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <button type="submit" class="btn btn-primary btn-sm">Post question</button>
+                        <span class="small text-muted"><span id="question-char-count">0</span>/@StrayPetsAdoption.Web.Models.Entities.PetQuestion.MaxQuestionLength</span>
+                    </div>
                 </div>
             </form>
         }

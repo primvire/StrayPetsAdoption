@@ -246,6 +246,34 @@
         else tip.addEventListener("closed.bs.alert", () => localStorage.setItem("chatTipDismissed", "1"));
     }
 
+    function wirePhotoPreview(inputEl, previewEl, clearEl, errorEl, maxBytes) {
+        if (!inputEl || !previewEl) return;
+        inputEl.addEventListener("change", () => {
+            const file = inputEl.files[0];
+            if (!file) { previewEl.hidden = true; if (errorEl) errorEl.textContent = ""; return; }
+            if (errorEl) errorEl.textContent = validateChatPhoto(file, maxBytes) || "";
+            const img = previewEl.querySelector("img");
+            if (img.src) URL.revokeObjectURL(img.src);
+            img.src = URL.createObjectURL(file);
+            previewEl.hidden = false;
+        });
+        if (clearEl) {
+            clearEl.addEventListener("click", () => {
+                inputEl.value = "";
+                previewEl.hidden = true;
+                if (errorEl) errorEl.textContent = "";
+            });
+        }
+    }
+
+    const updatePhoto = document.getElementById("update-photo");
+    wirePhotoPreview(
+        updatePhoto,
+        document.getElementById("update-photo-preview"),
+        document.getElementById("update-photo-clear"),
+        document.getElementById("update-error"),
+        Number(updatePhoto?.dataset.maxBytes) || DEFAULT_MAX_BYTES);
+
     if (!form) return;
     const body = document.getElementById("body");
     const photo = document.getElementById("photo");
@@ -273,20 +301,7 @@
         body.focus();
     }));
 
-    photo.addEventListener("change", () => {
-        const file = photo.files[0];
-        if (!file) { preview.hidden = true; error.textContent = ""; return; }
-        error.textContent = validateChatPhoto(file, maxPhotoBytes) || "";
-        const img = preview.querySelector("img");
-        if (img.src) URL.revokeObjectURL(img.src);
-        img.src = URL.createObjectURL(file);
-        preview.hidden = false;
-    });
-    document.getElementById("photo-clear").addEventListener("click", () => {
-        photo.value = "";
-        preview.hidden = true;
-        error.textContent = "";
-    });
+    wirePhotoPreview(photo, preview, document.getElementById("photo-clear"), error, maxPhotoBytes);
 
     form.addEventListener("submit", async event => {
         event.preventDefault();
