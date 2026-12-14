@@ -64,6 +64,9 @@
   --radius: 14px;
   --shadow: none;
   --offset: 5px 5px 0 var(--blue);
+  /* Hover lift for clickable cards: a soft, blue-tinted floating shadow instead of the solid offset block. */
+  --lift-ease: cubic-bezier(.22, 1, .36, 1);
+  --lift-shadow: 0 2px 4px rgba(29, 29, 27, .04), 0 14px 28px -10px rgba(var(--brand-rgb), .28), 0 26px 44px -26px rgba(29, 29, 27, .22);
   --topbar-h: 64px;
 
   --bs-body-font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -685,10 +688,14 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
   border: 1.5px solid var(--line);
   background: var(--paper);
   overflow: hidden;
-  transition: box-shadow .15s, border-color .15s;
+  transition: transform .4s var(--lift-ease), box-shadow .4s var(--lift-ease), border-color .3s ease;
 }
 
-.pet-card:hover, .pet-card:focus-within { border-color: var(--blue); box-shadow: var(--offset); }
+.pet-card:hover, .pet-card:focus-within {
+  border-color: rgba(var(--brand-rgb), .55);
+  box-shadow: var(--lift-shadow);
+  transform: translateY(-6px);
+}
 .pet-card-photo { position: relative; }
 
 /* One photo shape for every card, so rows line up whatever the upload. */
@@ -1114,7 +1121,7 @@ h1 .verified-tag { font-size: .4em; vertical-align: middle; }
 .stat-card {
   border: 1.5px solid var(--line);
   border-top: 4px solid var(--blue);
-  transition: transform .15s, border-color .15s, box-shadow .15s;
+  transition: transform .4s var(--lift-ease), border-color .3s ease, box-shadow .4s var(--lift-ease);
 }
 
 .stat-card.stat-attention { border-top-color: var(--orange); }
@@ -1122,9 +1129,9 @@ h1 .verified-tag { font-size: .4em; vertical-align: middle; }
 .stat-card.stat-danger { border-top-color: var(--red); }
 
 a.stat-card:hover, a.stat-card:focus-visible {
-  border-color: var(--blue);
-  box-shadow: var(--offset);
-  transform: translateY(-2px);
+  border-color: rgba(var(--brand-rgb), .55);
+  box-shadow: var(--lift-shadow);
+  transform: translateY(-4px);
 }
 
 .active-filter-chips {
@@ -1256,9 +1263,11 @@ a.stat-card:hover, a.stat-card:focus-visible {
 
 /* Pet cards, carousel & saved strips */
 .pet-card-photo { overflow: hidden; }
-.pet-card .card-img-top, .band-photo img, .story img { transition: transform .25s ease; }
+.pet-card .card-img-top, .band-photo img, .story img { transition: transform .6s var(--lift-ease), filter .4s ease; }
 .band-photo, .story { overflow: hidden; }
-.pet-card:hover .card-img-top, .band-card:hover .band-photo img, .story:hover img { transform: scale(1.035); }
+.pet-card:hover .card-img-top, .band-card:hover .band-photo img, .story:hover img { transform: scale(1.06); filter: saturate(1.08); }
+.pet-card .card-title { transition: color .3s ease; }
+.pet-card:hover .card-title { color: var(--blue-deep); }
 .pet-grid > .col { animation: cardPopIn .24s cubic-bezier(.22, 1, .36, 1) both; }
 .pet-grid > .col:nth-child(2) { animation-delay: 30ms; }
 .pet-grid > .col:nth-child(3) { animation-delay: 60ms; }
