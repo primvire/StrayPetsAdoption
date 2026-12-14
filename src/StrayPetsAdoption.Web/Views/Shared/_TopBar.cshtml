@@ -16,12 +16,14 @@
     var badge = User.FindFirst(AppClaimTypes.VerifiedBadge)?.Value ?? string.Empty;
 
     var area = ViewContext.RouteData.Values["area"] as string;
-    var controller = area is null ? ViewContext.RouteData.Values["controller"] as string : area;
+    var controller = ViewContext.RouteData.Values["controller"] as string;
     var action = ViewContext.RouteData.Values["action"] as string;
-    string Current(string c, string? a = null) =>
-        string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) && (a is null || string.Equals(action, a, StringComparison.OrdinalIgnoreCase))
+    string Current(string c, string? a = null, string? targetArea = null) =>
+        string.Equals(area ?? string.Empty, targetArea ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(controller, c, StringComparison.OrdinalIgnoreCase)
+        && (a is null || string.Equals(action, a, StringComparison.OrdinalIgnoreCase))
             ? "page" : "false";
-    var search = string.Equals(controller, "Pets", StringComparison.OrdinalIgnoreCase) ? Context.Request.Query["Search"].ToString() : string.Empty;
+    var search = area is null && string.Equals(controller, "Pets", StringComparison.OrdinalIgnoreCase) ? Context.Request.Query["Search"].ToString() : string.Empty;
 
     // The main sections, shown as icons in the bar and as a list in the drawer.
     var sections = new List<(string Label, string Icon, string Href, string Current)>
@@ -40,16 +42,16 @@
     }
     if (isAdmin)
     {
-        sections.Add(("Dashboard", "shield", Url.Action("Index", "Dashboard", new { area = "Admin" })!, Current("Admin")));
+        sections.Add(("Dashboard", "shield", Url.Action("Index", "Dashboard", new { area = "Admin" })!, Current("Dashboard", targetArea: "Admin")));
     }
 
     var adminLinks = isAdmin
-        ? new List<(string Label, string Href)>
+        ? new List<(string Label, string Href, string Current)>
         {
-            ("Verifications", Url.Action("Index", "Verifications", new { area = "Admin" })!),
-            ("Users", Url.Action("Index", "Users", new { area = "Admin" })!),
-            ("Listings", Url.Action("Index", "Listings", new { area = "Admin" })!),
-            ("Audit log", Url.Action("Index", "AuditLogs", new { area = "Admin" })!),
+            ("Verifications", Url.Action("Index", "Verifications", new { area = "Admin" })!, Current("Verifications", targetArea: "Admin")),
+            ("Users", Url.Action("Index", "Users", new { area = "Admin" })!, Current("Users", targetArea: "Admin")),
+            ("Listings", Url.Action("Index", "Listings", new { area = "Admin" })!, Current("Listings", targetArea: "Admin")),
+            ("Audit log", Url.Action("Index", "AuditLogs", new { area = "Admin" })!, Current("AuditLogs", targetArea: "Admin")),
         }
         : [];
 }
@@ -105,9 +107,9 @@
                             <li><a class="dropdown-item" asp-area="" asp-controller="Profile" asp-action="Details" asp-route-id="@User.GetUserId()">My profile</a></li>
                             <li><a class="dropdown-item" asp-area="" asp-controller="Profile" asp-action="Index">Account and verification</a></li>
                         }
-                        @foreach (var (label, href) in adminLinks)
+                        @foreach (var (label, href, current) in adminLinks)
                         {
-                            <li><a class="dropdown-item" href="@href">@label</a></li>
+                            <li><a class="dropdown-item" href="@href" aria-current="@current">@label</a></li>
                         }
                         <li class="d-xl-none"><hr class="dropdown-divider" /></li>
                         <li class="d-xl-none">
@@ -151,13 +153,23 @@
                 {
                     <li><a class="rail-link" asp-area="" asp-controller="MyPets" asp-action="Create"><span class="rail-icon">@FeedDisplay.Icon("plus")</span>List a pet</a></li>
                 }
-                @foreach (var (label, href) in adminLinks)
+                @foreach (var (label, href, current) in adminLinks)
                 {
-                    <li><a class="rail-link" href="@href"><span class="rail-icon">@FeedDisplay.Icon("shield")</span>@label</a></li>
+                    <li><a class="rail-link" href="@href" aria-current="@current"><span class="rail-icon">@FeedDisplay.Icon("shield")</span>@label</a></li>
                 }
                 @if (signedIn && !isAdmin)
                 {
-                    <li><a class="rail-link" asp-area="" asp-controller="Profile" asp-action="Details" asp-route-id="@User.GetUserId()"><span class="rail-icon">@FeedDisplay.Icon("user")</span>My profile</a></li>
+                    <li><a class="rail-link" asp-area="" asp-controller="Profile" asp-action="Details" asp-route-id="@User.GetUserId()" aria-current="@Current("Profile", "Details")"><span class="rail-icon">@FeedDisplay.Icon("user")</span>My profile</a></li>
+                    <li><a class="rail-link" asp-area="" asp-controller="Profile" asp-action="Index" aria-current="@Current("Profile", "Index")"><span class="rail-icon">@FeedDisplay.Icon("shield")</span>Account and verification</a></li>
+                }
+                @if (signedIn)
+                {
+                    <li><hr class="my-2" /></li>
+                    <li>
+                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                            <button type="submit" class="rail-link w-100 text-start border-0 bg-transparent"><span class="rail-icon">@FeedDisplay.Icon("logout")</span>Log out</button>
+                        </form>
+                    </li>
                 }
                 @if (!signedIn)
                 {

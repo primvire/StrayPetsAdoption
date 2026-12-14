@@ -224,7 +224,7 @@ textarea.form-control { border-radius: 16px; }
   position: sticky;
   top: 0;
   z-index: 1030;
-  height: var(--topbar-h);
+  min-height: var(--topbar-h);
   background: var(--blue-deep);
   color: var(--butter);
 }
@@ -233,7 +233,7 @@ textarea.form-control { border-radius: 16px; }
   display: flex;
   align-items: center;
   gap: 1rem;
-  height: 100%;
+  min-height: var(--topbar-h);
   max-width: 1440px;
   margin: 0 auto;
   padding: 0 1rem;
@@ -352,8 +352,17 @@ textarea.form-control { border-radius: 16px; }
 .site-menu .btn-close { filter: invert(1) sepia(1) saturate(3) hue-rotate(5deg); }
 
 @media (max-width: 991.98px) {
+  .topbar-inner { gap: .5rem; padding: .35rem .75rem; }
   .topbar-search { width: auto; flex: 1 1 auto; }
-  .topbar-end { flex: 1 1 auto; }
+  .topbar-end { flex: 1 1 auto; gap: .4rem; }
+}
+
+@media (max-width: 575.98px) {
+  .topbar-inner { flex-wrap: wrap; row-gap: .4rem; padding: .45rem .65rem; }
+  .topbar-end { display: contents; }
+  .topbar-search { order: 10; flex: 1 0 100%; }
+  .topbar-end > :not(.topbar-search) { margin-left: .15rem; }
+  .topbar .brand { margin-right: auto; font-size: 1.1rem; }
 }
 
 /* ---- Scalloped edges: the design's signature. A row of half-circles in butter. */
