@@ -13,7 +13,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: read #This is required for actions/checkout
+      contents: read
 
     steps:
       - uses: actions/checkout@v4
@@ -23,11 +23,24 @@ jobs:
         with:
           dotnet-version: '10.x'
 
-      - name: Build with dotnet
-        run: dotnet build --configuration Release
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run Node.js page script tests
+        run: node --test tests/js/*.test.js
+
+      - name: Run xUnit unit tests (EF Core + In-Memory SQLite)
+        run: dotnet test tests/StrayPetsAdoption.Tests/StrayPetsAdoption.Tests.csproj --configuration Release
 
       - name: dotnet publish
-        run: dotnet publish -c Release -o ${{env.DOTNET_ROOT}}/myapp
+        run: dotnet publish src/StrayPetsAdoption.Web/StrayPetsAdoption.Web.csproj -c Release -o ${{env.DOTNET_ROOT}}/myapp
+
+      - name: Install EF Core 10 CLI & build Linux migration bundle
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.*
+          dotnet ef migrations bundle --project src/StrayPetsAdoption.Web/StrayPetsAdoption.Web.csproj --runtime linux-x64 --self-contained -o ${{env.DOTNET_ROOT}}/myapp/efbundle
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
@@ -39,15 +52,20 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     permissions:
-      id-token: write #This is required for requesting the JWT
-      contents: read #This is required for actions/checkout
+      id-token: write
+      contents: read
 
     steps:
       - name: Download artifact from build job
         uses: actions/download-artifact@v4
         with:
           name: .net-app
-      
+
+      - name: Apply EF Core 10 Migrations to Azure SQL
+        run: |
+          chmod +x ./efbundle
+          ./efbundle --connection "${{ secrets.AZURE_SQL_CONNECTION_STRING }}"
+
       - name: Login to Azure
         uses: azure/login@v2
         with:
@@ -62,4 +80,3 @@ jobs:
           app-name: 'furever'
           slot-name: 'Production'
           package: .
-          
