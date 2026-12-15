@@ -1,3 +1,6 @@
+# Docs for the Azure Web Apps Deploy action: https://github.com
+# More GitHub Actions for Azure: https://github.com
+
 name: Build and deploy ASP.Net Core app to Azure Web App - furever
 
 on:
@@ -34,11 +37,6 @@ jobs:
       - name: dotnet publish
         run: dotnet publish src/StrayPetsAdoption.Web/StrayPetsAdoption.Web.csproj -c Release -o ${{env.DOTNET_ROOT}}/myapp
 
-      - name: Restore EF Core 10 CLI & build Linux migration bundle
-        run: |
-          dotnet tool restore
-          dotnet ef migrations bundle --project src/StrayPetsAdoption.Web/StrayPetsAdoption.Web.csproj --runtime linux-x64 --self-contained -o ${{env.DOTNET_ROOT}}/myapp/efbundle
-
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
         with:
@@ -57,11 +55,6 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: .net-app
-
-      - name: Apply EF Core 10 Migrations to Azure SQL
-        run: |
-          chmod +x ./efbundle
-          ./efbundle --connection "${{ secrets.AZURE_SQL_CONNECTION_STRING }}"
 
       - name: Login to Azure
         uses: azure/login@v2
