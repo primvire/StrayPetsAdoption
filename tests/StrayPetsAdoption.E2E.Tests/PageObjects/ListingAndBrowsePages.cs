@@ -29,7 +29,7 @@ public sealed class PetFormPage(BrowserSession session)
         string story)
     {
         session.Type(By.Id("Name"), name);
-        session.SelectByText(By.Id("Species"), species);
+        session.Click(By.CssSelector($"label[for='Species_{species}']"));
         if (breed is not null)
         {
             session.Type(By.Id("Breed"), breed);

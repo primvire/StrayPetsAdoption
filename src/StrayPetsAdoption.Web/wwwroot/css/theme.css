@@ -741,6 +741,58 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .trait-picker .tag-toggle { padding: .35rem .9rem; background: var(--paper); border: 1.5px solid var(--sky); }
 .trait-picker .btn-check:checked + .tag-toggle { background: var(--blue); border-color: var(--blue); color: #fff; }
 .trait-picker .btn-check:checked + .tag-toggle::before { content: "✓ "; }
+
+/* Species segmented toggle pills (Dog / Cat) on listing forms. */
+.species-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+  width: 100%;
+}
+
+.species-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: calc(1.5em + 1.1rem + 2px);
+  padding: .55rem 1.1rem;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background-color: var(--sky);
+  color: #0b2447;
+  font-weight: 700;
+  line-height: 1.5;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color .22s ease, border-color .22s ease, color .22s ease, transform .2s var(--lift-ease);
+}
+
+.species-option:hover { background-color: #9ec8ea; }
+.species-option:active { transform: scale(.98); }
+
+.species-check {
+  display: none;
+  flex: none;
+}
+
+.species-radio:checked + .species-option {
+  background-color: #1256c4;
+  color: var(--butter);
+}
+
+.species-radio:checked + .species-option:hover { background-color: #0e4ab0; }
+
+.species-radio:checked + .species-option .species-check { display: inline-block; }
+
+.species-radio:focus-visible + .species-option {
+  outline: 0;
+  box-shadow: 0 0 0 2px var(--cream), 0 0 0 4px var(--blue);
+  position: relative;
+  z-index: 1;
+}
+
+.species-toggle:has(.input-validation-error) .species-option { border-color: var(--red); }
 .pet-card-actions .btn { white-space: nowrap; padding-left: .5rem; padding-right: .5rem; }
 h1 .verified-tag { font-size: .4em; vertical-align: middle; }
 

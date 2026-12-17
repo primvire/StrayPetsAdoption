@@ -256,10 +256,10 @@ public sealed class NewFeaturesFullQaTests : IDisposable
             shots =>
             {
                 form.OpenCreate();
-                new SelectElement(_rescuer.WaitVisible(By.Id("Species"))).SelectByText("Dog");
+                _rescuer.Click(By.CssSelector("label[for='Species_Dog']"));
                 var fivHiddenForDog = !_rescuer.Driver.FindElement(By.Id("FivFelvStatus")).Displayed;
                 shots.Add(Capture(_rescuer, "NF-04", "FivHiddenForDog"));
-                new SelectElement(_rescuer.WaitVisible(By.Id("Species"))).SelectByText("Cat");
+                _rescuer.Click(By.CssSelector("label[for='Species_Cat']"));
                 var fivVisibleForCat = _rescuer.Driver.FindElement(By.Id("FivFelvStatus")).Displayed;
                 shots.Add(Capture(_rescuer, "NF-04", "FivVisibleForCat"));
                 Assert.True(fivHiddenForDog, "FIV/FeLV should hide for Dog.");

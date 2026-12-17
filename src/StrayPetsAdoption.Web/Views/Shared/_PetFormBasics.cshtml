@@ -1,10 +1,35 @@
 @using StrayPetsAdoption.Web.Models.Enums
 @model StrayPetsAdoption.Web.ViewModels.Pets.PetFormViewModel
 @* Listing form, part 2 of 4: species and breed, age, sex and size, health status and the story. *@
+@{
+    PetSpecies[] speciesChoices = [PetSpecies.Dog, PetSpecies.Cat];
+}
 <div class="row g-3 mb-3">
     <div class="col-sm-6">
-        <label asp-for="Species" class="form-label"></label>
-        <select asp-for="Species" asp-items="Html.GetEnumSelectList<PetSpecies>()" class="form-select"><option value="">Choose...</option></select>
+        <span id="species-label" class="form-label d-block">Species</span>
+        <div class="species-toggle" role="radiogroup" aria-labelledby="species-label" data-species-picker>
+            @foreach (var species in speciesChoices)
+            {
+                var inputId = $"Species_{species}";
+                var isSelected = Model.Species == species;
+                <input type="radio"
+                       class="btn-check species-radio"
+                       name="Species"
+                       id="@inputId"
+                       value="@species"
+                       checked="@isSelected"
+                       data-species-label="@species"
+                       data-val="true"
+                       data-val-required="The Species field is required."
+                       required />
+                <label class="species-option" for="@inputId">
+                    <svg class="species-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 8.5l3.2 3.2L13 4.5" />
+                    </svg>
+                    <span>@species</span>
+                </label>
+            }
+        </div>
         <span asp-validation-for="Species" class="text-danger"></span>
     </div>
     <div class="col-sm-6">

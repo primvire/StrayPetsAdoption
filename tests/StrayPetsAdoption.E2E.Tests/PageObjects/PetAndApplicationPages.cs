@@ -87,7 +87,7 @@ public sealed class PetCreatePage(BrowserSession session)
         session.WaitVisible(By.Id("Name"));
 
         session.Type(By.Id("Name"), name);
-        session.SelectByText(By.Id("Species"), species);
+        session.Click(By.CssSelector($"label[for='Species_{species}']"));
         session.Type(By.Id("Breed"), breed);
         session.Type(By.Id("AgeMonths"), ageMonths.ToString());
         session.SelectByText(By.Id("Sex"), sex);

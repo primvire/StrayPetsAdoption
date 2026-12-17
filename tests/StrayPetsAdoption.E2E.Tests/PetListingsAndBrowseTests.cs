@@ -347,7 +347,7 @@ public sealed class PetListingsAndBrowseTests(PetListingsAndBrowseFixture fx)
             form.SelectLocation("Region IV-A (CALABARZON)", "Cavite", "City of Dasmariñas");
             form.ChoosePhotos(fx.Files.PetJpg);
             form.SetHealthDetails(fivFelvText: "Negative");
-            fx.Rescuer1Session.SelectByText(By.Id("Species"), "Dog");
+            fx.Rescuer1Session.Click(By.CssSelector("label[for='Species_Dog']"));
             Assert.False(fx.Rescuer1Session.Driver.FindElement(By.CssSelector("[data-fiv-felv-field]")).Displayed);
             form.Save();
             var dogId = myPets.GetPetIdByName(dogName);
@@ -649,7 +649,7 @@ public sealed class PetListingsAndBrowseTests(PetListingsAndBrowseFixture fx)
 
             Assert.Contains("/MyPets/Create", fx.Rescuer1Session.Driver.Url);
             Assert.Equal("Rescued near the bakery", fx.Rescuer1Session.WaitVisible(By.Id("Story")).GetAttribute("value"));
-            Assert.Equal("Cat", new SelectElement(fx.Rescuer1Session.WaitVisible(By.Id("Species"))).SelectedOption.Text);
+            Assert.True(fx.Rescuer1Session.WaitExists(By.Id("Species_Cat")).Selected);
             Assert.Equal("Up to date", new SelectElement(fx.Rescuer1Session.WaitVisible(By.Id("VaccinationStatus"))).SelectedOption.Text);
             Assert.True(fx.Rescuer1Session.WaitExists(By.Id("FosterNeeded")).Selected);
             var pet32PrefilledShot = RetestRecorder.Capture(fx.Rescuer1Session, 3, "PET-32", "ComposerPrefilledCreateForm");
