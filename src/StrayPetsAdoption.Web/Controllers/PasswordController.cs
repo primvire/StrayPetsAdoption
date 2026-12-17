@@ -29,6 +29,7 @@ public class PasswordController(IPasswordResetService passwordReset) : Controlle
         await passwordReset.RequestAsync(model.Email);
         TempData.Remove(TokenKey);
         TempData[EmailKey] = model.Email;
+        TempData["ResetResendSeconds"] = 120;
         TempData[TempDataKeys.StatusMessage] =
             "If the account can be reset, a 6-digit code is on its way. Wait a minute between requests (up to 5 per hour).";
         return RedirectToAction(nameof(VerifyCode));

@@ -43,9 +43,12 @@ public class AccountController(IAccountService accounts) : Controller
             return View(model);
         }
 
-        return RedirectToVerification(model.Email, result.EmailSent
-            ? "We sent a 6-digit code to your email."
-            : "Your account was created, but the code could not be sent. Request a new one in a minute.");
+        return RedirectToVerification(
+            model.Email,
+            result.EmailSent
+                ? "We sent a 6-digit code to your email."
+                : "Your account was created, but the code could not be sent. Request a new one in a minute.",
+            startResendTimer: result.EmailSent);
     }
 
     [HttpGet]
@@ -85,7 +88,8 @@ public class AccountController(IAccountService accounts) : Controller
         await accounts.ResendVerificationCodeAsync(model.Email);
         return RedirectToVerification(
             model.Email,
-            "If this account still needs verification, a new code is on its way. Wait a minute between requests (up to 5 per hour).");
+            "If this account still needs verification, a new code is on its way. Wait a minute between requests (up to 5 per hour).",
+            startResendTimer: true);
     }
 
     [HttpGet]
@@ -109,7 +113,8 @@ public class AccountController(IAccountService accounts) : Controller
                 break;
             case LoginResult.VerificationCodeSent:
                 return RedirectToVerification(
-                    model.Email, "Your email is not verified yet. We sent a new 6-digit verification code to your email.");
+                    model.Email, "Your email is not verified yet. We sent a new 6-digit verification code to your email.",
+                    startResendTimer: true);
             case LoginResult.EmailNotConfirmed:
                 return RedirectToVerification(
                     model.Email,
@@ -142,10 +147,16 @@ public class AccountController(IAccountService accounts) : Controller
 
     private RedirectToActionResult RedirectHome() => RedirectToAction(nameof(HomeController.Index), "Home");
 
-    private RedirectToActionResult RedirectToVerification(string email, string message)
+    private const string VerificationCooldownKey = "VerificationResendSeconds";
+
+    private RedirectToActionResult RedirectToVerification(string email, string message, bool startResendTimer = false)
     {
         TempData[VerificationEmailKey] = email;
         TempData[TempDataKeys.StatusMessage] = message;
+        if (startResendTimer)
+        {
+            TempData[VerificationCooldownKey] = 120;
+        }
         return RedirectToAction(nameof(VerifyEmail));
     }
 }
