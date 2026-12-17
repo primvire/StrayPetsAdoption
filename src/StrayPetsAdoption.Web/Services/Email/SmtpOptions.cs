@@ -17,6 +17,8 @@ public class SmtpOptions
 
     public string? FromAddress { get; set; }
 
+    public string? ReplyToAddress { get; set; }
+
     public string FromName { get; set; } = "FurEver";
 
     /// <summary>The host has a default, so the account decides: SMTP is used only once every part of it is set.</summary>
