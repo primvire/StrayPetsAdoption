@@ -1,12 +1,16 @@
+@inject IWebHostEnvironment Environment
 @{
     ViewData["Title"] = "Privacy";
 }
 <div class="col-lg-9">
     <h1>Privacy Policy</h1>
     <p class="text-muted">Version @StrayPetsAdoption.Web.Models.Common.LegalTerms.CurrentVersion. Part of the <a asp-action="Terms">Terms of Service</a>.</p>
-    <p class="alert alert-warning">
-        This site is in QA testing. <strong>Do not upload real IDs or certificates.</strong> Use sample images.
-    </p>
+    @if (!Environment.IsProduction())
+    {
+        <p class="alert alert-warning">
+            This site is in testing. <strong>Do not upload real IDs or certificates.</strong> Use sample images.
+        </p>
+    }
 
     <h2 class="h4">What we store</h2>
     <ul>
@@ -14,31 +18,39 @@
         <li><strong>Public profile (optional):</strong> your photo, bio, city or municipality and province, service area and links to your social media or website.</li>
         <li><strong>Saved address and contact number (optional):</strong> the rest of your address and your contact number, kept private to fill in your adoption applications.</li>
         <li><strong>Verification:</strong> the ID image you upload and, for shelters, the shelter name and certificate, with the review result.</li>
-        <li><strong>Listings:</strong> pet details and photos. Location data and other metadata are removed from uploaded photos.</li>
-        <li><strong>Applications:</strong> your reason, living situation, other pets, contact number and home address (region, province, city or municipality, barangay, street and postal code).</li>
+        <li><strong>Listings and questions:</strong> pet details, photos, and pre-application Q&amp;A posted on listings. Location metadata is stripped from uploaded photos.</li>
+        <li><strong>Applications, chats and updates:</strong> your reason, living situation, other pets, contact number, home address, private handover messages, and post-adoption milestone updates/photos.</li>
+        <li><strong>Saved pets and search alerts:</strong> your saved listings, personal notes, and optional email search alerts.</li>
         <li><strong>Moderation records:</strong> administrator actions on accounts and listings, with the reason and time.</li>
     </ul>
 
     <h2 class="h4">Who can see it</h2>
     <ul>
-        <li><strong>Everyone:</strong> listings, photos, the name of the person or shelter that posted them, their Verified badge and their public profile. Your email address is never shown. Suspended accounts have no public profile.</li>
+        <li><strong>Everyone:</strong> listings, photos, pre-application Q&amp;A, the name of the person or shelter that posted them, their Verified badge and their public profile. Your email address is never shown. Suspended accounts have no public profile.</li>
         <li><strong>The rescuer or shelter you apply to:</strong> your name, email, badge and application, including your contact number and address, on the site and by email.</li>
-        <li><strong>Administrators:</strong> accounts, listings, moderation records, IDs and certificates. Opening a document is logged.</li>
+        <li><strong>Approved chat participants:</strong> your adoption chat messages, post-adoption updates and private chat/update photos (never visible to the public or unapproved users).</li>
+        <li><strong>Administrators:</strong> accounts, listings, moderation records, IDs and certificates, and read-only access to adoption chats for user safety. Opening an ID or certificate is logged.</li>
         <li><strong>The site operator:</strong> can access the database and stored files, and holds the key that decrypts IDs and certificates.</li>
     </ul>
 
-    <h2 class="h4">How it is kept</h2>
+    <h2 class="h4">How it is kept and automatically deleted</h2>
     <p>
         IDs and certificates are encrypted and stored outside the public part of the site.
-        There is no automatic deletion: data stays until the operator removes it. A rejected document is deleted when you upload a replacement.
+        Reviewed government ID files (approved or rejected) and rejected shelter certificates are automatically deleted <strong>30 days after review</strong>.
+        Pending verification files and approved shelter certificates remain on record until reviewed or replaced, and verification statuses and audit logs stay on record.
+        Uploading a replacement for a rejected document also removes the earlier rejected file.
+    </p>
+
+    <h2 class="h4">Deleting your account</h2>
+    <p>
+        Members can delete their own account anytime under <strong>Account and verification &rarr; Delete account</strong>.
+        Deleting your account permanently removes your name, email, sign-in credentials, profile details, saved pets, search alerts and any remaining ID files, withdraws open applications and removes open listings without applications.
+        Past adoption histories, messages and moderation audit logs remain anonymized under <em>Deleted User</em> so other participants and safety records stay intact.
     </p>
 
     <h2 class="h4">Email and cookies</h2>
     <p>
-        We email codes to confirm your address and reset your password, using an external email provider.
+        We email 6-digit verification codes and adoption notifications using our configured email service.
         Cookies are used only to keep you signed in, protect forms and carry short messages between pages. There is no advertising or analytics.
     </p>
-
-    <h2 class="h4">Questions or deletion requests</h2>
-    <p>Contact the person who invited you to test the site.</p>
 </div>
