@@ -83,7 +83,23 @@ public sealed class PhilippineAddressDirectory : IPhilippineAddressDirectory
     }
 
     public IReadOnlyList<AddressOption> Provinces(string regionCode) =>
-        _regions.TryGetValue(regionCode, out var region) ? region.Provinces.Select(p => new AddressOption(p.Code, p.Name)).ToList() : [];
+        _regions.TryGetValue(regionCode, out var region)
+            ? region.Provinces
+                .OrderBy(p => ProvinceSortKey(p.Name))
+                .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(p => new AddressOption(p.Code, p.Name))
+                .ToList()
+            : [];
+
+    /// <summary>Orders ordinal districts ("First District" .. "Fourth District") numerically, leaving provinces alphabetical.</summary>
+    private static int ProvinceSortKey(string name) => name switch
+    {
+        "First District" => 1,
+        "Second District" => 2,
+        "Third District" => 3,
+        "Fourth District" => 4,
+        _ => 100,
+    };
 
     public IReadOnlyList<AddressOption> CitiesAndMunicipalities(string provinceCode) =>
         _provinces.TryGetValue(provinceCode, out var province) ? province.Places.Select(m => new AddressOption(m.Code, m.Name)).ToList() : [];

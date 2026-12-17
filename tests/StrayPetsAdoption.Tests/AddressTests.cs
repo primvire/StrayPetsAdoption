@@ -43,7 +43,7 @@ public class AddressTests : IDisposable
     {
         var ncr = Directory.Regions.Single(r => r.Name.StartsWith("NCR"));
         var districts = Directory.Provinces(ncr.Code).Select(p => p.Name).ToList();
-        Assert.Equal(["First District", "Fourth District", "Second District", "Third District"], districts);
+        Assert.Equal(["First District", "Second District", "Third District", "Fourth District"], districts);
 
         var first = Directory.Provinces(ncr.Code).Single(p => p.Name == "First District");
         var manila = Directory.CitiesAndMunicipalities(first.Code).Single(c => c.Name == "City of Manila");
