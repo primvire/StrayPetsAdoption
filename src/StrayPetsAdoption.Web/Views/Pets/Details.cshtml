@@ -27,6 +27,28 @@
         {
             <p class="alert alert-warning">Only you can see this listing.</p>
         }
+        else if (pet.IsPendingApproval)
+        {
+            <div class="alert alert-warning" role="status">
+                <strong>Pending admin approval:</strong> Only you can see this listing right now. It will become visible to adopters once an administrator approves it.
+            </div>
+        }
+        else if (pet.IsApprovalRejected)
+        {
+            <div class="alert alert-danger" role="status">
+                <strong>Needs changes before publishing:</strong> Only you can see this listing right now.
+                @if (!string.IsNullOrWhiteSpace(pet.ListingRejectionReason))
+                {
+                    <div class="mt-1"><strong>Admin feedback:</strong> @pet.ListingRejectionReason</div>
+                }
+                <div class="mt-2 d-flex flex-wrap gap-2">
+                    <a asp-controller="MyPets" asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-sm btn-outline-danger">Edit &amp; resubmit</a>
+                    <form asp-controller="MyPets" asp-action="Resubmit" asp-route-id="@pet.Id" asp-route-returnTo="Details" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-warning">Resubmit for approval</button>
+                    </form>
+                </div>
+            </div>
+        }
         @if (pet.Status == PetStatus.NeedsFoster)
         {
             <p class="alert alert-info">This pet is looking for a foster home, and can also be adopted.</p>
@@ -90,7 +112,7 @@
                 {
                     <a asp-controller="MyPets" asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-outline-primary">Edit</a>
                     <a asp-controller="MyPets" asp-action="Photos" asp-route-id="@pet.Id" class="btn btn-outline-primary">Photos</a>
-                    @if (!pet.IsClosed && !pet.IsRemovedByAdmin)
+                    @if (!pet.IsClosed && !pet.IsRemovedByAdmin && pet.IsApprovedListing)
                     {
                         <form asp-controller="MyPets" asp-action="MarkReunited" asp-route-id="@pet.Id" asp-route-returnTo="Details" method="post" class="d-inline">
                             <button type="submit" class="btn btn-outline-success"
@@ -117,11 +139,11 @@
     var questionList = Model.Questions ?? [];
     var currentUserId = User.GetUserId();
     var isAdmin = User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Admin);
-    var canAsk = User.Identity?.IsAuthenticated == true && !Model.IsOwner && !isAdmin && !pet.IsClosed && !pet.IsRemovedByAdmin && !pet.IsArchived;
+    var canAsk = User.Identity?.IsAuthenticated == true && !Model.IsOwner && !isAdmin && !pet.IsClosed && !pet.IsRemovedByAdmin && !pet.IsArchived && pet.IsApprovedListing;
 }
 <section id="questions" class="mt-5 pt-4 border-top" aria-labelledby="qa-heading">
     <h2 id="qa-heading" class="h4 mb-3">Questions &amp; Answers (@questionList.Count)</h2>
-    @if (!pet.IsClosed && !pet.IsRemovedByAdmin && !pet.IsArchived)
+    @if (!pet.IsClosed && !pet.IsRemovedByAdmin && !pet.IsArchived && pet.IsApprovedListing)
     {
         if (canAsk)
         {

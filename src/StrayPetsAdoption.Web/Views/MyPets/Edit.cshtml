@@ -1,9 +1,31 @@
+@using StrayPetsAdoption.Web.Models.Enums
 @model StrayPetsAdoption.Web.ViewModels.Pets.OwnerPetFormViewModel
 @* Edit listing: the List a Pet layout, with the listing's photos to manage and more to add on the right. *@
 @{
     ViewData["Title"] = "Edit listing";
 }
 <h1>Edit listing</h1>
+@if (Model.ApprovalStatus == ListingApprovalStatus.Pending)
+{
+    <div class="alert alert-warning" role="status">
+        <strong>Pending admin approval:</strong> This listing is visible only to you until an administrator approves it.
+    </div>
+}
+else if (Model.ApprovalStatus == ListingApprovalStatus.Rejected)
+{
+    <div class="alert alert-danger" role="status">
+        <strong>Needs changes before publishing:</strong>
+        @if (!string.IsNullOrWhiteSpace(Model.RejectionReason))
+        {
+            <span>@Model.RejectionReason</span>
+        }
+        else
+        {
+            <span>An administrator asked for changes before approving this listing.</span>
+        }
+        <span class="d-block small mt-1">Saving your changes below will resubmit this listing for admin approval.</span>
+    </div>
+}
 <form asp-action="Edit" asp-route-id="@Model.PetId" method="post" enctype="multipart/form-data" class="listing-form" data-pet-id="@Model.PetId">
     <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
     <input type="hidden" asp-for="RowVersion" />

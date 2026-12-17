@@ -1,28 +1,83 @@
-@model AdminListViewModel<Pet>
+@using StrayPetsAdoption.Web.Services.Moderation
+@model AdminListingsViewModel
 @{
     ViewData["Title"] = "Listings";
+    var results = Model.Results;
+    (AdminListingFilter Filter, string Label)[] tabs =
+    [
+        (AdminListingFilter.All, "All"),
+        (AdminListingFilter.PendingApproval, $"Pending approval ({Model.PendingApprovalCount})"),
+        (AdminListingFilter.Approved, "Approved"),
+        (AdminListingFilter.Rejected, "Rejected"),
+        (AdminListingFilter.Removed, "Removed"),
+    ];
+    string PageLink(int page) => Url.Action("Index", new Dictionary<string, string?>
+    {
+        ["search"] = Model.Search,
+        ["filter"] = Model.Filter == AdminListingFilter.All ? null : Model.Filter.ToString(),
+        ["pageNumber"] = page.ToString(),
+    })!;
 }
 <h1>Listings</h1>
-<form method="get" class="d-flex gap-2 mb-3">
-    <input name="search" value="@Model.Search" class="form-control w-auto" placeholder="Pet, description or owner email" aria-label="Search" />
-    <label class="form-check-label align-self-center"><input type="checkbox" name="removedOnly" value="true" checked="@Model.Flagged" /> Removed only</label>
-    <button type="submit" class="btn btn-primary">Search</button>
-</form>
-<div class="table-responsive">
-<table class="table align-middle">
-    <thead><tr><th>Pet</th><th>Owner</th><th>Status</th><th>Visibility</th><th></th></tr></thead>
-    <tbody>
-    @foreach (var pet in Model.Results.Items)
+<div class="d-flex flex-wrap gap-2 mb-3" role="navigation" aria-label="Filter listings by review status">
+    @foreach (var (filter, label) in tabs)
     {
-        <tr>
-            <td>@pet.Name</td>
-            <td>@pet.Rescuer?.Email</td>
-            <td>@pet.Status</td>
-            <td>@(pet.IsRemovedByAdmin ? "Removed" : pet.IsArchived ? "Archived" : pet.Rescuer!.IsSuspended ? "Hidden (owner suspended)" : "Public")</td>
-            <td><a asp-action="Edit" asp-route-id="@pet.Id">Inspect</a></td>
-        </tr>
+        var active = Model.Filter == filter;
+        var pillClass = filter == AdminListingFilter.PendingApproval && Model.PendingApprovalCount > 0 && !active
+            ? "btn-warning"
+            : active ? "btn-primary" : "btn-outline-secondary";
+        <a asp-action="Index" asp-route-filter="@filter" asp-route-search="@Model.Search"
+           class="btn btn-sm @pillClass"
+           aria-current="@(active ? "page" : "false")">@label</a>
     }
-    </tbody>
-</table>
 </div>
-<partial name="_Pager" model="@((Model.Results.PageNumber, Model.Results.TotalPages, Model.Search, "removedOnly", Model.Flagged))" />
+<form method="get" class="d-flex flex-wrap gap-2 mb-3">
+    <input type="hidden" name="filter" value="@Model.Filter" />
+    <input name="search" value="@Model.Search" class="form-control w-auto" placeholder="Pet, description or owner email" aria-label="Search" />
+    <button type="submit" class="btn btn-primary">Search</button>
+    <a asp-action="Index" class="btn btn-link">Clear</a>
+</form>
+@if (results.Items.Count == 0)
+{
+    <p class="text-muted">No listings match this view.</p>
+}
+else
+{
+    <div class="table-responsive">
+    <table class="table align-middle">
+        <thead><tr><th>Pet</th><th>Owner</th><th>Status</th><th>Visibility</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var pet in results.Items)
+        {
+            var visibility = pet.IsRemovedByAdmin ? "Removed"
+                : pet.IsArchived ? "Archived"
+                : pet.Rescuer!.IsSuspended ? "Hidden (owner suspended)"
+                : pet.IsPendingApproval ? "Pending approval"
+                : pet.IsApprovalRejected ? "Rejected"
+                : "Public";
+            <tr>
+                <td>@pet.Name</td>
+                <td>@pet.Rescuer?.Email</td>
+                <td>@pet.Status</td>
+                <td>@visibility</td>
+                <td><a asp-action="Edit" asp-route-id="@pet.Id">Inspect</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+    @if (results.TotalPages > 1)
+    {
+        <nav class="d-flex gap-3" aria-label="Pages">
+            @if (results.PageNumber > 1)
+            {
+                <a href="@PageLink(results.PageNumber - 1)">Previous</a>
+            }
+            <span>Page @results.PageNumber of @results.TotalPages</span>
+            @if (results.PageNumber < results.TotalPages)
+            {
+                <a href="@PageLink(results.PageNumber + 1)">Next</a>
+            }
+        </nav>
+    }
+}

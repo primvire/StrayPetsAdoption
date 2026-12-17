@@ -30,7 +30,10 @@ public class ApplicationReviewService(ApplicationDbContext db, IAdoptionNotifier
             return ApplicationChangeResult.NotFound;
         }
 
-        if (pet.IsRemovedByAdmin || pet.IsArchived || pet.Status == PetStatus.Reunited)
+        if (pet.IsRemovedByAdmin
+            || pet.IsArchived
+            || pet.ApprovalStatus != ListingApprovalStatus.Approved
+            || pet.Status == PetStatus.Reunited)
         {
             return ApplicationChangeResult.PetUnavailable;
         }

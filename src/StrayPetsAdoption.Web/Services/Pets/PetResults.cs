@@ -1,7 +1,7 @@
 namespace StrayPetsAdoption.Web.Services.Pets;
 
 public record PetSaveResult(
-    int? PetId, string? PhotoError = null, bool IsUnverified = false, bool IsConflict = false, bool IsInvalidLocation = false)
+    int? PetId, string? PhotoError = null, bool IsUnverified = false, bool IsConflict = false, bool IsInvalidLocation = false, bool WasResubmitted = false)
 {
     /// <summary>The region, province and city or municipality are missing or do not belong together.</summary>
     public static PetSaveResult InvalidLocation { get; } = new(PetId: null, IsInvalidLocation: true);

@@ -635,7 +635,7 @@ namespace StrayPetsAdoption.Web.Data.Migrations
 
                     b.ToTable("ModerationLogs", null, t =>
                         {
-                            t.HasCheckConstraint("CK_ModerationLogs_Action", "[Action] IN (N'UserSuspended', N'UserReinstated', N'ListingEdited', N'ListingRemoved', N'ListingRestored', N'ValidIdApproved', N'ValidIdRejected', N'ShelterApproved', N'ShelterRejected')");
+                            t.HasCheckConstraint("CK_ModerationLogs_Action", "[Action] IN (N'UserSuspended', N'UserReinstated', N'ListingEdited', N'ListingRemoved', N'ListingRestored', N'ValidIdApproved', N'ValidIdRejected', N'ShelterApproved', N'ShelterRejected', N'ListingApproved', N'ListingRejected')");
                         });
                 });
 
@@ -649,6 +649,13 @@ namespace StrayPetsAdoption.Web.Data.Migrations
 
                     b.Property<int>("AgeMonths")
                         .HasColumnType("int");
+
+                    b.Property<string>("ApprovalStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasDefaultValue("Pending");
 
                     b.Property<string>("Breed")
                         .HasMaxLength(100)
@@ -684,6 +691,17 @@ namespace StrayPetsAdoption.Web.Data.Migrations
 
                     b.Property<bool>("IsSpayedNeutered")
                         .HasColumnType("bit");
+
+                    b.Property<string>("ListingRejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("ListingReviewedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ListingReviewedByAdminId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Location")
                         .IsRequired()
@@ -765,6 +783,10 @@ namespace StrayPetsAdoption.Web.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ApprovalStatus");
+
+                    b.HasIndex("ListingReviewedByAdminId");
+
                     b.HasIndex("Location");
 
                     b.HasIndex("RescuerId");
@@ -776,6 +798,8 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.ToTable("Pets", null, t =>
                         {
                             t.HasCheckConstraint("CK_Pets_AgeMonths", "[AgeMonths] >= 0");
+
+                            t.HasCheckConstraint("CK_Pets_ApprovalStatus", "[ApprovalStatus] IN (N'Pending', N'Approved', N'Rejected')");
 
                             t.HasCheckConstraint("CK_Pets_FivFelvStatus", "[FivFelvStatus] IN (N'NotTested', N'Negative', N'Positive')");
 
@@ -1252,6 +1276,11 @@ namespace StrayPetsAdoption.Web.Data.Migrations
 
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.Pet", b =>
                 {
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ListingReviewedByAdminId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", "Rescuer")
                         .WithMany("Pets")
                         .HasForeignKey("RescuerId")

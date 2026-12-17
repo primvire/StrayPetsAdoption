@@ -14,8 +14,66 @@
     var visibility = pet.IsRemovedByAdmin ? "Removed by admin"
         : pet.IsArchived ? "Archived by owner"
         : pet.Rescuer!.IsSuspended ? "Hidden (owner suspended)"
+        : pet.IsPendingApproval ? "Pending admin approval"
+        : pet.IsApprovalRejected ? "Rejected (changes requested)"
         : "Public";
     var photos = pet.PhotosInGalleryOrder().ToList();
+}
+@if (!pet.IsRemovedByAdmin && !pet.IsArchived)
+{
+    <section class="card border-warning mb-4" aria-labelledby="listing-approval-heading">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                <div>
+                    <h2 id="listing-approval-heading" class="h5 mb-1">Listing approval</h2>
+                    @if (pet.IsPendingApproval)
+                    {
+                        <span class="badge bg-warning text-dark">Pending admin approval</span>
+                        <span class="text-muted small ms-2">This listing stays hidden from adopters until an administrator approves it.</span>
+                    }
+                    else if (pet.IsApprovalRejected)
+                    {
+                        <span class="badge bg-danger">Rejected</span>
+                        <span class="text-muted small ms-2">Hidden from adopters until the owner updates it or an administrator approves it.</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success">Approved</span>
+                        @if (pet.ListingReviewedAt is { } reviewedAt)
+                        {
+                            <span class="text-muted small ms-2">Approved @reviewedAt.LocalDateTime.ToString("MMM d, yyyy h:mm tt")</span>
+                        }
+                    }
+                </div>
+            </div>
+            @if (pet.IsApprovalRejected && !string.IsNullOrWhiteSpace(pet.ListingRejectionReason))
+            {
+                <p class="small mb-3"><strong>Feedback sent to owner:</strong> @pet.ListingRejectionReason</p>
+            }
+            @if (pet.IsPendingApproval || pet.IsApprovalRejected)
+            {
+                <div class="d-flex flex-wrap gap-3 align-items-start">
+                    <form asp-action="Approve" asp-route-id="@pet.Id" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-success"
+                                data-confirm="Approve and publish @pet.Name's listing to the public?"
+                                data-confirm-label="Approve & publish"
+                                data-confirm-style="btn-success">Approve &amp; publish</button>
+                    </form>
+                    @if (pet.IsPendingApproval)
+                    {
+                        <form asp-action="Reject" asp-route-id="@pet.Id" method="post" class="d-flex flex-wrap gap-2 flex-grow-1">
+                            <input type="text" name="Reason" class="form-control flex-grow-1" maxlength="500" required
+                                   placeholder="Feedback if rejecting (emailed to owner so they can edit and resubmit)"
+                                   aria-label="Rejection feedback" />
+                            <button type="submit" class="btn btn-outline-danger"
+                                    data-confirm="Reject @pet.Name's listing and email this feedback to the owner?"
+                                    data-confirm-label="Reject listing">Reject</button>
+                        </form>
+                    }
+                </div>
+            }
+        </div>
+    </section>
 }
 <form asp-action="Edit" asp-route-id="@pet.Id" method="post" id="edit-form" class="inspect-form">
     <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>

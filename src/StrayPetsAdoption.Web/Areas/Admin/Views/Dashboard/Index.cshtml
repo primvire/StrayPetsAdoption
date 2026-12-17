@@ -44,3 +44,14 @@
     <a asp-controller="Listings" asp-action="Index" class="btn btn-outline-primary">Listings</a>
     <a asp-controller="AuditLogs" asp-action="Index" class="btn btn-outline-primary">Audit log</a>
 </p>
+@if (Model.PendingListings > 0)
+{
+    <section class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3" role="status" aria-label="Pending listing approvals">
+        <div>
+            <strong>Pending listing approvals:</strong>
+            @Model.PendingListings @(Model.PendingListings == 1 ? "new listing is" : "new listings are") waiting for admin approval before becoming publicly visible.
+        </div>
+        <a asp-controller="Listings" asp-action="Index" asp-route-filter="@StrayPetsAdoption.Web.Services.Moderation.AdminListingFilter.PendingApproval"
+           class="btn btn-sm btn-warning">Review pending listings (@Model.PendingListings)</a>
+    </section>
+}

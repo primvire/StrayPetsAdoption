@@ -62,6 +62,18 @@ else
                 <td>@PetDisplay.Age(pet.AgeMonths)</td>
                 <td>
                     <span class="badge @PetDisplay.BadgeClass(pet.Status)">@PetDisplay.Name(pet.Status)</span>
+@if (pet.IsPendingApproval && !pet.IsArchived && !pet.IsRemovedByAdmin)
+{
+    <span class="badge bg-warning text-dark">Pending approval</span>
+}
+else if (pet.IsApprovalRejected && !pet.IsArchived && !pet.IsRemovedByAdmin)
+{
+    <span class="badge bg-danger">Needs changes</span>
+    @if (!string.IsNullOrWhiteSpace(pet.ListingRejectionReason))
+    {
+        <div class="small text-danger mt-1">Feedback: @pet.ListingRejectionReason</div>
+    }
+}
                     @if (pet.IsArchived)
                     {
                         <span class="badge bg-dark">Archived</span>
@@ -78,7 +90,13 @@ else
                     {
                         <a asp-action="Edit" asp-route-id="@pet.Id" class="ms-2">Edit</a>
                         <a asp-action="Photos" asp-route-id="@pet.Id" class="ms-2">Photos</a>
-                        @if (!pet.IsClosed && !pet.IsRemovedByAdmin)
+                        @if (pet.IsApprovalRejected)
+                        {
+                            <form asp-action="Resubmit" asp-route-id="@pet.Id" method="post" class="d-inline ms-2">
+                                <button type="submit" class="btn btn-link p-0 align-baseline">Resubmit</button>
+                            </form>
+                        }
+                        @if (!pet.IsClosed && !pet.IsRemovedByAdmin && pet.IsApprovedListing)
                         {
                             <form asp-action="MarkReunited" asp-route-id="@pet.Id" method="post" class="d-inline ms-2">
                                 <button type="submit" class="btn btn-link p-0 align-baseline"

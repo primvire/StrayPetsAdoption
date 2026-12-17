@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Models.Entities;
+using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Notifications;
 
 namespace StrayPetsAdoption.Web.Services.Pets;
@@ -58,7 +59,10 @@ public class PetQuestionService(
         }
 
         var isOwner = viewerId is not null && pet.RescuerId == viewerId;
-        var isPublic = !pet.IsRemovedByAdmin && !pet.IsArchived && pet.Rescuer is { IsSuspended: false };
+        var isPublic = !pet.IsRemovedByAdmin
+            && !pet.IsArchived
+            && pet.ApprovalStatus == ListingApprovalStatus.Approved
+            && pet.Rescuer is { IsSuspended: false };
         if (!isOwner && !isPublic)
         {
             return [];
@@ -86,7 +90,10 @@ public class PetQuestionService(
             .AsNoTracking()
             .Include(p => p.Rescuer)
             .SingleOrDefaultAsync(p => p.Id == petId);
-        if (pet is null || pet.IsArchived || pet.Rescuer is not { IsSuspended: false })
+        if (pet is null
+            || pet.IsArchived
+            || pet.ApprovalStatus != ListingApprovalStatus.Approved
+            || pet.Rescuer is not { IsSuspended: false })
         {
             return QuestionActionResult.NotFound;
         }
@@ -137,7 +144,10 @@ public class PetQuestionService(
         var question = await db.PetQuestions
             .Include(q => q.Pet)
             .SingleOrDefaultAsync(q => q.Id == questionId && q.PetId == petId);
-        if (question?.Pet is null || question.Pet.RescuerId != rescuerId || question.Pet.IsArchived)
+        if (question?.Pet is null
+            || question.Pet.RescuerId != rescuerId
+            || question.Pet.IsArchived
+            || question.Pet.ApprovalStatus != ListingApprovalStatus.Approved)
         {
             return QuestionActionResult.NotFound;
         }

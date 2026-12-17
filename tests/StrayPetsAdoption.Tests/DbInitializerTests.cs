@@ -72,6 +72,7 @@ public class DbInitializerTests : IDisposable
         Assert.Equal(
             [PetStatus.Available, PetStatus.NeedsFoster, PetStatus.Pending, PetStatus.Available, PetStatus.Available],
             pets.Select(p => p.Status));
+        Assert.All(pets, p => Assert.Equal(ListingApprovalStatus.Approved, p.ApprovalStatus));
         Assert.All(pets, p => Assert.StartsWith("/uploads/pets/", p.PhotoUrl));
         Assert.Equal(5, _photos.ValidJpegs); // each placeholder decoded as a real image
 

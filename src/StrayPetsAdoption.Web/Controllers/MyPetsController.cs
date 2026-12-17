@@ -98,7 +98,7 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
             return View(model);
         }
 
-        return RedirectWithMessage("Pet listed.");
+        return RedirectWithMessage("Listing submitted for admin approval. It will appear publicly once approved.");
     }
 
     [HttpGet]
@@ -169,13 +169,20 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
             return NotFound();
         }
 
-        return RedirectWithMessage(model.Photos.Count > 0 ? "Listing and photos updated." : "Listing updated.");
+        var message = result.WasResubmitted
+            ? "Listing updated and resubmitted for admin approval."
+            : pet.IsPendingApproval
+                ? "Listing updated. It will appear publicly once approved by an administrator."
+                : model.Photos.Count > 0 ? "Listing and photos updated." : "Listing updated.";
+        return RedirectWithMessage(message);
     }
 
     private static OwnerPetFormViewModel WithPhotos(OwnerPetFormViewModel model, Pet pet)
     {
         model.PetId = pet.Id;
         model.ExistingPhotos = pet.PhotosInGalleryOrder().ToList();
+        model.ApprovalStatus = pet.ApprovalStatus;
+        model.RejectionReason = pet.ListingRejectionReason;
         return model;
     }
 
@@ -223,6 +230,25 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
         TempData[TempDataKeys.StatusMessage] = result == PetReuniteResult.Reunited
             ? "Pet marked as reunited with its owner."
             : "This listing is already closed.";
+        return returnTo == "Details"
+            ? RedirectToAction(nameof(PetsController.Details), "Pets", new { id })
+            : RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Resubmit(int id, string? returnTo = null)
+    {
+        if (!await pets.CanPublishAsync(RescuerId))
+        {
+            return RedirectToVerification();
+        }
+
+        if (!await pets.ResubmitForApprovalAsync(id, RescuerId))
+        {
+            return NotFound();
+        }
+
+        TempData[TempDataKeys.StatusMessage] = "Listing resubmitted for admin approval.";
         return returnTo == "Details"
             ? RedirectToAction(nameof(PetsController.Details), "Pets", new { id })
             : RedirectToAction(nameof(Index));

@@ -68,6 +68,14 @@ public class Pet : AuditableEntity
 
     public string? ModerationNote { get; private set; }
 
+    public ListingApprovalStatus ApprovalStatus { get; private set; } = ListingApprovalStatus.Pending;
+
+    public string? ListingRejectionReason { get; private set; }
+
+    public DateTimeOffset? ListingReviewedAt { get; private set; }
+
+    public string? ListingReviewedByAdminId { get; private set; }
+
     /// <summary>Withdrawn by its rescuer but kept because it has history.</summary>
     public bool IsArchived { get; private set; }
 
@@ -80,9 +88,68 @@ public class Pet : AuditableEntity
     /// <summary>Adopted and Reunited are final: no more applications or status changes.</summary>
     public bool IsClosed => Status is PetStatus.Adopted or PetStatus.Reunited;
 
+    public bool IsPendingApproval => ApprovalStatus == ListingApprovalStatus.Pending;
+
+    public bool IsApprovalRejected => ApprovalStatus == ListingApprovalStatus.Rejected;
+
+    public bool IsApprovedListing => ApprovalStatus == ListingApprovalStatus.Approved;
+
     public void Archive() => IsArchived = true;
 
     public void SetModerationNote(string? note) => ModerationNote = note;
+
+    /// <summary>Approves a pending or previously rejected listing so it can appear publicly.</summary>
+    public bool TryApproveListing(string adminId, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(adminId);
+        if (IsArchived || IsRemovedByAdmin || ApprovalStatus == ListingApprovalStatus.Approved)
+        {
+            return false;
+        }
+
+        ApprovalStatus = ListingApprovalStatus.Approved;
+        ListingRejectionReason = null;
+        ListingReviewedAt = now;
+        ListingReviewedByAdminId = adminId;
+        return true;
+    }
+
+    /// <summary>Rejects a pending listing so the owner can revise and resubmit it.</summary>
+    public bool TryRejectListing(string adminId, string reason, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(adminId);
+        if (IsArchived || IsRemovedByAdmin || ApprovalStatus != ListingApprovalStatus.Pending)
+        {
+            return false;
+        }
+
+        var trimmed = reason?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return false;
+        }
+
+        ApprovalStatus = ListingApprovalStatus.Rejected;
+        ListingRejectionReason = trimmed;
+        ListingReviewedAt = now;
+        ListingReviewedByAdminId = adminId;
+        return true;
+    }
+
+    /// <summary>Returns a rejected listing to pending admin review after the owner updates it.</summary>
+    public bool ResubmitForApproval()
+    {
+        if (ApprovalStatus != ListingApprovalStatus.Rejected)
+        {
+            return false;
+        }
+
+        ApprovalStatus = ListingApprovalStatus.Pending;
+        ListingRejectionReason = null;
+        ListingReviewedAt = null;
+        ListingReviewedByAdminId = null;
+        return true;
+    }
 
     public bool TryRemove(string reason)
     {

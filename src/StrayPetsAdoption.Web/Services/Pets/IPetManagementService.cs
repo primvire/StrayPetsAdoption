@@ -45,5 +45,8 @@ public interface IPetManagementService
     /// <summary>Marks an open, active listing as reunited with its owner and closes any pending applications.</summary>
     Task<PetReuniteResult> MarkReunitedAsync(int petId, string rescuerId);
 
+    /// <summary>Returns a rejected listing back to pending admin approval.</summary>
+    Task<bool> ResubmitForApprovalAsync(int petId, string rescuerId);
+
     Task<PetDeleteResult> DeleteAsync(int petId, string rescuerId);
 }

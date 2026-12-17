@@ -11,4 +11,6 @@ public enum ModerationAction
     ValidIdRejected = 7,
     ShelterApproved = 8,
     ShelterRejected = 9,
+    ListingApproved = 10,
+    ListingRejected = 11,
 }

@@ -218,23 +218,31 @@ public class AdoptionEmailComposer(string baseUrl)
             [("Log in", $"{_baseUrl}/Account/Login")]);
     }
 
-    /// <summary>To a listing owner: an administrator edited, removed, or restored their pet listing.</summary>
+    /// <summary>To a listing owner: an administrator approved, rejected, edited, removed, or restored their pet listing.</summary>
     public EmailMessage ListingModerated(Pet pet, ApplicationUser owner, ModerationAction action, string reason, string? moderationNote)
     {
         var summary = action switch
         {
+            ModerationAction.ListingApproved => $"Your listing for {pet.Name} (listing #{pet.Id}) was approved by an administrator and is now visible to adopters.",
+            ModerationAction.ListingRejected => $"Your listing for {pet.Name} (listing #{pet.Id}) was not approved yet. Please review the feedback, update your listing in My Pets, and save to resubmit.",
             ModerationAction.ListingRemoved => $"Your listing for {pet.Name} (listing #{pet.Id}) was removed from public view by an administrator.",
             ModerationAction.ListingRestored => $"Your listing for {pet.Name} (listing #{pet.Id}) was restored to public view by an administrator.",
             _ => $"Your listing for {pet.Name} (listing #{pet.Id}) was updated by an administrator.",
         };
         var subject = action switch
         {
+            ModerationAction.ListingApproved => $"Your listing for {pet.Name} was approved",
+            ModerationAction.ListingRejected => $"Your listing for {pet.Name} needs changes",
             ModerationAction.ListingRemoved => $"Your listing for {pet.Name} was removed",
             ModerationAction.ListingRestored => $"Your listing for {pet.Name} was restored",
             _ => $"Your listing for {pet.Name} was updated by an administrator",
         };
         var links = new List<(string Label, string Url)> { ("My pets", $"{_baseUrl}/MyPets") };
-        if (action != ModerationAction.ListingRemoved)
+        if (action == ModerationAction.ListingRejected)
+        {
+            links.Add(("Edit and resubmit", $"{_baseUrl}/MyPets/Edit/{pet.Id}"));
+        }
+        else if (action != ModerationAction.ListingRemoved)
         {
             links.Add(("View listing", $"{_baseUrl}/Pets/Details/{pet.Id}"));
         }
@@ -242,8 +250,9 @@ public class AdoptionEmailComposer(string baseUrl)
         var noteSuffix = action == ModerationAction.ListingEdited && !string.IsNullOrWhiteSpace(moderationNote)
             ? $"{reason}\nNote shown on listing: {moderationNote}"
             : reason;
+        var detailLabel = action == ModerationAction.ListingRejected ? "Feedback" : "Reason";
 
-        return BuildNotice(owner, subject, summary, "Reason", noteSuffix, links);
+        return BuildNotice(owner, subject, summary, detailLabel, noteSuffix, links);
     }
 
     /// <summary>To a member with a matching saved-search alert: a newly listed pet fits their filters.</summary>

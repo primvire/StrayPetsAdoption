@@ -57,7 +57,10 @@ public class SavedPetService(ApplicationDbContext db, TimeProvider timeProvider)
     /// listings are hidden by the query filter. Hidden saves are kept and come back with the listing.
     /// </summary>
     private IQueryable<SavedPet> Visible(string userId) => db.SavedPets
-        .Where(s => s.UserId == userId && !s.Pet!.IsArchived && !s.Pet.Rescuer!.IsSuspended);
+        .Where(s => s.UserId == userId
+            && !s.Pet!.IsArchived
+            && s.Pet.ApprovalStatus == ListingApprovalStatus.Approved
+            && !s.Pet.Rescuer!.IsSuspended);
 
     /// <summary>
     /// Saves that count for "Saved by N people": by any member (adopter, rescuer or shelter) who is not suspended,
@@ -352,6 +355,9 @@ public class SavedPetService(ApplicationDbContext db, TimeProvider timeProvider)
     }
 
     public Task<int> PublicSavesForRescuerAsync(string rescuerId) => ByActiveMembers
-        .Where(s => s.Pet!.RescuerId == rescuerId && !s.Pet.IsArchived && !s.Pet.Rescuer!.IsSuspended)
+        .Where(s => s.Pet!.RescuerId == rescuerId
+            && !s.Pet.IsArchived
+            && s.Pet.ApprovalStatus == ListingApprovalStatus.Approved
+            && !s.Pet.Rescuer!.IsSuspended)
         .CountAsync();
 }

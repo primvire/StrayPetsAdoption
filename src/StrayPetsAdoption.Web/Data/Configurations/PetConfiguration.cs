@@ -17,6 +17,7 @@ public class PetConfiguration : IEntityTypeConfiguration<Pet>
             table.HasEnumCheck<PetStatus>("Pets", nameof(Pet.Status));
             table.HasEnumCheck<VaccinationStatus>("Pets", nameof(Pet.VaccinationStatus));
             table.HasEnumCheck<FivFelvStatus>("Pets", nameof(Pet.FivFelvStatus));
+            table.HasEnumCheck<ListingApprovalStatus>("Pets", nameof(Pet.ApprovalStatus));
             table.HasCheckConstraint("CK_Pets_AgeMonths", "[AgeMonths] >= 0");
         });
 
@@ -59,6 +60,14 @@ public class PetConfiguration : IEntityTypeConfiguration<Pet>
             .HasForeignKey(photo => photo.PetId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(p => p.Photos).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.Property(p => p.ApprovalStatus).HasEnumNameConversion().HasDefaultValue(ListingApprovalStatus.Pending);
+        builder.Property(p => p.ListingRejectionReason).HasMaxLength(500);
+        builder.Property(p => p.ListingReviewedByAdminId).HasMaxLength(450);
+        builder.HasIndex(p => p.ApprovalStatus);
+        builder.HasOne<ApplicationUser>().WithMany()
+            .HasForeignKey(p => p.ListingReviewedByAdminId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
 

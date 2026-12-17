@@ -6,7 +6,6 @@ using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Applications;
 using StrayPetsAdoption.Web.Services.Notifications;
 using StrayPetsAdoption.Web.Services.Photos;
-using StrayPetsAdoption.Web.Services.SavedPets;
 
 namespace StrayPetsAdoption.Web.Services.Pets;
 
@@ -14,8 +13,7 @@ public class PetManagementService(
     ApplicationDbContext db,
     IPhotoStorage photos,
     IPhilippineAddressDirectory addresses,
-    IAdoptionNotifier? notifier = null,
-    ISavedSearchAlertService? alerts = null)
+    IAdoptionNotifier? notifier = null)
     : IPetManagementService
 {
     // Owners keep seeing listings an administrator removed, with the moderator's note.
@@ -93,18 +91,6 @@ public class PetManagementService(
         db.Pets.Add(pet);
         await SaveOrDiscardPhotosAsync(urls);
 
-        if (alerts is not null)
-        {
-            try
-            {
-                await alerts.NotifyMatchingAsync(pet.Id);
-            }
-            catch
-            {
-                // Email alerts must never undo a saved listing.
-            }
-        }
-
         return new PetSaveResult(pet.Id);
     }
 
@@ -152,6 +138,7 @@ public class PetManagementService(
 
         located.ApplyTo(pet);
         pet.SetFosterNeeded(fosterNeeded, await db.HasPendingApplicationsAsync(pet.Id));
+        var wasRejected = pet.ResubmitForApproval();
         foreach (var url in addedUrls)
         {
             pet.AddPhoto(url);
@@ -169,7 +156,7 @@ public class PetManagementService(
             return PetSaveResult.Conflict;
         }
 
-        return new PetSaveResult(pet.Id);
+        return new PetSaveResult(pet.Id, WasResubmitted: wasRejected);
     }
 
     public async Task<PhotoChangeResult> AddPhotosAsync(int petId, string rescuerId, IReadOnlyList<IFormFile> files)
@@ -323,7 +310,11 @@ public class PetManagementService(
         await using var transaction = await db.Database.BeginTransactionAsync();
 
         var pet = await db.LockPetAsync(petId);
-        if (pet is null || pet.RescuerId != rescuerId || pet.IsArchived || pet.IsRemovedByAdmin)
+        if (pet is null
+            || pet.RescuerId != rescuerId
+            || pet.IsArchived
+            || pet.IsRemovedByAdmin
+            || pet.ApprovalStatus != ListingApprovalStatus.Approved)
         {
             return PetReuniteResult.NotFound;
         }
@@ -343,6 +334,23 @@ public class PetManagementService(
         await NotifyRejectedAsync(closedIds);
 
         return PetReuniteResult.Reunited;
+    }
+
+    public async Task<bool> ResubmitForApprovalAsync(int petId, string rescuerId)
+    {
+        if (!await CanPublishAsync(rescuerId))
+        {
+            return false;
+        }
+
+        var pet = await db.Pets.SingleOrDefaultAsync(p => p.Id == petId && p.RescuerId == rescuerId);
+        if (pet is null || !pet.ResubmitForApproval())
+        {
+            return false;
+        }
+
+        await db.SaveChangesAsync();
+        return true;
     }
 
     private static List<int> RejectPendingApplications(IEnumerable<AdoptionApplication> pendingApplications)

@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using StrayPetsAdoption.Web.Models.Entities;
+using StrayPetsAdoption.Web.Models.Enums;
 
 namespace StrayPetsAdoption.Web.ViewModels.Pets;
 
@@ -29,6 +30,14 @@ public class OwnerPetFormViewModel : PetFormViewModel
     /// <summary>Edit only, display: the listing being edited.</summary>
     [ValidateNever]
     public int? PetId { get; set; }
+
+    /// <summary>Edit only, display: current admin approval state of this listing.</summary>
+    [ValidateNever]
+    public ListingApprovalStatus ApprovalStatus { get; set; } = ListingApprovalStatus.Pending;
+
+    /// <summary>Edit only, display: administrator feedback when a listing was rejected.</summary>
+    [ValidateNever]
+    public string? RejectionReason { get; set; }
 
     /// <summary>How many more photos the form may take.</summary>
     public int PhotosLeft => Math.Max(Pet.MaxPhotos - ExistingPhotos.Count, 0);

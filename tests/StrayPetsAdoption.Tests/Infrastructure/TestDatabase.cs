@@ -81,7 +81,7 @@ public sealed class TestDatabase : IDisposable
         return user;
     }
 
-    public async Task<Pet> AddPetAsync(ApplicationUser rescuer, string name = "Mingming")
+    public async Task<Pet> AddPetAsync(ApplicationUser rescuer, string name = "Mingming", bool approved = true)
     {
         var pet = new Pet
         {
@@ -99,6 +99,10 @@ public sealed class TestDatabase : IDisposable
             CityOrMunicipality = "Quezon City",
         };
         pet.AddPhoto($"/uploads/pets/{Guid.NewGuid():N}.jpg");
+        if (approved)
+        {
+            pet.TryApproveListing(Admin.Id, Clock.GetUtcNow());
+        }
 
         await using var db = CreateContext();
         db.Pets.Add(pet);
