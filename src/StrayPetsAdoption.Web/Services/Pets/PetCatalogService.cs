@@ -99,6 +99,31 @@ public class PetCatalogService(ApplicationDbContext db, IPhilippineAddressDirect
         pets.Where(p => p.Status == PetStatus.Available || p.Status == PetStatus.NeedsFoster || p.Status == PetStatus.Pending);
 
     /// <summary>Public listings for everyone; owners also see their own hidden ones (removed, archived or suspended).</summary>
+    public async Task<IReadOnlyList<ActiveCityCount>> ActiveCitiesAsync(int maxCount = 8)
+    {
+        var rows = await Open(db.Pets.AsNoTracking().PubliclyVisible())
+            .Where(p => p.Region != null && p.Province != null && p.CityOrMunicipality != null)
+            .GroupBy(p => new { p.Region, p.Province, p.CityOrMunicipality })
+            .Select(g => new { g.Key.Region, g.Key.Province, g.Key.CityOrMunicipality, OpenPets = g.Count() })
+            .OrderByDescending(c => c.OpenPets)
+            .ThenBy(c => c.CityOrMunicipality)
+            .Take(maxCount)
+            .ToListAsync();
+
+        return rows
+            .Select(r => new ActiveCityCount(r.Region!, r.Province!, r.CityOrMunicipality!, r.OpenPets))
+            .ToList();
+    }
+
+    public Task<ViewerLocation?> ViewerLocationAsync(string userId) => db.UserProfiles
+        .AsNoTracking()
+        .Where(p => p.UserId == userId
+            && !string.IsNullOrEmpty(p.Region)
+            && !string.IsNullOrEmpty(p.Province)
+            && !string.IsNullOrEmpty(p.CityOrMunicipality))
+        .Select(p => new ViewerLocation(p.Region!, p.Province!, p.CityOrMunicipality!))
+        .SingleOrDefaultAsync();
+
     public async Task<Pet?> FindAsync(int petId, string? viewerId)
     {
         var pet = await db.Pets

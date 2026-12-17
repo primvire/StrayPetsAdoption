@@ -34,8 +34,18 @@ public class PetsController(
             ModelState.AddModelError(nameof(criteria.CityOrMunicipality), PetSearchCriteria.LocationMismatch);
         }
 
-        var results = ModelState.IsValid ? await catalog.SearchAsync(criteria, User.GetUserId()) : PagedResult<Pet>.Empty;
-        return View(new PetBrowseViewModel(criteria, results, await HeartContext.LoadAsync(saved, User, results.Items.Select(p => p.Id))));
+        var userId = User.GetUserId();
+        var results = ModelState.IsValid ? await catalog.SearchAsync(criteria, userId) : PagedResult<Pet>.Empty;
+        var activeCities = await catalog.ActiveCitiesAsync();
+        var viewerLocation = userId is not null && !User.IsInRole(AppRoles.Admin)
+            ? await catalog.ViewerLocationAsync(userId)
+            : null;
+        return View(new PetBrowseViewModel(
+            criteria,
+            results,
+            await HeartContext.LoadAsync(saved, User, results.Items.Select(p => p.Id)),
+            activeCities,
+            viewerLocation));
     }
 
     [HttpGet]
