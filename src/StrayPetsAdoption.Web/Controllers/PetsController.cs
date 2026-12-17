@@ -22,6 +22,13 @@ public class PetsController(
     [HttpGet]
     public async Task<IActionResult> Index(PetSearchCriteria criteria)
     {
+        if (!Enum.IsDefined(criteria.Sort))
+        {
+            criteria.Sort = PetSortOrder.Newest;
+        }
+
+        ModelState.Remove(nameof(criteria.Sort));
+
         if (ModelState.IsValid && !criteria.NormalizeLocation(addresses))
         {
             ModelState.AddModelError(nameof(criteria.CityOrMunicipality), PetSearchCriteria.LocationMismatch);
