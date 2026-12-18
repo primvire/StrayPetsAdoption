@@ -1,3 +1,4 @@
+@using StrayPetsAdoption.Web.Services.Documents
 @using StrayPetsAdoption.Web.Models.Common
 @using StrayPetsAdoption.Web.Models.Enums
 @using StrayPetsAdoption.Web.ViewModels.Feed
@@ -130,7 +131,7 @@
                 }
                 else if (user.HasPendingValidId)
                 {
-                    <p class="mb-0">Status: <strong>Pending review</strong>. An administrator will check your ID.</p>
+                    <p class="mb-0">Status: <strong>Pending review</strong>. An administrator will check your ID and the photo of you holding it.</p>
                 }
                 else if (user.IdVerificationStatus == IdVerificationStatus.Rejected)
                 {
@@ -139,6 +140,21 @@
                 else
                 {
                     <p class="mb-2">Status: <strong>Not submitted</strong></p>
+                }
+
+                @if (user.ValidIdFileName is not null || user.IdSelfieFileName is not null)
+                {
+                    <p class="small mt-2 mb-0" data-own-documents>
+                        Only you and administrators can open what you sent:
+                        @if (user.ValidIdFileName is not null)
+                        {
+                            <a href="@Url.Action("VerificationDocument", new { type = VerificationDocumentType.ValidId })" target="_blank" rel="noopener">your ID</a>
+                        }
+                        @if (user.IdSelfieFileName is not null)
+                        {
+                            @(user.ValidIdFileName is not null ? " · " : "")<a href="@Url.Action("VerificationDocument", new { type = VerificationDocumentType.IdSelfie })" target="_blank" rel="noopener">your photo holding it</a>
+                        }
+                    </p>
                 }
 
                 @if (!user.IsVerified)
@@ -161,8 +177,15 @@
                     <form asp-action="SubmitValidId" method="post" enctype="multipart/form-data" class="mt-3">
                         <partial name="_QaNotice" />
                         <label for="ValidId" class="form-label">Upload a valid government ID</label>
-                        <input type="file" id="ValidId" name="ValidId" required class="form-control" accept="image/jpeg,image/png,image/webp" />
-                        <div class="form-text">JPEG, PNG or WebP, up to 10 MB. Only administrators can see it; reviewed IDs are automatically deleted 30 days after review.</div>
+                        <input type="file" id="ValidId" name="ValidId" required class="form-control" accept="@VerificationDocumentRules.ValidId.Accept"
+                               data-id-upload="@VerificationDocumentRules.ValidId.Name" data-id-upload-message="ValidId-check" />
+                        <span id="ValidId-check" class="text-danger small" aria-live="polite"></span>
+                        <label for="IdSelfie" class="form-label mt-2">Photo of you holding the same ID</label>
+                        <input type="file" id="IdSelfie" name="IdSelfie" required class="form-control" accept="@VerificationDocumentRules.IdSelfie.Accept"
+                               data-id-upload="@VerificationDocumentRules.IdSelfie.Name" data-id-preview="IdSelfie-preview" data-id-upload-message="IdSelfie-check" />
+                        <span id="IdSelfie-check" class="text-danger small" aria-live="polite"></span>
+                        <img id="IdSelfie-preview" class="id-upload-preview mt-2" alt="Preview of your photo holding your ID" hidden />
+                        <div class="form-text">Hold the ID beside your face. JPEG, PNG or WebP, up to 10 MB each. Only administrators can see them; both are automatically deleted 30 days after review.</div>
                         <button type="submit" class="btn btn-primary mt-2">Submit ID</button>
                     </form>
                 }
@@ -216,4 +239,5 @@
 </div>
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/id-upload.js" asp-append-version="true"></script>
 }

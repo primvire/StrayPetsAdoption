@@ -1,3 +1,4 @@
+@using StrayPetsAdoption.Web.Services.Documents
 @using StrayPetsAdoption.Web.Models.Common
 @using StrayPetsAdoption.Web.Models.Enums
 @model StrayPetsAdoption.Web.ViewModels.Account.RegisterViewModel
@@ -82,12 +83,36 @@
         </select>
         <span asp-validation-for="Role" class="text-danger"></span>
     </div>
-    <div class="mb-3">
-        <label asp-for="ValidId" class="form-label"></label>
-        <input asp-for="ValidId" class="form-control" accept="image/jpeg,image/png,image/webp" />
-        <div class="form-text">PhilID/National ID, Driver's License, Passport, UMID or Postal ID. JPEG, PNG or WebP, up to 10 MB. Encrypted and visible only to administrators; reviewed IDs are automatically deleted 30 days after review.</div>
-        <span asp-validation-for="ValidId" class="text-danger"></span>
-    </div>
+    <fieldset class="card id-upload-card p-3 mb-3" aria-describedby="id-upload-help">
+        <legend class="h6 mb-1">Identity check</legend>
+        <p id="id-upload-help" class="form-text mt-0 mb-3">
+            Both files are encrypted and visible only to administrators; they are automatically deleted 30 days after review.
+            @if (ViewData.ModelState.ErrorCount > 0)
+            {
+                <strong class="d-block mt-1 text-body" data-reselect-notice>For your privacy, files are not kept when the form is sent back: choose your ID and photo again.</strong>
+            }
+        </p>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="ValidId" class="form-label"></label>
+                <input asp-for="ValidId" class="form-control" accept="@VerificationDocumentRules.ValidId.Accept"
+                       data-id-upload="@VerificationDocumentRules.ValidId.Name" data-id-preview="ValidId-preview" data-id-upload-message="ValidId-check" aria-describedby="ValidId-hint ValidId-check" />
+                <div id="ValidId-hint" class="form-text">PhilID/National ID, Driver's License, Passport, UMID or Postal ID. JPEG, PNG or WebP, up to 10 MB.</div>
+                <span asp-validation-for="ValidId" class="text-danger"></span>
+                <span id="ValidId-check" class="text-danger small" aria-live="polite"></span>
+                <img id="ValidId-preview" class="id-upload-preview mt-2" alt="Preview of the ID you chose" hidden />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="IdSelfie" class="form-label"></label>
+                <input asp-for="IdSelfie" class="form-control" accept="@VerificationDocumentRules.IdSelfie.Accept"
+                       data-id-upload="@VerificationDocumentRules.IdSelfie.Name" data-id-preview="IdSelfie-preview" data-id-upload-message="IdSelfie-check" aria-describedby="IdSelfie-hint IdSelfie-check" />
+                <div id="IdSelfie-hint" class="form-text">Hold the same ID beside your face, with both clearly visible. JPEG, PNG or WebP, up to 10 MB.</div>
+                <span asp-validation-for="IdSelfie" class="text-danger"></span>
+                <span id="IdSelfie-check" class="text-danger small" aria-live="polite"></span>
+                <img id="IdSelfie-preview" class="id-upload-preview mt-2" alt="Preview of your photo holding your ID" hidden />
+            </div>
+        </div>
+    </fieldset>
     <fieldset id="shelter-fields">
         <legend class="h6">Shelters only</legend>
         <div class="mb-3">
@@ -116,6 +141,7 @@
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/password-toggle.js" asp-append-version="true"></script>
     <script src="~/js/phone-input.js" asp-append-version="true"></script>
+    <script src="~/js/id-upload.js" asp-append-version="true"></script>
     <script>
         (function () {
             const role = document.getElementById("Role");

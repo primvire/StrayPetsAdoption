@@ -54,6 +54,12 @@ public class ApplicationUser : IdentityUser, IHasCreatedAt
     /// <summary>Null until an ID is uploaded (accounts that predate ID verification).</summary>
     public string? ValidIdFileName { get; private set; }
 
+    /// <summary>
+    /// The photo of the member holding their ID, stored encrypted like the ID. Submitted and reviewed with the ID;
+    /// null for accounts that predate it.
+    /// </summary>
+    public string? IdSelfieFileName { get; private set; }
+
     public string? IdRejectionReason { get; private set; }
 
     public string? IdReviewedByAdminId { get; private set; }
@@ -111,7 +117,8 @@ public class ApplicationUser : IdentityUser, IHasCreatedAt
         AcceptedTermsAt = acceptedAt;
     }
 
-    public bool TrySubmitValidId(string fileName)
+    /// <param name="selfieFileName">The photo of the member holding this ID; it replaces any earlier one.</param>
+    public bool TrySubmitValidId(string fileName, string? selfieFileName = null)
     {
         if (!CanSubmitValidId)
         {
@@ -120,6 +127,7 @@ public class ApplicationUser : IdentityUser, IHasCreatedAt
 
         IdVerificationStatus = IdVerificationStatus.Pending;
         ValidIdFileName = fileName;
+        IdSelfieFileName = selfieFileName;
         IdRejectionReason = null;
         IdReviewedByAdminId = null;
         IdReviewedAt = null;
@@ -224,6 +232,22 @@ public class ApplicationUser : IdentityUser, IHasCreatedAt
     {
         var previous = ValidIdFileName;
         ValidIdFileName = null;
+        return previous;
+    }
+
+    /// <summary>The stored file of one kind of verification document, or null when there is none.</summary>
+    public string? FileNameOf(VerificationDocumentType type) => type switch
+    {
+        VerificationDocumentType.ValidId => ValidIdFileName,
+        VerificationDocumentType.IdSelfie => IdSelfieFileName,
+        VerificationDocumentType.ShelterCertificate => ShelterCertificateFileName,
+        _ => null,
+    };
+
+    public string? ClearIdSelfieFile()
+    {
+        var previous = IdSelfieFileName;
+        IdSelfieFileName = null;
         return previous;
     }
 

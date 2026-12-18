@@ -46,7 +46,7 @@ public class PersonNameTests : IDisposable
         {
             GivenName = "Juan", Surname = "Dela Cruz", Suffix = suffix,
             Email = "form@test.example", PhoneNumber = "09171234567", DateOfBirth = new DateOnly(2000, 1, 1), Password = AccountTestHost.Password, ConfirmPassword = AccountTestHost.Password,
-            Role = UserRole.Adopter, ValidId = new FakeFile(), AcceptTerms = true,
+            Role = UserRole.Adopter, ValidId = new FakeFile(), IdSelfie = new FakeFile(), AcceptTerms = true,
         };
 
         var results = new List<ValidationResult>();
@@ -62,7 +62,7 @@ public class PersonNameTests : IDisposable
         {
             GivenName = given, Surname = surname,
             Email = "form@test.example", PhoneNumber = "09171234567", DateOfBirth = new DateOnly(2000, 1, 1), Password = AccountTestHost.Password, ConfirmPassword = AccountTestHost.Password,
-            Role = UserRole.Adopter, ValidId = new FakeFile(), AcceptTerms = true,
+            Role = UserRole.Adopter, ValidId = new FakeFile(), IdSelfie = new FakeFile(), AcceptTerms = true,
         };
 
         Assert.False(Validator.TryValidateObject(model, new ValidationContext(model), [], validateAllProperties: true));
@@ -130,7 +130,7 @@ public class PersonNameTests : IDisposable
         {
             GivenName = new string('a', PersonName.MaxGivenName + 1), Surname = new string('b', PersonName.MaxSurname + 1),
             Email = "long@test.example", PhoneNumber = "09171234567", DateOfBirth = new DateOnly(2000, 1, 1), Password = AccountTestHost.Password, ConfirmPassword = AccountTestHost.Password,
-            Role = UserRole.Adopter, ValidId = new FakeFile(), AcceptTerms = true,
+            Role = UserRole.Adopter, ValidId = new FakeFile(), IdSelfie = new FakeFile(), AcceptTerms = true,
         };
 
         var results = new List<ValidationResult>();

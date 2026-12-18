@@ -75,7 +75,7 @@ public sealed class PetListingsAndBrowseFixture : IDisposable
             account.Email,
             Password,
             account.Role,
-            Files.ValidIdPng);
+            Files.ValidIdPng, Files.IdSelfiePng);
 
         var otp = await Helper.TryReadOtpFromLogAsync(account.Email);
         if (otp is not null)
@@ -794,7 +794,7 @@ public sealed class PetListingsAndBrowseTests(PetListingsAndBrowseFixture fx)
 
             // OWN-02: Adopter opening /MyPets -> Access denied.
             fx.AdopterSession.GoTo("/MyPets");
-            fx.AdopterSession.WaitUntil(d => d.Url.Contains("/Account/AccessDenied", StringComparison.OrdinalIgnoreCase),
+            fx.AdopterSession.WaitUntil(d => d.Url.Contains("/access-denied", StringComparison.OrdinalIgnoreCase),
                 "OWN-02: Adopter should get Access Denied on /MyPets.");
             RetestRecorder.RecordPassed(fx.AdopterSession, 3, "OWN-02", "AdopterMyPetsAccessDenied",
                 "Adopter navigating to /MyPets was redirected to Access Denied.");
@@ -803,7 +803,7 @@ public sealed class PetListingsAndBrowseTests(PetListingsAndBrowseFixture fx)
             using (var anon = new BrowserSession(fx.Settings))
             {
                 anon.GoTo("/MyPets");
-                anon.WaitUntil(d => d.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase),
+                anon.WaitUntil(d => d.Url.Contains("/login", StringComparison.OrdinalIgnoreCase),
                     "OWN-03: Signed-out user should be redirected to Login.");
                 RetestRecorder.RecordPassed(anon, 3, "OWN-03", "SignedOutMyPetsRedirectsLogin",
                     "Signed-out access to /MyPets redirected to Login.");
@@ -1085,16 +1085,16 @@ public sealed class PetListingsAndBrowseTests(PetListingsAndBrowseFixture fx)
 
                 // BRW-24 (signed out) & BRW-22 (signed out Adopt -> Login).
                 browse.ClickQuickFilter("Saved");
-                anon.WaitUntil(d => d.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase),
+                anon.WaitUntil(d => d.Url.Contains("/login", StringComparison.OrdinalIgnoreCase),
                     "BRW-24: Signed-out Saved should open Login.");
                 browse.Open();
                 browse.ClickQuickFilter("Near me");
-                anon.WaitUntil(d => d.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase),
+                anon.WaitUntil(d => d.Url.Contains("/login", StringComparison.OrdinalIgnoreCase),
                     "BRW-24: Signed-out Near me should open Login.");
                 brw24SignedOutShot = RetestRecorder.Capture(anon, 3, "BRW-24", "SignedOutNearMeLogin");
                 browse.Open($"Search={Uri.EscapeDataString($"BrwAlpha-{fx.RunId}")}");
                 anon.Click(By.XPath($"//article[contains(., 'BrwAlpha-{fx.RunId}')]//a[normalize-space()='Adopt']"));
-                anon.WaitUntil(d => d.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase),
+                anon.WaitUntil(d => d.Url.Contains("/login", StringComparison.OrdinalIgnoreCase),
                     "BRW-22: Signed-out Adopt should open Login.");
                 brw22SignedOutShot = RetestRecorder.Capture(anon, 3, "BRW-22", "SignedOutAdoptLogin");
             }

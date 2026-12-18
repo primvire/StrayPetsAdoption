@@ -321,6 +321,11 @@ public class AccountSettingsService(
             docFilesToDelete.Add(idFile);
         }
 
+        if (user.ClearIdSelfieFile() is { } selfieFile)
+        {
+            docFilesToDelete.Add(selfieFile);
+        }
+
         if (user.ClearShelterCertificateFile() is { } certFile)
         {
             docFilesToDelete.Add(certFile);

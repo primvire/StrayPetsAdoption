@@ -60,7 +60,7 @@ public sealed class RegistrationWorkflowFixture : IDisposable
             account.Email,
             Password,
             account.Role,
-            Files.ValidIdPng,
+            Files.ValidIdPng, Files.IdSelfiePng,
             account.ShelterName,
             certPath);
 
@@ -102,10 +102,10 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
             fx.Adopter1.Email,
             fx.Password,
             fx.Adopter1.Role,
-            fx.Files.ValidIdPng);
+            fx.Files.ValidIdPng, fx.Files.IdSelfiePng);
 
         fx.Adopter1InitialOtp = await fx.Helper.TryReadOtpFromLogAsync(fx.Adopter1.Email, TimeSpan.FromSeconds(5));
-        var reg01Pass = fx.MemberSession.Driver.Url.Contains("/Account/VerifyEmail", StringComparison.OrdinalIgnoreCase)
+        var reg01Pass = fx.MemberSession.Driver.Url.Contains("/verify-email", StringComparison.OrdinalIgnoreCase)
             && !string.IsNullOrEmpty(fx.Adopter1InitialOtp)
             && fx.Adopter1InitialOtp!.Length == 6
             && fx.Adopter1InitialOtp.All(char.IsDigit);
@@ -119,7 +119,7 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         new LoginPage(fx.MemberSession).Login(fx.Adopter1.Email, fx.Password);
         var otp01Status = fx.MemberSession.GetStatusMessage() ?? string.Empty;
         var statsAfterOtp01 = await fx.Helper.GetVerificationCodeStatsAsync(fx.Adopter1.Email, "EmailVerification");
-        var otp01Pass = fx.MemberSession.Driver.Url.Contains("/Account/VerifyEmail", StringComparison.OrdinalIgnoreCase)
+        var otp01Pass = fx.MemberSession.Driver.Url.Contains("/verify-email", StringComparison.OrdinalIgnoreCase)
             && otp01Status.Contains("Your email is not verified yet. Use the latest code we sent you.", StringComparison.Ordinal)
             && statsAfterOtp01.TotalCount == statsBeforeOtp01.TotalCount;
         RetestRecorder.RecordWithStatus(fx.MemberSession, 1, "OTP-01", "UnverifiedLoginWithinMinute", otp01Pass,
@@ -145,7 +145,7 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         var verifiedShot = RetestRecorder.Capture(fx.MemberSession, 1, "OTP-03", "EmailVerifiedBanner");
         new LoginPage(fx.MemberSession).LoginExpectingSuccess(fx.Adopter1.Email, fx.Password);
         var otp03Pass = otp03Status.Contains("Your email is verified.", StringComparison.Ordinal)
-            && !fx.MemberSession.Driver.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase);
+            && !fx.MemberSession.Driver.Url.Contains("/login", StringComparison.OrdinalIgnoreCase);
         RetestRecorder.RecordWithStatus(fx.MemberSession, 1, "OTP-03", "ValidCodeVerifiedAndLoginWorks", otp03Pass,
             $"Status='{otp03Status}', login after verify succeeded (URL='{fx.MemberSession.Driver.Url}').",
             verifiedShot);
@@ -153,7 +153,7 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
 
         // OTP-04: Submit the same code again -> refused; a code works once.
         fx.MemberSession.ClearSession();
-        fx.MemberSession.GoTo("/Account/VerifyEmail");
+        fx.MemberSession.GoTo("/verify-email");
         fx.MemberSession.Type(By.Id("Email"), fx.Adopter1.Email);
         fx.MemberSession.Type(By.Id("Code"), fx.Adopter1InitialOtp!);
         fx.MemberSession.ClickAndWaitForReload(By.CssSelector("button.btn-butter[type='submit']"));
@@ -172,10 +172,11 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         fx.MemberSession.Type(By.Id("Email"), fx.Rescuer1.Email);
         fx.MemberSession.Type(By.Id("Password"), fx.Password);
         fx.MemberSession.Type(By.Id("ConfirmPassword"), fx.Password);
+        regPage.FillContactAndAge();
         fx.MemberSession.SelectByValue(By.Id("Role"), fx.Rescuer1.Role);
         var shelterHidden = fx.MemberSession.Driver.FindElement(By.Id("shelter-fields")).GetAttribute("hidden") is not null;
         var rescuerFormShot = RetestRecorder.Capture(fx.MemberSession, 1, "REG-02", "RescuerShelterFieldsHidden");
-        fx.MemberSession.UploadFile(By.Id("ValidId"), fx.Files.ValidIdPng);
+        regPage.AttachIdDocuments(fx.Files.ValidIdPng, fx.Files.IdSelfiePng);
         if (!fx.MemberSession.Driver.FindElement(By.Id("AcceptTerms")).Selected)
         {
             fx.MemberSession.Click(By.Id("AcceptTerms"));
@@ -183,7 +184,7 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         fx.MemberSession.ClickAndWaitForReload(By.CssSelector("form button[type='submit']"));
         var rescuerOtp = await fx.Helper.TryReadOtpFromLogAsync(fx.Rescuer1.Email, TimeSpan.FromSeconds(5));
         var reg02Pass = shelterHidden
-            && fx.MemberSession.Driver.Url.Contains("/Account/VerifyEmail", StringComparison.OrdinalIgnoreCase)
+            && fx.MemberSession.Driver.Url.Contains("/verify-email", StringComparison.OrdinalIgnoreCase)
             && !string.IsNullOrEmpty(rescuerOtp);
         RetestRecorder.RecordWithStatus(fx.MemberSession, 1, "REG-02", "Rescuer1RegisteredVerifyEmail", reg02Pass,
             $"shelterFieldsHidden={shelterHidden}, redirected to VerifyEmail, OTP logged='{rescuerOtp}'.",
@@ -200,11 +201,11 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
             fx.Shelter1.Email,
             fx.Password,
             fx.Shelter1.Role,
-            fx.Files.ValidIdPng,
+            fx.Files.ValidIdPng, fx.Files.IdSelfiePng,
             fx.Shelter1.ShelterName,
             fx.Files.ShelterCertPdf);
         var shelter1Otp = await fx.Helper.TryReadOtpFromLogAsync(fx.Shelter1.Email, TimeSpan.FromSeconds(5));
-        var reg03Pass = fx.MemberSession.Driver.Url.Contains("/Account/VerifyEmail", StringComparison.OrdinalIgnoreCase)
+        var reg03Pass = fx.MemberSession.Driver.Url.Contains("/verify-email", StringComparison.OrdinalIgnoreCase)
             && !string.IsNullOrEmpty(shelter1Otp);
         RetestRecorder.RecordWithStatus(fx.MemberSession, 1, "REG-03", "Shelter1RegisteredWithPdf", reg03Pass,
             $"Shelter 1 registered with cert.pdf -> VerifyEmail opened, OTP='{shelter1Otp}'.");
@@ -220,11 +221,11 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
             fx.Shelter2.Email,
             fx.Password,
             fx.Shelter2.Role,
-            fx.Files.ValidIdPng,
+            fx.Files.ValidIdPng, fx.Files.IdSelfiePng,
             fx.Shelter2.ShelterName,
             fx.Files.ShelterCertPng);
         var shelter2Otp = await fx.Helper.TryReadOtpFromLogAsync(fx.Shelter2.Email, TimeSpan.FromSeconds(5));
-        var reg04Pass = fx.MemberSession.Driver.Url.Contains("/Account/VerifyEmail", StringComparison.OrdinalIgnoreCase)
+        var reg04Pass = fx.MemberSession.Driver.Url.Contains("/verify-email", StringComparison.OrdinalIgnoreCase)
             && !string.IsNullOrEmpty(shelter2Otp);
         RetestRecorder.RecordWithStatus(fx.MemberSession, 1, "REG-04", "Shelter2RegisteredWithImageCert", reg04Pass,
             $"Shelter 2 registered with image certificate -> accepted and redirected to VerifyEmail, OTP='{shelter2Otp}'.");
@@ -271,14 +272,14 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
 
         // REG-14: Terms of Service & Privacy Policy links on registration page and footer -> both open with v1.0.
         reg.Open();
-        var regTermsHref = fx.MemberSession.Driver.FindElement(By.CssSelector("form a[href*='/Home/Terms']")).GetAttribute("href");
-        var regPrivacyHref = fx.MemberSession.Driver.FindElement(By.CssSelector("form a[href*='/Home/Privacy']")).GetAttribute("href");
-        var footerTermsHref = fx.MemberSession.Driver.FindElement(By.CssSelector("footer a[href*='/Home/Terms']")).GetAttribute("href");
-        var footerPrivacyHref = fx.MemberSession.Driver.FindElement(By.CssSelector("footer a[href*='/Home/Privacy']")).GetAttribute("href");
-        fx.MemberSession.GoTo("/Home/Terms");
+        var regTermsHref = fx.MemberSession.Driver.FindElement(By.CssSelector("form a[href*='/terms']")).GetAttribute("href");
+        var regPrivacyHref = fx.MemberSession.Driver.FindElement(By.CssSelector("form a[href*='/privacy']")).GetAttribute("href");
+        var footerTermsHref = fx.MemberSession.Driver.FindElement(By.CssSelector("footer a[href*='/terms']")).GetAttribute("href");
+        var footerPrivacyHref = fx.MemberSession.Driver.FindElement(By.CssSelector("footer a[href*='/privacy']")).GetAttribute("href");
+        fx.MemberSession.GoTo("/terms");
         var termsText = fx.MemberSession.Driver.FindElement(By.TagName("main")).Text;
         var termsShot = RetestRecorder.Capture(fx.MemberSession, 1, "REG-14", "TermsVersion1");
-        fx.MemberSession.GoTo("/Home/Privacy");
+        fx.MemberSession.GoTo("/privacy");
         var privacyText = fx.MemberSession.Driver.FindElement(By.TagName("main")).Text;
         var reg14Pass = !string.IsNullOrEmpty(regTermsHref) && !string.IsNullOrEmpty(regPrivacyHref)
             && !string.IsNullOrEmpty(footerTermsHref) && !string.IsNullOrEmpty(footerPrivacyHref)
@@ -296,7 +297,7 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         SubmitRegistrationNoJs(noJs,
             givenName: "Juan", surname: "Dela Cruz", suffix: null,
             email: $"e2e.{fx.RunId}.sec1.reg05@test.local", password: fx.Password, confirmPassword: fx.Password,
-            role: "Shelter", validIdPath: fx.Files.ValidIdPng, shelterName: "", shelterCertPath: null, acceptTerms: true);
+            role: "Shelter", validIdPath: fx.Files.ValidIdPng, idSelfiePath: fx.Files.IdSelfiePng, shelterName: "", shelterCertPath: null, acceptTerms: true);
         var reg05Err = ReadValidationText(noJs);
         var reg05Pass = reg05Err.Contains("Enter the shelter name.", StringComparison.Ordinal)
             && reg05Err.Contains("Upload the shelter certificate.", StringComparison.Ordinal);
@@ -308,7 +309,7 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         SubmitRegistrationNoJs(noJs,
             givenName: "Juan", surname: "Dela Cruz", suffix: null,
             email: $"e2e.{fx.RunId}.sec1.reg06@test.local", password: fx.Password, confirmPassword: fx.Password,
-            role: "Adopter", validIdPath: null, shelterName: null, shelterCertPath: null, acceptTerms: true);
+            role: "Adopter", validIdPath: null, idSelfiePath: fx.Files.IdSelfiePng, shelterName: null, shelterCertPath: null, acceptTerms: true);
         var reg06Err = ReadValidationText(noJs);
         var reg06Pass = reg06Err.Contains("Upload a valid government ID.", StringComparison.Ordinal);
         RetestRecorder.RecordWithStatus(noJs, 1, "REG-06", "MissingValidIdRefused", reg06Pass,
@@ -319,14 +320,14 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         SubmitRegistrationNoJs(noJs,
             givenName: "Juan", surname: "Dela Cruz", suffix: null,
             email: $"e2e.{fx.RunId}.sec1.reg07a@test.local", password: fx.Password, confirmPassword: fx.Password,
-            role: "Adopter", validIdPath: fx.Files.FakeJpg, shelterName: null, shelterCertPath: null, acceptTerms: true);
+            role: "Adopter", validIdPath: fx.Files.FakeJpg, idSelfiePath: fx.Files.IdSelfiePng, shelterName: null, shelterCertPath: null, acceptTerms: true);
         var reg07FakeErr = ReadValidationText(noJs);
         var reg07FakeShot = RetestRecorder.Capture(noJs, 1, "REG-07", "FakeJpgAsIdRefused");
 
         SubmitRegistrationNoJs(noJs,
             givenName: "Juan", surname: "Dela Cruz", suffix: null,
             email: $"e2e.{fx.RunId}.sec1.reg07b@test.local", password: fx.Password, confirmPassword: fx.Password,
-            role: "Adopter", validIdPath: fx.Files.ShelterCertPdf, shelterName: null, shelterCertPath: null, acceptTerms: true);
+            role: "Adopter", validIdPath: fx.Files.ShelterCertPdf, idSelfiePath: fx.Files.IdSelfiePng, shelterName: null, shelterCertPath: null, acceptTerms: true);
         var reg07PdfErr = ReadValidationText(noJs);
         var reg07Pass = reg07FakeErr.Contains("The ID must be a valid JPEG, PNG or WebP image.", StringComparison.Ordinal)
             && reg07PdfErr.Contains("The ID must be a valid JPEG, PNG or WebP image.", StringComparison.Ordinal);
@@ -339,29 +340,67 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         SubmitRegistrationNoJs(noJs,
             givenName: "Juan", surname: "Dela Cruz", suffix: null,
             email: $"e2e.{fx.RunId}.sec1.reg08@test.local", password: fx.Password, confirmPassword: fx.Password,
-            role: "Shelter", validIdPath: fx.Files.ValidIdPng, shelterName: "Test Shelter", shelterCertPath: fx.Files.FakeJpg, acceptTerms: true);
+            role: "Shelter", validIdPath: fx.Files.ValidIdPng, idSelfiePath: fx.Files.IdSelfiePng, shelterName: "Test Shelter", shelterCertPath: fx.Files.FakeJpg, acceptTerms: true);
         var reg08Err = ReadValidationText(noJs);
         var reg08Pass = reg08Err.Contains("The certificate must be a PDF or a valid JPEG, PNG or WebP image.", StringComparison.Ordinal);
         RetestRecorder.RecordWithStatus(noJs, 1, "REG-08", "FakeJpgCertRefused", reg08Pass,
             $"Server validation='{reg08Err}'.");
         Assert.True(reg08Pass);
 
-        // REG-09: Use big11.jpg as the ID -> "The document must not be empty or larger than 10 MB."
+        // REG-09: Use big11.jpg as the ID -> "The ID must not be empty or larger than 10 MB." (each document names itself)
         SubmitRegistrationNoJs(noJs,
             givenName: "Juan", surname: "Dela Cruz", suffix: null,
             email: $"e2e.{fx.RunId}.sec1.reg09@test.local", password: fx.Password, confirmPassword: fx.Password,
-            role: "Adopter", validIdPath: fx.Files.Big11Jpg, shelterName: null, shelterCertPath: null, acceptTerms: true);
+            role: "Adopter", validIdPath: fx.Files.Big11Jpg, idSelfiePath: fx.Files.IdSelfiePng, shelterName: null, shelterCertPath: null, acceptTerms: true);
         var reg09Err = ReadValidationText(noJs);
-        var reg09Pass = reg09Err.Contains("The document must not be empty or larger than 10 MB.", StringComparison.Ordinal);
+        var reg09Pass = reg09Err.Contains("The ID must not be empty or larger than 10 MB.", StringComparison.Ordinal);
         RetestRecorder.RecordWithStatus(noJs, 1, "REG-09", "Big11JpgIdRefused", reg09Pass,
             $"Server validation='{reg09Err}'.");
         Assert.True(reg09Pass);
+
+        // REG-SELFIE-01: No photo holding the ID -> "Upload a photo of yourself holding your ID.", no account created,
+        // and the entered fields come back filled in.
+        var selfie01Email = $"e2e.{fx.RunId}.sec1.selfie01@test.local";
+        SubmitRegistrationNoJs(noJs,
+            givenName: "Juan", surname: "Dela Cruz", suffix: null,
+            email: selfie01Email, password: fx.Password, confirmPassword: fx.Password,
+            role: "Adopter", validIdPath: fx.Files.ValidIdPng, idSelfiePath: null, shelterName: null, shelterCertPath: null, acceptTerms: true);
+        var selfie01Err = ReadValidationText(noJs);
+        var selfie01Pass = selfie01Err.Contains("Upload a photo of yourself holding your ID.", StringComparison.Ordinal)
+            && !await fx.Helper.UserExistsAsync(selfie01Email)
+            && FieldValue(noJs, "Email") == selfie01Email
+            && FieldValue(noJs, "PhoneNumber") == RegisterPage.DefaultPhoneNumber;
+        RetestRecorder.RecordWithStatus(noJs, 1, "REG-SELFIE-01", "MissingIdSelfieRefused", selfie01Pass,
+            $"Server validation='{selfie01Err}'; entered email and phone kept on the re-shown form.");
+        Assert.True(selfie01Pass);
+
+        // REG-SELFIE-02: fake.jpg (text) as the selfie -> refused by the server's content check.
+        SubmitRegistrationNoJs(noJs,
+            givenName: "Juan", surname: "Dela Cruz", suffix: null,
+            email: $"e2e.{fx.RunId}.sec1.selfie02@test.local", password: fx.Password, confirmPassword: fx.Password,
+            role: "Adopter", validIdPath: fx.Files.ValidIdPng, idSelfiePath: fx.Files.FakeJpg, shelterName: null, shelterCertPath: null, acceptTerms: true);
+        var selfie02Err = ReadValidationText(noJs);
+        var selfie02Pass = selfie02Err.Contains("The photo of you holding your ID must be a valid JPEG, PNG or WebP image.", StringComparison.Ordinal);
+        RetestRecorder.RecordWithStatus(noJs, 1, "REG-SELFIE-02", "FakeJpgSelfieRefused", selfie02Pass,
+            $"Server validation='{selfie02Err}'.");
+        Assert.True(selfie02Pass);
+
+        // REG-SELFIE-03: an 11 MB selfie -> refused with the size message.
+        SubmitRegistrationNoJs(noJs,
+            givenName: "Juan", surname: "Dela Cruz", suffix: null,
+            email: $"e2e.{fx.RunId}.sec1.selfie03@test.local", password: fx.Password, confirmPassword: fx.Password,
+            role: "Adopter", validIdPath: fx.Files.ValidIdPng, idSelfiePath: fx.Files.Big11Jpg, shelterName: null, shelterCertPath: null, acceptTerms: true);
+        var selfie03Err = ReadValidationText(noJs);
+        var selfie03Pass = selfie03Err.Contains("The photo of you holding your ID must not be empty or larger than 10 MB.", StringComparison.Ordinal);
+        RetestRecorder.RecordWithStatus(noJs, 1, "REG-SELFIE-03", "Big11SelfieRefused", selfie03Pass,
+            $"Server validation='{selfie03Err}'.");
+        Assert.True(selfie03Pass);
 
         // REG-10: Register with an email already in use -> "An account with this email already exists."
         SubmitRegistrationNoJs(noJs,
             givenName: "Juan", surname: "Dela Cruz", suffix: null,
             email: fx.Adopter1.Email, password: fx.Password, confirmPassword: fx.Password,
-            role: "Adopter", validIdPath: fx.Files.ValidIdPng, shelterName: null, shelterCertPath: null, acceptTerms: true);
+            role: "Adopter", validIdPath: fx.Files.ValidIdPng, idSelfiePath: fx.Files.IdSelfiePng, shelterName: null, shelterCertPath: null, acceptTerms: true);
         var reg10Err = ReadValidationText(noJs);
         var reg10Pass = reg10Err.Contains("An account with this email already exists.", StringComparison.Ordinal);
         RetestRecorder.RecordWithStatus(noJs, 1, "REG-10", "DuplicateEmailRefused", reg10Pass,
@@ -372,25 +411,25 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         SubmitRegistrationNoJs(noJs,
             givenName: "Juan", surname: "Dela Cruz", suffix: null,
             email: $"e2e.{fx.RunId}.sec1.reg11a@test.local", password: fx.Password, confirmPassword: "DifferentPass123!",
-            role: "Adopter", validIdPath: fx.Files.ValidIdPng, shelterName: null, shelterCertPath: null, acceptTerms: true);
+            role: "Adopter", validIdPath: fx.Files.ValidIdPng, idSelfiePath: fx.Files.IdSelfiePng, shelterName: null, shelterCertPath: null, acceptTerms: true);
         var reg11MismatchErr = ReadValidationText(noJs);
         var reg11MismatchShot = RetestRecorder.Capture(noJs, 1, "REG-11", "MismatchPasswordRefused");
 
         SubmitRegistrationNoJs(noJs,
             givenName: "Juan", surname: "Dela Cruz", suffix: null,
             email: $"e2e.{fx.RunId}.sec1.reg11b@test.local", password: "Ab1!xyz", confirmPassword: "Ab1!xyz",
-            role: "Adopter", validIdPath: fx.Files.ValidIdPng, shelterName: null, shelterCertPath: null, acceptTerms: true);
+            role: "Adopter", validIdPath: fx.Files.ValidIdPng, idSelfiePath: fx.Files.IdSelfiePng, shelterName: null, shelterCertPath: null, acceptTerms: true);
         var reg11ShortErr = ReadValidationText(noJs);
 
         SubmitRegistrationNoJs(noJs,
             givenName: "Juan", surname: "Dela Cruz", suffix: null,
             email: $"e2e.{fx.RunId}.sec1.reg11c@test.local", password: "password", confirmPassword: "password",
-            role: "Adopter", validIdPath: fx.Files.ValidIdPng, shelterName: null, shelterCertPath: null, acceptTerms: true);
+            role: "Adopter", validIdPath: fx.Files.ValidIdPng, idSelfiePath: fx.Files.IdSelfiePng, shelterName: null, shelterCertPath: null, acceptTerms: true);
         var reg11WeakErr = ReadValidationText(noJs);
         var reg11Pass = !string.IsNullOrWhiteSpace(reg11MismatchErr)
             && !string.IsNullOrWhiteSpace(reg11ShortErr)
             && !string.IsNullOrWhiteSpace(reg11WeakErr)
-            && noJs.Driver.Url.Contains("/Account/Register", StringComparison.OrdinalIgnoreCase);
+            && noJs.Driver.Url.Contains("/register", StringComparison.OrdinalIgnoreCase);
         RetestRecorder.RecordWithStatus(noJs, 1, "REG-11", "WeakPasswordRefused", reg11Pass,
             $"Mismatch='{reg11MismatchErr}'; 7-char='{reg11ShortErr}'; 'password'='{reg11WeakErr}'.",
             reg11MismatchShot);
@@ -401,7 +440,7 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         SubmitRegistrationNoJs(noJs,
             givenName: "Juan", surname: "Dela Cruz", suffix: null,
             email: reg13Email, password: fx.Password, confirmPassword: fx.Password,
-            role: "Adopter", validIdPath: fx.Files.ValidIdPng, shelterName: null, shelterCertPath: null, acceptTerms: false);
+            role: "Adopter", validIdPath: fx.Files.ValidIdPng, idSelfiePath: fx.Files.IdSelfiePng, shelterName: null, shelterCertPath: null, acceptTerms: false);
         var reg13Err = ReadValidationText(noJs);
         var reg13Exists = await fx.Helper.UserExistsAsync(reg13Email);
         var reg13Otp = await fx.Helper.TryReadOtpFromLogAsync(reg13Email, TimeSpan.FromSeconds(1));
@@ -416,14 +455,14 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         SubmitRegistrationNoJs(noJs,
             givenName: "", surname: "Dela Cruz", suffix: null,
             email: $"e2e.{fx.RunId}.sec1.reg16a@test.local", password: fx.Password, confirmPassword: fx.Password,
-            role: "Adopter", validIdPath: fx.Files.ValidIdPng, shelterName: null, shelterCertPath: null, acceptTerms: true);
+            role: "Adopter", validIdPath: fx.Files.ValidIdPng, idSelfiePath: fx.Files.IdSelfiePng, shelterName: null, shelterCertPath: null, acceptTerms: true);
         var reg16NameErr = ReadValidationText(noJs);
         var reg16NameShot = RetestRecorder.Capture(noJs, 1, "REG-16", "EmptyGivenNameRefused");
 
         SubmitRegistrationNoJs(noJs,
             givenName: "Juan", surname: "", suffix: null,
             email: $"e2e.{fx.RunId}.sec1.reg16b@test.local", password: fx.Password, confirmPassword: fx.Password,
-            role: "Adopter", validIdPath: fx.Files.ValidIdPng, shelterName: null, shelterCertPath: null, acceptTerms: true);
+            role: "Adopter", validIdPath: fx.Files.ValidIdPng, idSelfiePath: fx.Files.IdSelfiePng, shelterName: null, shelterCertPath: null, acceptTerms: true);
         var reg16SurnameErr = ReadValidationText(noJs);
         var reg16Pass = reg16NameErr.Contains("Enter your name.", StringComparison.Ordinal)
             && reg16SurnameErr.Contains("Enter your surname.", StringComparison.Ordinal);
@@ -539,13 +578,13 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         var loggedInUrl = fx.MemberSession.Driver.Url;
         var pwt03Pass = loginPwShown
             && revertedBeforeSubmit
-            && !loggedInUrl.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase);
+            && !loggedInUrl.Contains("/login", StringComparison.OrdinalIgnoreCase);
         RetestRecorder.RecordWithStatus(fx.MemberSession, 1, "PWT-03", "LoginWorkedAfterShowingPassword", pwt03Pass,
             $"Password shown ('text') before submit, form submit reverted field to type='password' via password-toggle.js and logged in cleanly (URL='{loggedInUrl}').",
             pwt03RevealShot);
         Assert.True(pwt03Pass);
 
-        // PWT-04: On /Password/Reset (after reset code), try both eye buttons; then open Reset page with JavaScript disabled -> buttons hidden, boxes are ordinary password fields.
+        // PWT-04: On /reset-password (after reset code), try both eye buttons; then open Reset page with JavaScript disabled -> buttons hidden, boxes are ordinary password fields.
         fx.MemberSession.ClearSession();
         var forgotPage = new ForgotPasswordPage(fx.MemberSession);
         var verifyResetPage = forgotPage.RequestCode(fx.Adopter2.Email);
@@ -593,7 +632,7 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
             fx.OtpResendUser.Email,
             fx.Password,
             fx.OtpResendUser.Role,
-            fx.Files.ValidIdPng);
+            fx.Files.ValidIdPng, fx.Files.IdSelfiePng);
         var code1 = await fx.Helper.TryReadOtpFromLogAsync(fx.OtpResendUser.Email, TimeSpan.FromSeconds(5));
         Assert.NotNull(code1);
 
@@ -679,7 +718,7 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
 
         // OTP-10: Resend for an email not registered -> same message; no code is sent.
         var unknownOtpEmail = $"e2e.{fx.RunId}.notregistered@test.local";
-        fx.MemberSession.GoTo("/Account/VerifyEmail");
+        fx.MemberSession.GoTo("/verify-email");
         fx.MemberSession.Type(By.Id("Email"), unknownOtpEmail);
         fx.MemberSession.ClickAndWaitForReload(By.XPath("//button[contains(normalize-space(), 'Resend code')]"));
         var otp10Msg = fx.MemberSession.GetStatusMessage() ?? string.Empty;
@@ -698,7 +737,7 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
             fx.OtpLoginUser.Email,
             fx.Password,
             fx.OtpLoginUser.Role,
-            fx.Files.ValidIdPng);
+            fx.Files.ValidIdPng, fx.Files.IdSelfiePng);
         var earlierCode = await fx.Helper.TryReadOtpFromLogAsync(fx.OtpLoginUser.Email, TimeSpan.FromSeconds(5));
         await fx.Helper.ShiftVerificationCodeTimestampsAsync(fx.OtpLoginUser.Email, "EmailVerification", createdShiftSeconds: -65);
 
@@ -743,7 +782,7 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         loginPage.Open();
         var loginVerifyLinks = fx.MemberSession.Driver.FindElements(By.XPath("//a[contains(translate(., 'VERIFY EMAIL', 'verify email'), 'verify email')]"));
         var log05LoginShot = RetestRecorder.Capture(fx.MemberSession, 1, "LOG-05", "NoVerifyEmailLinkOnLogin");
-        fx.MemberSession.GoTo("/Account/Register");
+        fx.MemberSession.GoTo("/register");
         var regVerifyLinks = fx.MemberSession.Driver.FindElements(By.XPath("//a[contains(translate(., 'VERIFY EMAIL', 'verify email'), 'verify email')]"));
         var log05Pass = loginVerifyLinks.Count == 0 && regVerifyLinks.Count == 0;
         RetestRecorder.RecordWithStatus(fx.MemberSession, 1, "LOG-05", "NoVerifyEmailLinkOnRegisterOrMenu", log05Pass,
@@ -751,7 +790,7 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
             log05LoginShot);
         Assert.True(log05Pass);
 
-        // Ensure clean AuthRateLimiting window on /Account/Login before LOG-01..LOG-04.
+        // Ensure clean AuthRateLimiting window on /login before LOG-01..LOG-04.
         await Task.Delay(TimeSpan.FromSeconds(15));
 
         // LOG-01: Log in with a wrong password -> "Invalid email or password."
@@ -776,7 +815,7 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         loginPage.LoginExpectingSuccess(fx.LockoutUser.Email, fx.Password);
         var log02Pass = lockedErr.Contains("Too many failed attempts. Try again later.", StringComparison.Ordinal)
             && lockMinutes is > 4.0 and <= 5.5
-            && !fx.MemberSession.Driver.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase);
+            && !fx.MemberSession.Driver.Url.Contains("/login", StringComparison.OrdinalIgnoreCase);
         RetestRecorder.RecordWithStatus(fx.MemberSession, 1, "LOG-02", "LockoutRecoveredAfter5Minutes", log02Pass,
             $"5th failure locked user until +{lockMinutes:F2}m with '{lockedErr}'; after 5-min window expired, valid login succeeded.",
             lockedShot);
@@ -785,7 +824,7 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         // LOG-03: Log out, open /Profile -> Login page opens; after login returns to Account and verification.
         fx.MemberSession.ClearSession();
         fx.MemberSession.GoTo("/Profile");
-        var redirectedToLogin = fx.MemberSession.Driver.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase)
+        var redirectedToLogin = fx.MemberSession.Driver.Url.Contains("/login", StringComparison.OrdinalIgnoreCase)
             && fx.MemberSession.Driver.Url.Contains("ReturnUrl", StringComparison.OrdinalIgnoreCase);
         var log03LoginShot = RetestRecorder.Capture(fx.MemberSession, 1, "LOG-03", "ProfileRedirectsToLogin");
         fx.MemberSession.Type(By.Id("Email"), fx.Adopter1.Email);
@@ -811,7 +850,7 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         var log04ModalShot = RetestRecorder.Capture(fx.MemberSession, 1, "LOG-04", "AccountDoesNotExistPopup");
         fx.MemberSession.Click(By.CssSelector("#accountNotFound .modal-footer button[data-bs-dismiss='modal']"));
         fx.MemberSession.WaitUntil(d => !d.FindElement(By.Id("accountNotFound")).Displayed);
-        var stillOnLoginAfterClose = fx.MemberSession.Driver.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase);
+        var stillOnLoginAfterClose = fx.MemberSession.Driver.Url.Contains("/login", StringComparison.OrdinalIgnoreCase);
 
         // Trigger popup again and click Register -> opens Registration with that email filled in.
         fx.MemberSession.Type(By.Id("Email"), missingEmail);
@@ -822,7 +861,7 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         var prefilledEmail = fx.MemberSession.WaitVisible(By.Id("Email")).GetAttribute("value");
         var log04Pass = modalTitle == "Account does not exist"
             && stillOnLoginAfterClose
-            && fx.MemberSession.Driver.Url.Contains("/Account/Register", StringComparison.OrdinalIgnoreCase)
+            && fx.MemberSession.Driver.Url.Contains("/register", StringComparison.OrdinalIgnoreCase)
             && string.Equals(prefilledEmail, missingEmail, StringComparison.OrdinalIgnoreCase);
         RetestRecorder.RecordWithStatus(fx.MemberSession, 1, "LOG-04", "PopupRegisterPrefillsEmail", log04Pass,
             $"Modal='{modalTitle}', Close kept Login page={stillOnLoginAfterClose}, Register opened '{fx.MemberSession.Driver.Url}' with Email='{prefilledEmail}'.",
@@ -840,11 +879,12 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         string confirmPassword,
         string role,
         string? validIdPath,
+        string? idSelfiePath,
         string? shelterName,
         string? shelterCertPath,
         bool acceptTerms)
     {
-        session.GoTo("/Account/Register");
+        session.GoTo(AppRoutes.Register);
         session.Type(By.Id("GivenName"), givenName);
         session.Type(By.Id("Surname"), surname);
         if (!string.IsNullOrEmpty(suffix))
@@ -855,12 +895,10 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
         session.Type(By.Id("Email"), email);
         session.Type(By.Id("Password"), password);
         session.Type(By.Id("ConfirmPassword"), confirmPassword);
+        var page = new RegisterPage(session);
+        page.FillContactAndAge();
         session.SelectByValue(By.Id("Role"), role);
-
-        if (!string.IsNullOrEmpty(validIdPath))
-        {
-            session.UploadFile(By.Id("ValidId"), validIdPath);
-        }
+        page.AttachIdDocuments(validIdPath, idSelfiePath);
 
         if (!string.IsNullOrEmpty(shelterName))
         {
@@ -872,18 +910,17 @@ public sealed class RegistrationOtpLoginTests(RegistrationWorkflowFixture fx)
             session.UploadFile(By.Id("ShelterCertificate"), shelterCertPath);
         }
 
-        var terms = session.Driver.FindElement(By.Id("AcceptTerms"));
-        if (acceptTerms && !terms.Selected)
+        // The identity card makes the form taller, so the box is scrolled to and clicked through the session.
+        if (session.Driver.FindElement(By.Id("AcceptTerms")).Selected != acceptTerms)
         {
-            terms.Click();
-        }
-        else if (!acceptTerms && terms.Selected)
-        {
-            terms.Click();
+            session.Click(By.Id("AcceptTerms"));
         }
 
         session.ClickAndWaitForReload(By.CssSelector("form button[type='submit']"));
     }
+
+    private static string FieldValue(BrowserSession session, string id) =>
+        session.Driver.FindElement(By.Id(id)).GetAttribute("value") ?? string.Empty;
 
     private static string ReadValidationText(BrowserSession session) =>
         string.Join(" | ", session.Driver

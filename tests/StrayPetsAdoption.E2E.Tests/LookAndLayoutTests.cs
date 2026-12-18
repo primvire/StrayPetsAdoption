@@ -55,7 +55,7 @@ public sealed class LookAndLayoutWorkflowFixture : IDisposable
             Rescuer1.Email,
             Password,
             Rescuer1.Role,
-            Files.ValidIdPng);
+            Files.ValidIdPng, Files.IdSelfiePng);
 
         var otp = await Helper.TryReadOtpFromLogAsync(Rescuer1.Email);
         if (otp is not null)
@@ -169,7 +169,7 @@ public sealed class LookAndLayoutTests(LookAndLayoutWorkflowFixture fixture)
         var ui01HomeShot = RetestRecorder.Capture(fixture.GuestSession, 15, "UI-01", "HeaderHomeAndFooter");
 
         // Verify light-blue rounded form controls on Login page.
-        fixture.GuestSession.GoTo("/Account/Login");
+        fixture.GuestSession.GoTo("/login");
         var formStyle = (Dictionary<string, object>)js.ExecuteScript("""
             const email = document.getElementById('Email');
             const st = getComputedStyle(email);

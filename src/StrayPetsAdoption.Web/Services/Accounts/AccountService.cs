@@ -22,6 +22,8 @@ public class AccountService(
 
     public const string TermsRequiredMessage = "You must agree to the Terms of Service and Privacy Policy.";
 
+    public const string IdSelfieRequiredMessage = "Upload a photo of yourself holding your ID.";
+
     public async Task<RegistrationResult> RegisterAsync(RegistrationRequest request)
     {
         // Checked before anything is stored or sent, whatever the form did.
@@ -45,6 +47,11 @@ public class AccountService(
         if (!AgeRequirement.IsEligible(dob, today, out var ageError))
         {
             return RegistrationResult.Failed(ageError!);
+        }
+
+        if (request.IdSelfie is null)
+        {
+            return RegistrationResult.Failed(IdSelfieRequiredMessage);
         }
 
         var email = request.Email.Trim();
@@ -87,6 +94,7 @@ public class AccountService(
             if (!created)
             {
                 documents.Delete(user.ValidIdFileName);
+                documents.Delete(user.IdSelfieFileName);
                 documents.Delete(user.ShelterCertificateFileName);
             }
         }
@@ -166,7 +174,14 @@ public class AccountService(
             return validId.Error;
         }
 
-        user.TrySubmitValidId(validId.FileName);
+        // Saved before anything is recorded, so a refused selfie leaves only the ID file for the caller to delete.
+        var selfie = await documents.SaveAsync(request.IdSelfie!, VerificationDocumentType.IdSelfie);
+        user.TrySubmitValidId(validId.FileName, selfie.FileName);
+        if (selfie.FileName is null)
+        {
+            return selfie.Error;
+        }
+
         if (request.Role != UserRole.Shelter)
         {
             return null;

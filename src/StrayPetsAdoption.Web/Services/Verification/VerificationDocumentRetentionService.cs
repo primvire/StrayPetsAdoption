@@ -8,7 +8,7 @@ namespace StrayPetsAdoption.Web.Services.Verification;
 public interface IVerificationDocumentRetentionService
 {
     /// <summary>
-    /// Purges reviewed valid ID files (Approved/Rejected) and rejected shelter certificates older than
+    /// Purges reviewed valid ID files (Approved/Rejected) with their ID selfies, and rejected shelter certificates older than
     /// <see cref="RetentionWindow"/> while retaining verification status and audit logs.
     /// </summary>
     Task<int> PurgeExpiredAsync(CancellationToken cancellationToken = default);
@@ -27,7 +27,7 @@ public class VerificationDocumentRetentionService(
 
         var candidates = await db.Users
             .Where(u =>
-                (u.ValidIdFileName != null
+                ((u.ValidIdFileName != null || u.IdSelfieFileName != null)
                     && (u.IdVerificationStatus == IdVerificationStatus.Approved || u.IdVerificationStatus == IdVerificationStatus.Rejected)
                     && u.IdReviewedAt != null
                     && u.IdReviewedAt <= cutoff)
@@ -45,13 +45,19 @@ public class VerificationDocumentRetentionService(
         var filesToDelete = new List<string>();
         foreach (var user in candidates)
         {
-            if (user.ValidIdFileName is not null
+            if ((user.ValidIdFileName is not null || user.IdSelfieFileName is not null)
                 && user.IdVerificationStatus is IdVerificationStatus.Approved or IdVerificationStatus.Rejected
                 && user.IdReviewedAt <= cutoff)
             {
+                // The selfie was reviewed with the ID, so it goes with it.
                 if (user.ClearValidIdFile() is { } idFile)
                 {
                     filesToDelete.Add(idFile);
+                }
+
+                if (user.ClearIdSelfieFile() is { } selfieFile)
+                {
+                    filesToDelete.Add(selfieFile);
                 }
             }
 

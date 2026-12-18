@@ -12,7 +12,7 @@ public class LocalVerificationDocumentStorage(
     IPhotoSanitizer sanitizer,
     ILogger<LocalVerificationDocumentStorage> logger) : IVerificationDocumentStorage
 {
-    public const long MaxBytes = 10 * 1024 * 1024;
+    public const long MaxBytes = VerificationDocumentRules.MaxBytes;
     public const string PdfExtension = ".pdf";
 
     private const string EncryptedSuffix = ".enc";
@@ -23,16 +23,17 @@ public class LocalVerificationDocumentStorage(
 
     public async Task<DocumentSaveResult> SaveAsync(IFormFile file, VerificationDocumentType type)
     {
+        var rules = VerificationDocumentRules.For(type);
         if (file.Length is 0 or > MaxBytes)
         {
-            return DocumentSaveResult.Invalid("The document must not be empty or larger than 10 MB.");
+            return DocumentSaveResult.Invalid(rules.TooLargeMessage);
         }
 
         using var buffer = new MemoryStream((int)file.Length);
         await file.CopyToAsync(buffer);
 
         // PDFs cannot be rebuilt like images, so they are kept as uploaded.
-        if (type == VerificationDocumentType.ShelterCertificate && IsPdf(buffer.ToArray()))
+        if (rules.AllowsPdf && IsPdf(buffer.ToArray()))
         {
             return await StoreAsync(buffer.ToArray(), PdfExtension);
         }
@@ -41,9 +42,7 @@ public class LocalVerificationDocumentStorage(
         var image = await sanitizer.SanitizeAsync(buffer);
         if (image is null)
         {
-            return DocumentSaveResult.Invalid(type == VerificationDocumentType.ValidId
-                ? "The ID must be a valid JPEG, PNG or WebP image."
-                : "The certificate must be a PDF or a valid JPEG, PNG or WebP image.");
+            return DocumentSaveResult.Invalid(rules.WrongTypeMessage);
         }
 
         return await StoreAsync(image.Content, image.Extension);

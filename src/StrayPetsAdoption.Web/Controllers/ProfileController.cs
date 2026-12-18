@@ -28,6 +28,9 @@ public class ProfileController(
     // Above the 10 MB document limit, so a slightly large file gets a message instead of a dropped request.
     private const int MaxRequestBytes = 15 * 1024 * 1024;
 
+    // An ID and the photo of the member holding it, 10 MB each.
+    public const int MaxIdRequestBytes = 25 * 1024 * 1024;
+
     public const string IsOwnProfileKey = "IsOwnProfile";
 
     public const string CanReportProfileKey = "CanReportProfile";
@@ -50,12 +53,29 @@ public class ProfileController(
             : View(new ProfileViewModel(user, new ShelterFormViewModel { ShelterName = user.ShelterName ?? string.Empty }));
     }
 
-    [HttpPost("/profile/submit-id"), RequestSizeLimit(MaxRequestBytes)]
+    [HttpPost("/profile/submit-id"), RequestSizeLimit(MaxIdRequestBytes)]
     public async Task<IActionResult> SubmitValidId(ValidIdFormViewModel form) => Finish(
         ModelState.IsValid
-            ? await verification.SubmitValidIdAsync(UserId, form.ValidId!)
+            ? await verification.SubmitValidIdAsync(UserId, form.ValidId!, form.IdSelfie!)
             : InvalidForm(),
         "Your ID was submitted for review.");
+
+    /// <summary>
+    /// The signed-in member's own ID, photo holding it, or certificate. The account comes from the sign-in, so a
+    /// member can never open someone else's; the response is never cached.
+    /// </summary>
+    [HttpGet("/profile/verification-document/{type}")]
+    public async Task<IActionResult> VerificationDocument(VerificationDocumentType type)
+    {
+        if (!ModelState.IsValid || await verification.OpenOwnDocumentAsync(UserId, type) is not { } document)
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return File(document.Content, document.ContentType);
+    }
 
     [HttpPost("/profile/submit-shelter"), RequestSizeLimit(MaxRequestBytes)]
     public async Task<IActionResult> SubmitShelter(ShelterFormViewModel form) => Finish(

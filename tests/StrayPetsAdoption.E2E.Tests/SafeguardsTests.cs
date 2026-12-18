@@ -52,7 +52,7 @@ public sealed class SafeguardsWorkflowFixture : IDisposable
             account.Email,
             Password,
             account.Role,
-            Files.ValidIdPng);
+            Files.ValidIdPng, Files.IdSelfiePng);
 
         var otp = await Helper.TryReadOtpFromLogAsync(account.Email);
         if (otp is not null)
@@ -121,8 +121,8 @@ public sealed class SafeguardsTests(SafeguardsWorkflowFixture fixture)
         new LoginPage(fixture.AdopterSession).LoginExpectingSuccess(fixture.Adopter1.Email, fixture.Password);
         fixture.AdopterSession.GoTo("/Admin/Users");
         fixture.AdopterSession.WaitUntil(
-            d => d.Url.Contains("/Account/AccessDenied", StringComparison.OrdinalIgnoreCase),
-            "Expected Adopter 1 to be redirected to /Account/AccessDenied for /Admin/Users");
+            d => d.Url.Contains("/access-denied", StringComparison.OrdinalIgnoreCase),
+            "Expected Adopter 1 to be redirected to /access-denied for /Admin/Users");
         Assert.Equal("Access denied", fixture.AdopterSession.WaitVisible(By.CssSelector("h1")).Text.Trim());
         Assert.Contains("You do not have permission to view this page.", fixture.AdopterSession.WaitVisible(By.CssSelector("main")).Text);
         RetestRecorder.RecordPassed(fixture.AdopterSession, 7, "SAF-02", "AdopterAdminUsersAccessDenied",
@@ -238,7 +238,7 @@ public sealed class SafeguardsTests(SafeguardsWorkflowFixture fixture)
     [Fact, TestPriority(2)]
     public async Task Step02_LoginRateLimit_21Attempts_RecoversAfterOneMinute_SAF03()
     {
-        // Trigger up to 21 POST attempts to /Account/Login within 1 minute using a dedicated bait account
+        // Trigger up to 21 POST attempts to /login within 1 minute using a dedicated bait account
         // so Adopter1 is not Identity-locked when testing recovery after the 1-minute window resets.
         fixture.AdopterSession.ClearSession();
         var loginPage = new LoginPage(fixture.AdopterSession);

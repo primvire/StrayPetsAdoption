@@ -145,7 +145,7 @@ public class PhotoStorageTests : IDisposable
         }
     }
 
-    private sealed class TestEnvironment(string contentRoot) : IWebHostEnvironment
+    internal sealed class TestEnvironment(string contentRoot) : IWebHostEnvironment
     {
         public string WebRootPath { get; set; } = Path.Combine(contentRoot, "wwwroot");
 

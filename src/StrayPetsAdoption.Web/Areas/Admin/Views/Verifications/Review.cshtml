@@ -11,7 +11,27 @@
 {
     <p>Rejection reason: @user.IdRejectionReason</p>
 }
-<partial name="_Document" model="@((user.Id, VerificationDocumentType.ValidId, user.ValidIdFileName, user.HasPendingValidId))" />
+<div class="row g-4">
+    <div class="col-lg-6">
+        <h3 class="h6">ID</h3>
+        <partial name="_Document" model="@((user.Id, VerificationDocumentType.ValidId, user.ValidIdFileName, user.HasPendingValidId))" />
+    </div>
+    <div class="col-lg-6" data-id-selfie>
+        <h3 class="h6">Photo of the member holding the ID</h3>
+        @if (user.IdSelfieFileName is null && user.ValidIdFileName is not null)
+        {
+            <p class="text-muted">No photo with the ID: this ID was submitted before the photo was required.</p>
+        }
+        else
+        {
+            <partial name="_Document" model="@((user.Id, VerificationDocumentType.IdSelfie, user.IdSelfieFileName, false))" />
+        }
+        @if (user.HasPendingValidId)
+        {
+            <p class="small text-muted">Check that the face and the ID match. Approving or rejecting the ID decides both.</p>
+        }
+    </div>
+</div>
 
 @if (user.ShelterVerificationStatus != ShelterVerificationStatus.None)
 {

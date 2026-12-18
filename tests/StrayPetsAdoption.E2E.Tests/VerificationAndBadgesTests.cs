@@ -73,7 +73,7 @@ public sealed class VerificationWorkflowFixture : IDisposable
             account.Email,
             Password,
             account.Role,
-            Files.ValidIdPng,
+            Files.ValidIdPng, Files.IdSelfiePng,
             account.ShelterName,
             certPath);
 
@@ -166,7 +166,7 @@ public sealed class VerificationAndBadgesTests(VerificationWorkflowFixture fx)
                 fx.UnverifiedUser.Email,
                 fx.Password,
                 fx.UnverifiedUser.Role,
-                fx.Files.ValidIdPng);
+                fx.Files.ValidIdPng, fx.Files.IdSelfiePng);
 
             var login = new LoginPage(fx.MemberSession);
             var nav = new NavBarComponent(fx.MemberSession);
@@ -292,16 +292,16 @@ public sealed class VerificationAndBadgesTests(VerificationWorkflowFixture fx)
             using (var anonSession = new BrowserSession(fx.Settings))
             {
                 anonSession.GoTo(adopterDocUrl);
-                anonSession.WaitUntil(d => d.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase),
+                anonSession.WaitUntil(d => d.Url.Contains("/login", StringComparison.OrdinalIgnoreCase),
                     "VER-09: Signed-out user should be redirected to Login.");
                 var docSignedOutShot = RetestRecorder.Capture(anonSession, 2, "VER-09", "DocSignedOutLogin");
 
                 new LoginPage(anonSession).Login(fx.Adopter1.Email, fx.Password);
                 anonSession.GoTo(adopterDocUrl);
-                anonSession.WaitUntil(d => d.Url.Contains("/Account/AccessDenied", StringComparison.OrdinalIgnoreCase),
+                anonSession.WaitUntil(d => d.Url.Contains("/access-denied", StringComparison.OrdinalIgnoreCase),
                     "VER-09: Adopter should get Access Denied on document URL.");
                 RetestRecorder.RecordPassed(anonSession, 2, "VER-09", "DocAdopterAccessDenied",
-                    "Signed-out visit redirected to /Account/Login; Adopter 1 visit returned /Account/AccessDenied.",
+                    "Signed-out visit redirected to /login; Adopter 1 visit returned /access-denied.",
                     docSignedOutShot);
             }
 
@@ -466,7 +466,7 @@ public sealed class VerificationAndBadgesTests(VerificationWorkflowFixture fx)
                     "Adopter 2 Account & verification shows Rejected status, rejection reason 'Blurry ID photo', and upload form.");
 
                 // VER-16: Upload new ID -> pending status & back in Admin queue.
-                adopter2Profile.UploadValidId(fx.Files.ValidIdReplacementPng);
+                adopter2Profile.UploadValidId(fx.Files.ValidIdReplacementPng, fx.Files.IdSelfieReplacementJpg);
                 Assert.Equal("Your ID was submitted for review.", adopter2Session.GetStatusMessage());
                 Assert.Contains("Pending review", adopter2Profile.GetMainText());
                 var reuploadShot = RetestRecorder.Capture(adopter2Session, 2, "VER-16", "Adopter2PendingAfterReupload");
