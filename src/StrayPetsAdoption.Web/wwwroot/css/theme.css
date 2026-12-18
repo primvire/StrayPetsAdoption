@@ -735,41 +735,37 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .social-label { display: inline-flex; align-items: center; gap: .4rem; }
 .social-label .icon { color: var(--blue-deep); }
 
-/* Choice pills on the listing form (Species, Age information): one choice at a time. Unselected pills are a soft sky
-   tint; the selected one is filled butter with a blue edge, dark text and a tick, so the state never rests on colour
-   alone. Species pills are buttons with aria-pressed; Age information pills are radios (.btn-check). */
+/* Choice pills on the listing form (Species, Age information): one choice at a time, in the same palette as the trait
+   pills below. Off: paper with a sky border. On: filled blue with white text. Flat: no shadows or lift, the same
+   weight in both states so nothing shifts, and a plain outline for keyboard focus. Species pills are buttons with
+   aria-pressed; Age information pills are radios (.btn-check). */
 .choice-pills { display: flex; flex-wrap: wrap; gap: .5rem; }
 .choice-pill {
   display: inline-flex;
   align-items: center;
-  gap: .35rem;
+  justify-content: center;
   min-height: 2.5rem;
+  min-width: 5.5rem;
   padding: .4rem 1.1rem;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--sky);
   border-radius: 999px;
-  background: var(--sky-soft);
+  background: var(--paper);
   color: var(--ink);
+  font: inherit;
   font-weight: 500;
   line-height: 1.2;
   cursor: pointer;
   user-select: none;
-  transition: background-color .18s var(--lift-ease), border-color .18s var(--lift-ease), transform .18s var(--lift-ease), box-shadow .18s var(--lift-ease);
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
-.choice-pill:hover { background: var(--sky); }
-.choice-pill:active { transform: translateY(1px); }
-.choice-pill-check { display: none; font-weight: 700; color: var(--blue-ink); }
+.choice-pill:hover { background: var(--sky-soft); border-color: var(--blue); }
 .choice-pill.is-selected,
-.btn-check:checked + .choice-pill {
-  background: var(--butter);
-  border-color: var(--blue);
-  color: var(--ink);
-  font-weight: 600;
-  box-shadow: 2px 2px 0 var(--blue);
-}
-.choice-pill.is-selected .choice-pill-check,
-.btn-check:checked + .choice-pill .choice-pill-check { display: inline; }
+.btn-check:checked + .choice-pill { background: var(--blue); border-color: var(--blue); color: #fff; }
+.choice-pill.is-selected:hover,
+.btn-check:checked + .choice-pill:hover { background: var(--blue-deep); border-color: var(--blue-deep); }
 .choice-pill:focus-visible,
-.btn-check:focus-visible + .choice-pill { outline: 3px solid var(--blue); outline-offset: 2px; }
+.btn-check:focus-visible + .choice-pill { outline: 2px solid var(--blue-ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .choice-pill { transition: none; } }
 .pet-age-line { font-weight: 500; }
 
 /* Trait pills on the listing form: selected ones are filled blue with a tick. */

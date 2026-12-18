@@ -36,7 +36,7 @@
             {
                 var selected = Model.Species == species;
                 <button type="button" class="choice-pill @(selected ? "is-selected" : "")" data-species-pill="@species" aria-pressed="@(selected ? "true" : "false")">
-                    <span class="choice-pill-check" aria-hidden="true">&#10003;</span>@species
+                    @species
                 </button>
             }
         </div>
@@ -56,7 +56,7 @@
         {
             <input type="radio" class="btn-check" name="AgeInformation" id="AgeInformation-@info" value="@info" autocomplete="off"
                    checked="@(ageInfo == info)" data-age-info />
-            <label class="choice-pill" for="AgeInformation-@info"><span class="choice-pill-check" aria-hidden="true">&#10003;</span>@PetDisplay.Name(info)</label>
+            <label class="choice-pill" for="AgeInformation-@info">@PetDisplay.Name(info)</label>
         }
     </div>
     <span asp-validation-for="AgeInformation" class="text-danger"></span>
