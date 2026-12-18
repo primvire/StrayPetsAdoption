@@ -1,4 +1,6 @@
 using StrayPetsAdoption.Web.Models.Entities;
+using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.Documents;
 
 namespace StrayPetsAdoption.Web.Services.Verification;
 
@@ -12,6 +14,12 @@ public interface IVerificationSubmissionService
     /// rejected. Both replace any earlier files.
     /// </summary>
     Task<SubmissionResult> SubmitValidIdAsync(string userId, IFormFile file, IFormFile selfie);
+
+    /// <summary>
+    /// One of the member's own stored documents, decrypted, or null when there is none. Only ever looked up by the
+    /// signed-in member's id, so no member can open another's.
+    /// </summary>
+    Task<StoredDocument?> OpenOwnDocumentAsync(string userId, VerificationDocumentType type);
 
     /// <summary>Submits a shelter upgrade, or a new certificate after a rejection.</summary>
     Task<SubmissionResult> SubmitShelterAsync(string userId, string shelterName, IFormFile file);

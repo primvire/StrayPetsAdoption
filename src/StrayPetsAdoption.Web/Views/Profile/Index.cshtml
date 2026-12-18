@@ -131,7 +131,7 @@
                 }
                 else if (user.HasPendingValidId)
                 {
-                    <p class="mb-0">Status: <strong>Pending review</strong>. An administrator will check your ID.</p>
+                    <p class="mb-0">Status: <strong>Pending review</strong>. An administrator will check your ID and the photo of you holding it.</p>
                 }
                 else if (user.IdVerificationStatus == IdVerificationStatus.Rejected)
                 {
@@ -140,6 +140,21 @@
                 else
                 {
                     <p class="mb-2">Status: <strong>Not submitted</strong></p>
+                }
+
+                @if (user.ValidIdFileName is not null || user.IdSelfieFileName is not null)
+                {
+                    <p class="small mt-2 mb-0" data-own-documents>
+                        Only you and administrators can open what you sent:
+                        @if (user.ValidIdFileName is not null)
+                        {
+                            <a href="@Url.Action("VerificationDocument", new { type = VerificationDocumentType.ValidId })" target="_blank" rel="noopener">your ID</a>
+                        }
+                        @if (user.IdSelfieFileName is not null)
+                        {
+                            @(user.ValidIdFileName is not null ? " · " : "")<a href="@Url.Action("VerificationDocument", new { type = VerificationDocumentType.IdSelfie })" target="_blank" rel="noopener">your photo holding it</a>
+                        }
+                    </p>
                 }
 
                 @if (!user.IsVerified)

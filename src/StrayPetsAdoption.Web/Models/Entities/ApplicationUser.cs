@@ -235,6 +235,15 @@ public class ApplicationUser : IdentityUser, IHasCreatedAt
         return previous;
     }
 
+    /// <summary>The stored file of one kind of verification document, or null when there is none.</summary>
+    public string? FileNameOf(VerificationDocumentType type) => type switch
+    {
+        VerificationDocumentType.ValidId => ValidIdFileName,
+        VerificationDocumentType.IdSelfie => IdSelfieFileName,
+        VerificationDocumentType.ShelterCertificate => ShelterCertificateFileName,
+        _ => null,
+    };
+
     public string? ClearIdSelfieFile()
     {
         var previous = IdSelfieFileName;

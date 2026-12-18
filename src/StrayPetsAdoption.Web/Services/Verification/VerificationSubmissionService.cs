@@ -36,6 +36,11 @@ public class VerificationSubmissionService(
         return result;
     }
 
+    public async Task<StoredDocument?> OpenOwnDocumentAsync(string userId, VerificationDocumentType type) =>
+        Enum.IsDefined(type) && await FindAsync(userId) is { } user && user.FileNameOf(type) is { } fileName
+            ? documents.Open(fileName)
+            : null;
+
     public async Task<SubmissionResult> SubmitShelterAsync(string userId, string shelterName, IFormFile file)
     {
         var user = await FindAsync(userId);

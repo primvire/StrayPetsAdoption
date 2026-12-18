@@ -60,6 +60,23 @@ public class ProfileController(
             : InvalidForm(),
         "Your ID was submitted for review.");
 
+    /// <summary>
+    /// The signed-in member's own ID, photo holding it, or certificate. The account comes from the sign-in, so a
+    /// member can never open someone else's; the response is never cached.
+    /// </summary>
+    [HttpGet("/profile/verification-document/{type}")]
+    public async Task<IActionResult> VerificationDocument(VerificationDocumentType type)
+    {
+        if (!ModelState.IsValid || await verification.OpenOwnDocumentAsync(UserId, type) is not { } document)
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return File(document.Content, document.ContentType);
+    }
+
     [HttpPost("/profile/submit-shelter"), RequestSizeLimit(MaxRequestBytes)]
     public async Task<IActionResult> SubmitShelter(ShelterFormViewModel form) => Finish(
         ModelState.IsValid
