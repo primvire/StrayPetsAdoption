@@ -61,7 +61,16 @@ public class SmtpEmailSender(IOptions<SmtpOptions> options) : IEmailSender
 
         // RFC 3834 header signaling legitimate automated transactional mail.
         mail.Headers.Add("Auto-Submitted", "auto-generated");
-        mail.Body = new BodyBuilder { TextBody = message.Body, HtmlBody = message.HtmlBody }.ToMessageBody();
+        var builder = new BodyBuilder { TextBody = message.Body, HtmlBody = message.HtmlBody };
+        if (!string.IsNullOrEmpty(message.HtmlBody)
+            && message.HtmlBody.Contains(EmailBranding.AvatarCidUrl, StringComparison.Ordinal))
+        {
+            var avatar = builder.LinkedResources.Add("furever-avatar.png", EmailBranding.LoadAvatarBytes(), ContentType.Parse("image/png"));
+            avatar.ContentId = EmailBranding.AvatarContentId;
+            avatar.ContentDisposition = new ContentDisposition(ContentDisposition.Inline) { FileName = "furever-avatar.png" };
+        }
+
+        mail.Body = builder.ToMessageBody();
         return mail;
     }
 }

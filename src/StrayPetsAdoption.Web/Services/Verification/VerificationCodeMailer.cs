@@ -69,15 +69,12 @@ public class VerificationCodeMailer(
         var eCode = WebUtility.HtmlEncode(code);
         var eFooter = WebUtility.HtmlEncode(footerNote);
 
-        return $"""
-            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color: #1d1d1b; max-width: 520px; margin: 0 auto; padding: 24px; background: #ffffff; border: 1px solid #e7e2cf; border-radius: 12px;">
-              <p style="margin: 0 0 12px; font-size: 14px; font-weight: 700; color: #2f62a5;">FurEver</p>
-              <h1 style="margin: 0 0 12px; font-size: 20px; color: #1d1d1b;">{eHeading}</h1>
-              <p style="margin: 0 0 18px; font-size: 15px; line-height: 1.5; color: #3a3a37;">{eIntro}</p>
-              <div style="margin: 0 0 18px; padding: 14px 18px; background: #f4f7fb; border: 1px solid #c9d9ee; border-radius: 8px; text-align: center; font-size: 28px; font-weight: 700; letter-spacing: 6px; color: #2f62a5;">{eCode}</div>
-              <p style="margin: 0 0 10px; font-size: 14px; color: #5b5a55;">This code expires in {expiryMinutes} minutes.</p>
-              <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5b5a55;">{eFooter}</p>
-            </div>
-            """;
+        return EmailBranding.WrapHtml($"""
+            <h1 style="margin: 0 0 12px; font-size: 20px; color: #1d1d1b;">{eHeading}</h1>
+            <p style="margin: 0 0 18px; font-size: 15px; line-height: 1.5; color: #3a3a37;">{eIntro}</p>
+            <div style="margin: 0 0 18px; padding: 14px 18px; background: #f4f7fb; border: 1px solid #c9d9ee; border-radius: 8px; text-align: center; font-size: 28px; font-weight: 700; letter-spacing: 6px; color: #1256c4;">{eCode}</div>
+            <p style="margin: 0 0 10px; font-size: 14px; color: #5b5a55;">This code expires in {expiryMinutes} minutes.</p>
+            <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5b5a55;">{eFooter}</p>
+            """);
     }
 }

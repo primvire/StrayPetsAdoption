@@ -180,10 +180,14 @@ public class AccountSettingsService(
         {
             try
             {
+                var encodedTarget = System.Net.WebUtility.HtmlEncode(targetEmail);
                 await emailSender.SendAsync(new EmailMessage(
                     previousEmail,
                     "Your FurEver email address was changed",
-                    $"Your FurEver login email was changed to {targetEmail}. If you did not make this change, contact support right away."));
+                    $"Your FurEver login email was changed to {targetEmail}. If you did not make this change, contact support right away.",
+                    EmailBranding.WrapHtml(
+                        $"<p>Your FurEver login email was changed to <strong>{encodedTarget}</strong>.</p>"
+                        + "<p>If you did not make this change, contact support right away.</p>")));
             }
             catch (EmailDeliveryException ex)
             {

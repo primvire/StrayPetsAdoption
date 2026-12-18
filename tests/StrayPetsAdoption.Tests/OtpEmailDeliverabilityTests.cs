@@ -30,6 +30,26 @@ public class OtpEmailDeliverabilityTests
         Assert.IsType<MultipartAlternative>(mime.Body);
         Assert.Contains("482910", mime.TextBody);
         Assert.Contains("482910", mime.HtmlBody);
+        Assert.Contains(EmailBranding.AvatarCidUrl, mime.HtmlBody);
+
+        var avatarPart = mime.BodyParts
+            .OfType<MimePart>()
+            .Single(p => p.ContentId == EmailBranding.AvatarContentId);
+        Assert.Equal("image/png", avatarPart.ContentType.MimeType);
+        Assert.Equal(ContentDisposition.Inline, avatarPart.ContentDisposition?.Disposition);
+    }
+
+    [Fact]
+    public void Embedded_email_avatar_loads_valid_png_and_wraps_all_templates()
+    {
+        var bytes = EmailBranding.LoadAvatarBytes();
+        Assert.True(bytes.Length > 100);
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, bytes[..4]); // PNG magic header
+
+        var wrapped = EmailBranding.WrapHtml("<p>Hello</p>");
+        Assert.Contains(EmailBranding.AvatarCidUrl, wrapped);
+        Assert.Contains("FurEver", wrapped);
+        Assert.Contains("<p>Hello</p>", wrapped);
     }
 
     [Fact]

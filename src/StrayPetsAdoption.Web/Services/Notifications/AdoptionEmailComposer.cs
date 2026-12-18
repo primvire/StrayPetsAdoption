@@ -55,7 +55,7 @@ public class AdoptionEmailComposer(string baseUrl)
         html.Append("</table>")
             .Append($"<p><a href=\"{Encode(reviewUrl)}\">Review the application</a></p>");
 
-        return new EmailMessage(rescuer.Email!, OneLine($"New adoption application for {pet.Name}"), text.ToString(), html.ToString());
+        return new EmailMessage(rescuer.Email!, OneLine($"New adoption application for {pet.Name}"), text.ToString(), EmailBranding.WrapHtml(html.ToString()));
     }
 
     /// <summary>To the adopter: their application was approved.</summary>
@@ -96,7 +96,7 @@ public class AdoptionEmailComposer(string baseUrl)
 
         html.Append("</ul>").Append($"<p><a href=\"{Encode(url)}\">Open the chat</a></p>");
 
-        return new EmailMessage(adopter.Email!, OneLine($"Your application to adopt {pet.Name} was approved"), text.ToString(), html.ToString());
+        return new EmailMessage(adopter.Email!, OneLine($"Your application to adopt {pet.Name} was approved"), text.ToString(), EmailBranding.WrapHtml(html.ToString()));
     }
 
     /// <summary>To an applicant who was not chosen: a polite notice with a way to keep looking.</summary>
@@ -124,7 +124,7 @@ public class AdoptionEmailComposer(string baseUrl)
             .Append($"<p>{Encode(thanks)}</p>")
             .Append($"<p><a href=\"{Encode(browseUrl)}\">Browse pets</a></p>");
 
-        return new EmailMessage(adopter.Email!, OneLine($"Update on your application for {pet.Name}"), text.ToString(), html.ToString());
+        return new EmailMessage(adopter.Email!, OneLine($"Update on your application for {pet.Name}"), text.ToString(), EmailBranding.WrapHtml(html.ToString()));
     }
 
     /// <summary>
@@ -152,7 +152,7 @@ public class AdoptionEmailComposer(string baseUrl)
             .Append($"<p><a href=\"{Encode(url)}\">Read and reply</a></p>")
             .Append($"<p>{Encode(note)}</p>");
 
-        return new EmailMessage(recipient.Email!, OneLine($"New message about {pet.Name}"), text.ToString(), html.ToString());
+        return new EmailMessage(recipient.Email!, OneLine($"New message about {pet.Name}"), text.ToString(), EmailBranding.WrapHtml(html.ToString()));
     }
 
     /// <summary>To a member: outcome of a valid ID or shelter certificate review. Never includes ID document files or details.</summary>
@@ -351,7 +351,7 @@ public class AdoptionEmailComposer(string baseUrl)
             html.Append($"<p><a href=\"{Encode(url)}\">{Encode(label)}</a></p>");
         }
 
-        return new EmailMessage(recipient.Email!, OneLine(subject), text.ToString(), html.ToString());
+        return new EmailMessage(recipient.Email!, OneLine(subject), text.ToString(), EmailBranding.WrapHtml(html.ToString()));
     }
 
     public static string FullAddress(AdoptionApplication application) => string.Join(", ", new[]
