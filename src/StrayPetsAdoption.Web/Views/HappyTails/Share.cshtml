@@ -10,9 +10,6 @@
         (Model.IsEdit ? "Edit Happy Tail" : "Share a Happy Tail", null),
     };
 }
-@section Styles {
-    <link rel="stylesheet" href="~/css/happy-tails.css" asp-append-version="true" />
-}
 
 <div class="ht-story-article">
     <partial name="_Breadcrumb" model="breadcrumbs" />
@@ -25,17 +22,17 @@
 
     @if (Model.Status is { } status)
     {
-        <div class="alert @(status == HappyTailStatus.Hidden ? "alert-warning" : "alert-light border") rounded-4 mb-4" role="status">
-            Status: <span class="badge @HappyTailDisplay.BadgeClass(status)">@HappyTailDisplay.Label(status)</span>
+        <div class="alert @(status == HappyTailStatus.Hidden ? "alert-warning" : "alert-light border") rounded-3 mb-4" role="status">
+            Status: <span class="@HappyTailDisplay.BadgeClass(status)">@HappyTailDisplay.Label(status)</span>
             @if (status == HappyTailStatus.Hidden && Model.ModerationNote is not null)
             {
-                <div class="mt-2"><strong>Note from the administrator:</strong> <span style="white-space: pre-line">@Model.ModerationNote</span></div>
+                <div class="mt-2"><strong>Note from the administrator:</strong> <span class="ht-pre-line">@Model.ModerationNote</span></div>
             }
             <div class="small mt-1">Saving changes sends the story for review again@(status == HappyTailStatus.Published ? "; it is hidden until it is approved" : "").</div>
         </div>
     }
 
-    <form asp-action="Share" method="post" enctype="multipart/form-data" class="card border-0 shadow-sm rounded-4 p-4">
+    <form asp-action="Share" method="post" enctype="multipart/form-data" class="card ht-filter-card p-4">
         <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 
         <div class="mb-3">
@@ -77,12 +74,12 @@
                         }
                         <span class="ht-photo-pill ht-photo-pill--before">Before</span>
                     </div>
-                    <div class="px-3 py-2 small text-muted bg-light"><strong>Before:</strong> At the rescue</div>
+                    <div class="ht-panel px-3 py-2 small"><strong>Before:</strong> At the rescue</div>
                 </div>
             </div>
             <div class="col-md-6">
                 <div class="ht-compare-card d-flex flex-column">
-                    <div class="position-relative flex-grow-1 bg-light d-flex align-items-center justify-content-center" style="min-height: 240px">
+                    <div class="ht-panel position-relative flex-grow-1 d-flex align-items-center justify-content-center" style="min-height: 240px">
                         <img id="ht-after-preview"
                              src="@(Model.CurrentPhotoUrl ?? string.Empty)"
                              alt="@Model.PetName now"
@@ -93,7 +90,7 @@
                         }
                         <span class="ht-photo-pill ht-photo-pill--after">After</span>
                     </div>
-                    <div class="p-3 bg-light">
+                    <div class="ht-panel p-3">
                         <label asp-for="Photo" class="form-label small fw-semibold mb-1"></label>
                         <input asp-for="Photo" id="ht-photo-input" class="form-control form-control-sm" accept="image/jpeg,image/png,image/webp" />
                         <div class="form-text mb-0">@(Model.CurrentPhotoUrl is null ? "Required." : "Optional: choose a photo only to replace the current one.") JPEG, PNG or WebP, up to 5 MB.</div>

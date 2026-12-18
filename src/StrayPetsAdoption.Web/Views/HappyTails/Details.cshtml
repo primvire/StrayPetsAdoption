@@ -11,9 +11,6 @@
         (story.Title, null),
     };
 }
-@section Styles {
-    <link rel="stylesheet" href="~/css/happy-tails.css" asp-append-version="true" />
-}
 @section Meta {
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="FurEver" />
@@ -36,8 +33,8 @@
             {
                 <span class="ht-spotlight-badge">&#9733; Story of the Week</span>
             }
-            <span class="badge rounded-pill bg-success">&#10003; Verified Adoption</span>
-            <span class="badge rounded-pill text-bg-light border">@PhilippineTime.TimeInForeverHome(story.AdoptedDate, Model.Today) in forever home</span>
+            <span class="ht-badge ht-badge--verified">&#10003; Verified Adoption</span>
+            <span class="ht-badge ht-badge--neutral">@PhilippineTime.TimeInForeverHome(story.AdoptedDate, Model.Today) in forever home</span>
         </div>
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
             <div>
@@ -65,7 +62,7 @@
                     }
                     <span class="ht-photo-pill ht-photo-pill--before">Before</span>
                 </div>
-                <figcaption class="px-3 py-2 small text-muted bg-light">
+                <figcaption class="px-3 py-2 small">
                     <strong>Before:</strong> At the rescue
                 </figcaption>
             </div>
@@ -79,7 +76,7 @@
                     }
                     <span class="ht-photo-pill ht-photo-pill--after">After</span>
                 </div>
-                <figcaption class="px-3 py-2 small text-muted bg-light">
+                <figcaption class="px-3 py-2 small">
                     <strong>After:</strong> Home since @story.AdoptedDate.ToString("MMMM d, yyyy")
                 </figcaption>
             </div>
@@ -87,10 +84,10 @@
     </div>
 
     <section class="ht-story-body-card mb-4" aria-label="Adoption story">
-        <p class="mb-0" style="white-space: pre-line">@story.StoryBody</p>
+        <p class="mb-0 ht-pre-line">@story.StoryBody</p>
     </section>
 
-    <section class="card border-0 bg-light rounded-4 p-3 px-4 mb-4">
+    <section class="ht-panel border rounded-3 p-3 px-4 mb-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
             <div>
                 Shared by <strong class="text-body">@story.AdopterFirstName</strong>, who adopted <strong class="text-body">@story.PetName</strong> from @story.Location.
