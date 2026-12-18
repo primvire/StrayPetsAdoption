@@ -73,7 +73,7 @@ class El {
     querySelector(sel) { return this.all().find(e => e.matches(sel)) ?? null; }
 }
 
-function page({ zip = "", fromHint = false, city = "", needsBarangay = false, barangay = "", answers = {} } = {}) {
+function page({ zip = "", fromHint = false, city = "", needsBarangay = false, barangay = "", answers = {}, url = "/Address/PostalCode" } = {}) {
     const level = (name, value) => new El("select", { "data-address-level": name, value });
     const fields = { region: level("region", "CALABARZON"), province: level("province", "Cavite"), city: level("city", city), barangay: level("barangay", barangay) };
     const zipInput = new El("input", { "data-zip-code": "", value: zip });
@@ -81,8 +81,8 @@ function page({ zip = "", fromHint = false, city = "", needsBarangay = false, ba
     const text = new El("span", { "data-postal-hint-text": "" });
     const actions = new El("span", { "data-postal-hint-actions": "" });
     // As the shared _PostalCodeHint partial renders it: the help block carries the endpoint and the barangay rule.
-    const helpAttrs = { "data-postal-hint": "", "data-postal-hint-url": "/Address/PostalCode" };
-    if (needsBarangay) helpAttrs["data-postal-hint-needs-barangay"] = "true";
+    const helpAttrs = { "data-postal-hint": "", "data-postal-hint-needs-barangay": needsBarangay ? "true" : "false" };
+    if (url) helpAttrs["data-postal-hint-url"] = url;
     const help = new El("div", helpAttrs, [text, actions]);
     const form = new El("form", {}, [...Object.values(fields), zipInput, state, help]);
     const requests = [];
@@ -153,6 +153,33 @@ const answers = { "City of Dasmariñas": dasma, "City of Baguio": baguio, "Quezo
     await p.settle();
     check("both lookups were made", p.requests.length === 2, p.requests);
     check("an older answer arriving late is ignored", p.zipInput.value === "4114", p.zipInput.value);
+
+    // The stand-in page is the markup the shared partial renders for every address form.
+    check("the partial carries the hint block, endpoint, barangay rule and hidden state",
+        ["data-postal-hint", 'data-postal-hint-url="@Url.Action("PostalCode", "Address")"', "data-postal-hint-needs-barangay=",
+            '"true" : "false"', "data-postal-hint-state", "data-postal-hint-text", "data-postal-hint-actions"].every(s => partial.includes(s)));
+
+    // The same fill-in on every form: the application (apply and edit) and Edit Profile once a barangay is chosen.
+    const forms = { "application form": { needsBarangay: false }, "Edit Profile": { needsBarangay: true, barangay: "Burol I" } };
+    for (const [name, options] of Object.entries(forms)) {
+        p = page({ answers, ...options });
+        await p.choose("City of Dasmariñas");
+        check(`${name}: choosing a city fills an empty ZIP code`, p.zipInput.value === "4114" && p.state.value === "true");
+        p.type("4115");
+        await p.choose("City of Baguio");
+        check(`${name}: a typed code survives another city, with the hint offered`, p.zipInput.value === "4115" && same(p.buttons(), ["2600"]));
+        await p.choose("Quezon City");
+        check(`${name}: no hint falls back to the plain field and keeps the typed code`,
+            p.zipInput.value === "4115" && p.text.textContent === "4 digits." && same(p.buttons(), []));
+        p = page({ answers, ...options, zip: "4115", city: "City of Dasmariñas" });
+        await p.settle();
+        check(`${name}: a returned form's typed code is kept`, p.zipInput.value === "4115" && p.state.value.toLowerCase() === "false" && same(p.buttons(), ["4114"]));
+    }
+
+    // A help block without an endpoint (a page that did not render the partial fully) asks nothing and changes nothing.
+    p = page({ answers, url: null });
+    await p.choose("City of Dasmariñas");
+    check("no endpoint: no lookup and the field is left alone", p.requests.length === 0 && p.zipInput.value === "");
 
     console.log(failures === 0 ? "all passed" : `${failures} failed`);
     process.exit(failures === 0 ? 0 : 1);
