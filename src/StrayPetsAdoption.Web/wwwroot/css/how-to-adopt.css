@@ -24,6 +24,268 @@
   --hta-done: var(--green);
 }
 
+/* ---- Layout */
+.hta-hero { margin-bottom: 1.5rem; }
+.hta-hero .lead { max-width: 46rem; }
+.hta-facts { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.hta-facts li {
+  padding: .3rem .85rem;
+  background: var(--paper);
+  border: var(--hta-stroke-width) solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: .9rem;
+  font-weight: 500;
+}
+
+.hta-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+@media (min-width: 992px) {
+  .hta-layout { grid-template-columns: minmax(0, 1fr) 22rem; gap: 2rem; }
+  /* The mascots stay beside the steps and checklist as the page scrolls. */
+  .hta-aside { position: sticky; top: calc(var(--topbar-h) + 1rem); }
+}
+/* On narrow screens the mascots come first, above the steps they react to, at a smaller size. */
+@media (max-width: 991.98px) {
+  .hta-aside { order: -1; }
+  .hta-mascots { max-width: 18rem; margin: 0 auto; }
+}
+
+.hta-section { margin-bottom: 2.5rem; }
+.hta-hint { color: var(--ink-muted); }
+
+/* ---- Flat, stroke-only surfaces */
+.hta-card,
+.hta-step-card,
+.hta-stage,
+.hta-callout,
+.hta-cta {
+  background: var(--paper);
+  border: var(--hta-stroke-width) solid var(--line);
+  border-radius: var(--hta-radius);
+  box-shadow: none;
+}
+
+.hta-callout { padding: 1rem 1.25rem; margin-bottom: 2.5rem; border-color: var(--sky); background: var(--sky-soft); }
+
+/* ---- Steps: a numbered timeline of <details>; the script opens one at a time. */
+.hta-timeline { position: relative; margin: 0; padding: 0; list-style: none; display: grid; gap: .75rem; }
+.hta-step { position: relative; padding-left: 3.25rem; }
+/* The connecting line runs behind the numbers. */
+.hta-step::before {
+  content: "";
+  position: absolute;
+  left: 1.15rem;
+  top: 2.6rem;
+  bottom: -.9rem;
+  width: var(--hta-stroke-width);
+  background: var(--line);
+}
+.hta-step:last-child::before { display: none; }
+
+.hta-step-card { overflow: hidden; transition: border-color .2s ease; }
+.hta-step-summary {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .85rem 1rem;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+}
+.hta-step-summary::-webkit-details-marker { display: none; }
+.hta-step-summary::after {
+  content: "";
+  margin-left: auto;
+  width: .55rem;
+  height: .55rem;
+  border-right: 2px solid var(--ink-muted);
+  border-bottom: 2px solid var(--ink-muted);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform .2s ease;
+  flex-shrink: 0;
+}
+.hta-step-card[open] > .hta-step-summary::after { transform: translateY(2px) rotate(-135deg); }
+.hta-step-summary:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: var(--hta-radius); }
+
+.hta-step-num {
+  position: absolute;
+  left: 0;
+  top: .55rem;
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  background: var(--paper);
+  border: var(--hta-stroke-width) solid var(--line);
+  border-radius: 50%;
+  color: var(--ink);
+  font-weight: 700;
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+.hta-step-text { margin: 0; padding: 0 1rem 1rem; color: var(--ink); }
+
+/* Active and finished steps (set by the script). */
+.hta-step.is-active .hta-step-card { border-color: var(--hta-accent); }
+.hta-step.is-active .hta-step-num { background: var(--hta-accent); border-color: var(--hta-accent); color: #fff; }
+.hta-step.is-done .hta-step-num { background: var(--green-soft); border-color: var(--hta-done); color: var(--hta-done); }
+.hta-step.is-done::before { background: var(--hta-done); }
+.hta-step.is-active .hta-step-text { animation: hta-fade-up .3s ease both; }
+
+.hta-step-nav { display: flex; justify-content: space-between; gap: .75rem; margin-top: 1rem; }
+
+/* ---- Progress bars (steps and readiness): a stroked track with a solid fill. */
+.hta-progress,
+.hta-meter { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+.hta-progress-track {
+  position: relative;
+  flex: 1;
+  height: .65rem;
+  background: var(--paper);
+  border: var(--hta-stroke-width) solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.hta-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: var(--hta-accent);
+  transition: width .35s ease;
+}
+.hta-meter .hta-progress-fill { background: var(--butter-deep); }
+.hta-meter.is-complete .hta-progress-fill { background: var(--hta-done); }
+.hta-progress-label { color: var(--ink-muted); font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---- Readiness checklist: each statement is a stroked row; ticked ones turn green. */
+.hta-checklist { display: grid; gap: .6rem; }
+.hta-check {
+  margin: 0;
+  padding: .75rem 1rem .75rem 2.6rem;
+  background: var(--paper);
+  border: var(--hta-stroke-width) solid var(--line);
+  border-radius: 12px;
+  transition: border-color .2s ease, background-color .2s ease;
+}
+.hta-check .form-check-input { margin-left: -1.6rem; }
+.hta-check:has(.form-check-input:checked) { border-color: var(--hta-done); background: var(--green-soft); }
+.hta-checklist #readiness-result { margin: .4rem 0 0; border-radius: 12px; }
+
+/* ---- Care tips and call to action */
+.hta-care-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.hta-card { padding: 1rem 1.15rem; }
+.hta-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 2rem;
+  border-color: var(--butter-deep);
+  background: var(--butter);
+}
+.hta-cta-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+/* ---- Controls stay flat here: the site's hover lift and focus ring are shadows, so this page uses a stroke
+   colour change and an outline instead. */
+.hta .btn:hover,
+.hta .btn:active { transform: none; box-shadow: none; }
+.hta .btn:focus-visible,
+.hta .form-check-input:focus { box-shadow: none !important; outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* ---- Mascot stage and speech bubble */
+.hta-stage { padding: 1rem 1rem .5rem; background: var(--cream); }
+.hta-bubble {
+  position: relative;
+  margin: 0 0 1rem;
+  padding: .75rem 1rem;
+  min-height: 3.6rem;
+  background: var(--paper);
+  border: var(--hta-stroke-width) solid var(--ink);
+  border-radius: 14px;
+  color: var(--ink);
+  font-weight: 500;
+}
+/* The bubble's pointer: two stacked triangles make a stroked tail, no shadow. */
+.hta-bubble::before,
+.hta-bubble::after {
+  content: "";
+  position: absolute;
+  left: 2.25rem;
+  border: .6rem solid transparent;
+  border-bottom: 0;
+}
+.hta-bubble::before { bottom: -.65rem; border-top-color: var(--ink); }
+.hta-bubble::after { bottom: -.52rem; border-top-color: var(--paper); }
+.hta-bubble.is-new { animation: hta-pop .35s ease both; }
+
+/* ---- The mascots: flat token fills with an ink stroke. */
+.hta-mascots { display: block; width: 100%; height: auto; overflow: visible; }
+.hta-mascots * { stroke: var(--hta-stroke); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.hta-ground { stroke: var(--line); stroke-width: 2; }
+.hta-dog-body, .hta-dog-face, .hta-dog-paw { fill: var(--hta-dog); }
+.hta-dog-ear { fill: var(--hta-dog-dark); }
+.hta-dog-muzzle { fill: var(--paper); }
+.hta-dog-nose, .hta-eye, .hta-cat-nose { fill: var(--ink); stroke-width: 0; }
+.hta-dog-tail, .hta-cat-tail { fill: none; stroke-width: 7; }
+.hta-dog-tail { stroke: var(--hta-dog-dark); }
+.hta-cat-tail { stroke: var(--hta-cat-dark); }
+.hta-dog-collar { fill: none; stroke: var(--hta-accent); stroke-width: 5; }
+.hta-mouth, .hta-whisker { fill: none; stroke-width: 1.6; }
+.hta-cat-body, .hta-cat-face, .hta-cat-paw { fill: var(--hta-cat); }
+.hta-cat-ear { fill: var(--hta-cat-dark); }
+.hta-heart path { fill: var(--blue-deep); stroke-width: 0; }
+
+/* Pivot points for the moving parts (viewBox units). */
+.hta-dog-tail { transform-origin: 46px 168px; }
+.hta-cat-tail { transform-origin: 262px 182px; }
+.hta-dog-paw-front { transform-origin: 112px 172px; }
+.hta-cat-paw-front, .hta-eye, .hta-cat-ear, .hta-dog-ear { transform-box: fill-box; }
+.hta-eye { transform-origin: center; }
+.hta-cat-ear { transform-origin: 50% 100%; }
+.hta-dog-ear { transform-origin: 50% 0; }
+.hta-dog, .hta-cat, .hta-dog-head, .hta-cat-head { transform-box: fill-box; transform-origin: 50% 100%; }
+
+/* Always on (unless reduced motion): a wagging tail, a swaying tail, blinking, a twitching ear. */
+.hta-dog-tail { animation: hta-wag 1.1s ease-in-out infinite; }
+.hta-cat-tail { animation: hta-sway 3.2s ease-in-out infinite; }
+.hta-eye { animation: hta-blink 5s infinite; }
+.hta-cat .hta-eye { animation-delay: 1.8s; }
+.hta-cat-ear-right { animation: hta-twitch 6s ease-in-out infinite; }
+.hta-heart { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; transition: opacity .3s ease; }
+
+/* Poses, one per step (data-pose from AdoptionGuide). */
+.hta-stage[data-pose="wave"] .hta-dog-paw-front { animation: hta-wave 1.4s ease-in-out infinite; }
+.hta-stage[data-pose="sniff"] .hta-dog-head { animation: hta-sniff 1.6s ease-in-out infinite; }
+.hta-stage[data-pose="sniff"] .hta-dog-tail { animation-duration: .6s; }
+.hta-stage[data-pose="write"] .hta-cat-paw-front { animation: hta-tap .7s ease-in-out infinite; }
+.hta-stage[data-pose="wait"] .hta-dog-tail { animation-duration: 2.8s; }
+.hta-stage[data-pose="wait"] .hta-cat-tail { animation-duration: 5s; }
+.hta-stage[data-pose="chat"] .hta-dog-head { animation: hta-nod 1.2s ease-in-out infinite; }
+.hta-stage[data-pose="chat"] .hta-cat-head { animation: hta-nod 1.2s ease-in-out .6s infinite; }
+.hta-stage[data-pose="cheer"] .hta-dog,
+.hta-stage[data-mood="ready"] .hta-dog { animation: hta-hop .9s ease-in-out infinite; }
+.hta-stage[data-pose="cheer"] .hta-cat,
+.hta-stage[data-mood="ready"] .hta-cat { animation: hta-hop .9s ease-in-out .3s infinite; }
+.hta-stage[data-pose="cheer"] .hta-heart,
+.hta-stage[data-mood="ready"] .hta-heart { opacity: 1; animation: hta-float 1.8s ease-in-out infinite; }
+.hta-stage[data-mood="hopeful"] .hta-dog-tail { animation-duration: .7s; }
+/* A little extra wag when someone hovers over the mascots. */
+.hta-stage:hover .hta-dog-tail { animation-duration: .45s; }
+
+@keyframes hta-wag { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(16deg); } }
+@keyframes hta-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg); } }
+@keyframes hta-blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes hta-twitch { 0%, 88%, 100% { transform: rotate(0); } 91% { transform: rotate(-12deg); } 94% { transform: rotate(4deg); } }
+@keyframes hta-wave { 0%, 100% { transform: rotate(0); } 25%, 75% { transform: rotate(-70deg); } 50% { transform: rotate(-55deg); } }
+@keyframes hta-sniff { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+@keyframes hta-tap { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes hta-nod { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes hta-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-10px); } }
+@keyframes hta-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes hta-pop { from { transform: scale(.96); opacity: .4; } to { transform: scale(1); opacity: 1; } }
+@keyframes hta-fade-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
 /* ---- Reduced motion: no animation or transition anywhere on the page. */
 @media (prefers-reduced-motion: reduce) {
   .hta *,
