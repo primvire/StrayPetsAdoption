@@ -307,6 +307,37 @@
 /* A little extra wag when someone hovers over the mascots. */
 .hta-stage:hover .hta-dog-tail { animation-duration: .45s; }
 
+/* ---- Petting reactions (data-reaction, set by how-to-adopt.js for one pat). Each has a lead keyframe named
+   hta-react-*; when it ends the script clears the reaction. The selectors outrank the step poses, so a pat always
+   shows; idle motion resumes from rest afterwards. Transform only, no layout shift. */
+.hta-stage .hta-pet[data-reaction="wag"] .hta-dog-tail { animation: hta-react-wag .2s ease-in-out 6; }
+.hta-stage .hta-pet[data-reaction="wag"] .hta-dog-body { animation: hta-react-swell .6s ease-in-out 2; }
+.hta-stage .hta-pet[data-reaction="perk"] .hta-dog-ear-right { animation: hta-react-perk 1s ease-out; }
+.hta-stage .hta-pet[data-reaction="perk"] .hta-dog-ear-left { animation: hta-react-perk-left 1s ease-out; }
+.hta-stage .hta-pet[data-reaction="perk"] .hta-cat-ear-right { animation: hta-react-perk 1s ease-out; }
+.hta-stage .hta-pet[data-reaction="perk"] .hta-cat-ear-left { animation: hta-react-perk-left 1s ease-out; }
+.hta-stage .hta-pet[data-reaction="tilt"] .hta-dog-head { animation: hta-react-tilt 1.1s ease-in-out; }
+.hta-stage .hta-pet[data-reaction="tilt"] .hta-cat-head { animation: hta-react-tilt 1.1s ease-in-out; }
+.hta-stage .hta-dog.hta-pet[data-reaction="bounce"],
+.hta-stage .hta-cat.hta-pet[data-reaction="bounce"] { animation: hta-react-bounce .9s ease-out; }
+.hta-stage .hta-pet[data-reaction="purr"] .hta-eye { animation: hta-react-squint 1.2s ease-in-out; }
+.hta-stage .hta-pet[data-reaction="purr"] .hta-cat-body { animation: hta-react-swell .4s ease-in-out 3; }
+.hta-stage .hta-pet[data-reaction="purr"] .hta-cat-tail { animation: hta-sway .6s ease-in-out 2; }
+
+@keyframes hta-react-wag { 0%, 100% { transform: rotate(-30deg); } 50% { transform: rotate(42deg); } }
+@keyframes hta-react-swell { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06, 1.09); } }
+@keyframes hta-react-perk { 0%, 100% { transform: rotate(0); } 25%, 70% { transform: rotate(-34deg); } }
+@keyframes hta-react-perk-left { 0%, 100% { transform: rotate(0); } 25%, 70% { transform: rotate(34deg); } }
+@keyframes hta-react-tilt { 0%, 100% { transform: rotate(0); } 25%, 70% { transform: rotate(-16deg); } }
+@keyframes hta-react-squint { 0%, 100% { transform: scaleY(1); } 20%, 75% { transform: scaleY(.2); } }
+@keyframes hta-react-bounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  12% { transform: translateY(0) scale(1.08, .88); }
+  40% { transform: translateY(-34px) scale(.96, 1.06); }
+  70% { transform: translateY(0) scale(1.05, .94); }
+  85% { transform: translateY(-6px) scale(1); }
+}
+
 @keyframes hta-wag { 0%, 100% { transform: rotate(-22deg); } 50% { transform: rotate(30deg); } }
 @keyframes hta-sway { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(14deg); } }
 @keyframes hta-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04, 1.06); } }

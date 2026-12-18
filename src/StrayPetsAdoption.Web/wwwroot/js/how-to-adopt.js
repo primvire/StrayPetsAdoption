@@ -48,11 +48,32 @@
         return "";
     }
 
-    const PET_NAMES = { dog: "Bantay", cat: "Mingming" };
+    /**
+     * What each pat does, in turn: the reaction name (set as data-reaction on the animal, which the CSS animates), the
+     * keyframe that leads it (its animationend clears the reaction), and the line announced in the live region.
+     */
+    const PET_REACTIONS = {
+        dog: [
+            { name: "wag", lead: "hta-react-wag", line: "Bantay's tail goes into overdrive!" },
+            { name: "perk", lead: "hta-react-perk", line: "Bantay's ears perk right up." },
+            { name: "tilt", lead: "hta-react-tilt", line: "Bantay tilts that head: who's a good dog?" },
+            { name: "bounce", lead: "hta-react-bounce", line: "Bantay does a happy bounce!" },
+        ],
+        cat: [
+            { name: "purr", lead: "hta-react-squint", line: "Mingming squints and purrs." },
+            { name: "perk", lead: "hta-react-perk", line: "Mingming's ears swivel toward you." },
+            { name: "tilt", lead: "hta-react-tilt", line: "Mingming tilts that head, curious." },
+            { name: "bounce", lead: "hta-react-bounce", line: "Mingming does a happy little hop!" },
+        ],
+    };
 
-    /** The line announced when an animal is petted; plain text, so it works with or without motion. */
-    function petLine(animal) {
-        return `${PET_NAMES[animal] || "They"} ${animal === "cat" ? "purrs" : "wags"} happily.`;
+    /** The longest reaction runs about 1.2 s; the state is cleared by then even if no animation ends (reduced motion). */
+    const REACTION_MS = 1400;
+
+    /** The reaction for the nth pat (0-based) of an animal: they take turns, so each pat looks different. */
+    function petReaction(animal, count) {
+        const list = PET_REACTIONS[animal] || PET_REACTIONS.dog;
+        return list[((count % list.length) + list.length) % list.length];
     }
 
     /** True for the keys that press a button: Enter and Space. */
@@ -67,7 +88,7 @@
     }
 
     if (typeof module !== "undefined" && module.exports) {
-        module.exports = { nextStep, stepView, moodFor, readinessCue, scrollBehavior, petLine, isPressKey };
+        module.exports = { nextStep, stepView, moodFor, readinessCue, scrollBehavior, petReaction, isPressKey, PET_REACTIONS, REACTION_MS };
     }
 
     if (typeof document === "undefined") return;
@@ -140,17 +161,36 @@
 
     // Petting: each animal is its own button (role="button" in the SVG). Click and tap arrive as click; Enter and Space
     // are handled here, as a <g> has no built-in button keys.
+    // Each pat sets data-reaction on the animal for its CSS animation; the reaction's lead keyframe ending (or, when
+    // nothing animates, a timer) removes it, so the animal returns to its idle motion. A new pat restarts cleanly.
     const petLineEl = document.querySelector("[data-pet-line]");
     const pet = target => {
         const animal = target.dataset.pet;
-        if (petLineEl) petLineEl.textContent = petLine(animal);
+        const count = Number(target.dataset.pets || 0);
+        const reaction = petReaction(animal, count);
+        target.dataset.pets = String(count + 1);
+        clearTimeout(target.petTimer);
+        delete target.dataset.reaction;
+        void target.getBoundingClientRect(); // restart the animation even if the same reaction comes round again
+        target.dataset.reaction = reaction.name;
+        target.dataset.reactionLead = reaction.lead;
+        target.petTimer = setTimeout(() => settle(target), REACTION_MS);
+        if (petLineEl) petLineEl.textContent = reaction.line;
+    };
+    const settle = target => {
+        clearTimeout(target.petTimer);
+        delete target.dataset.reaction;
+        delete target.dataset.reactionLead;
     };
     document.querySelectorAll("[data-pet]").forEach(target => {
         target.addEventListener("click", () => pet(target));
         target.addEventListener("keydown", event => {
             if (!isPressKey(event.key)) return;
             event.preventDefault(); // Space would otherwise scroll the page
-            pet(target);
+            if (!event.repeat) pet(target);
+        });
+        target.addEventListener("animationend", event => {
+            if (event.animationName === target.dataset.reactionLead) settle(target);
         });
     });
     if (petLineEl) petLineEl.hidden = false;
