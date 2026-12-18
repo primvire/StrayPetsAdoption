@@ -21,7 +21,7 @@ public class QuickFiltersViewComponent(IUserProfileService profiles) : ViewCompo
         var isAdmin = user.IsInRole(AppRoles.Admin);
         var browse = Url.Action("Index", "Pets")!;
         var returnUrl = $"{Request.Path}{Request.QueryString}";
-        var login = $"/Account/Login?ReturnUrl={Uri.EscapeDataString(returnUrl)}";
+        var login = $"/login?ReturnUrl={Uri.EscapeDataString(returnUrl)}";
 
         // Near me: the province on the member's profile, wide enough to find rescuers a short trip away.
         string nearMeUrl;

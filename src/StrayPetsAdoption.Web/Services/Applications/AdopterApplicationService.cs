@@ -11,8 +11,10 @@ namespace StrayPetsAdoption.Web.Services.Applications;
 public class AdopterApplicationService(
     ApplicationDbContext db,
     IPhilippineAddressDirectory addresses,
-    IAdoptionNotifier notifier) : IAdopterApplicationService
+    IAdoptionNotifier notifier,
+    TimeProvider? timeProvider = null) : IAdopterApplicationService
 {
+    private TimeProvider Clock => timeProvider ?? TimeProvider.System;
     public async Task<ApplyResult> CheckAsync(int petId, string adopterId) => await EvaluateAsync(
         await db.Pets.AsNoTracking().SingleOrDefaultAsync(p => p.Id == petId), adopterId);
 
@@ -67,6 +69,10 @@ public class AdopterApplicationService(
                 // The database's one-pending-application rule decided; the lock makes this a last line of defense.
                 return ApplyResult.AlreadyPending;
             }
+
+            // Open a private chat right away so the adopter and rescuer can discuss while the application is pending.
+            db.AdoptionConversations.Add(AdoptionConversation.StartPendingFor(application, pet!.RescuerId, Clock.GetUtcNow()));
+            await db.SaveChangesAsync();
 
             await transaction.CommitAsync();
             applicationId = application.Id;

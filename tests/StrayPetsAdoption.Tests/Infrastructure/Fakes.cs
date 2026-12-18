@@ -72,6 +72,10 @@ public class RecordingNotifier : IAdoptionNotifier
 
     public List<int> AdoptionUpdatesPosted { get; } = [];
 
+    public List<int> AccountReports { get; } = [];
+
+    public List<(string UserId, string Reason)> UserWarnings { get; } = [];
+
     public Task<bool> NewChatMessageAsync(long messageId)
     {
         ChatMessages.Add(messageId);
@@ -117,6 +121,18 @@ public class RecordingNotifier : IAdoptionNotifier
     public Task<bool> AdoptionUpdatePostedAsync(int updateId)
     {
         AdoptionUpdatesPosted.Add(updateId);
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> AccountReportedAsync(int reportId)
+    {
+        AccountReports.Add(reportId);
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> UserWarnedAsync(string userId, string reason)
+    {
+        UserWarnings.Add((userId, reason));
         return Task.FromResult(true);
     }
 }

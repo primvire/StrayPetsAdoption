@@ -27,6 +27,11 @@ public class RegisterViewModel : IValidatableObject
     [Display(Name = "Telephone number")]
     public string PhoneNumber { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = AgeRequirement.RequiredMessage)]
+    [DataType(DataType.Date)]
+    [Display(Name = "Date of birth")]
+    public DateOnly? DateOfBirth { get; set; }
+
     [Required, StringLength(100, MinimumLength = 8), DataType(DataType.Password)]
     public string Password { get; set; } = string.Empty;
 
@@ -52,6 +57,11 @@ public class RegisterViewModel : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        if (DateOfBirth is { } dob && !AgeRequirement.IsEligible(dob, DateOnly.FromDateTime(DateTime.UtcNow), out var ageError))
+        {
+            yield return new ValidationResult(ageError!, [nameof(DateOfBirth)]);
+        }
+
         if (!string.IsNullOrWhiteSpace(Suffix) && PersonName.NormalizeSuffix(Suffix) is null)
         {
             yield return new ValidationResult(
@@ -76,5 +86,5 @@ public class RegisterViewModel : IValidatableObject
 
     /// <summary>Call only when model validation has passed.</summary>
     public RegistrationRequest ToRequest() =>
-        new(GivenName, Surname, Suffix, Email, PhoneNumber, Password, Role!.Value, ValidId!, ShelterName, ShelterCertificate, AcceptTerms);
+        new(GivenName, Surname, Suffix, Email, PhoneNumber, Password, Role!.Value, ValidId!, ShelterName, ShelterCertificate, AcceptTerms, DateOfBirth);
 }

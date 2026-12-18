@@ -96,8 +96,12 @@ public sealed class AccountTestHost : IDisposable
         return await factory.CreateAsync((await users.FindByIdAsync(userId))!);
     }
 
-    public static RegistrationRequest Registration(string email, bool acceptedTerms = true, string phoneNumber = "09171234567") => new(
-        "New", "Adopter", Suffix: null, email, phoneNumber, Password, UserRole.Adopter, new FakeFile(), ShelterName: null, ShelterCertificate: null, acceptedTerms);
+    public static RegistrationRequest Registration(
+        string email,
+        bool acceptedTerms = true,
+        string phoneNumber = "09171234567",
+        DateOnly? dateOfBirth = null) => new(
+        "New", "Adopter", Suffix: null, email, phoneNumber, Password, UserRole.Adopter, new FakeFile(), ShelterName: null, ShelterCertificate: null, acceptedTerms, dateOfBirth ?? new DateOnly(2000, 1, 1));
 
     public void Dispose() => _services.Dispose();
 

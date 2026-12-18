@@ -18,7 +18,8 @@
 </div>
 <div class="mb-3">
     <label asp-for="ContactNumber" class="form-label"></label>
-    <input asp-for="ContactNumber" type="tel" class="form-control" autocomplete="tel" />
+    <input asp-for="ContactNumber" type="tel" inputmode="numeric" maxlength="11" pattern="09[0-9]{9}" class="form-control" autocomplete="tel-national" placeholder="09171234567" data-ph-mobile-input />
+    <div class="form-text">11-digit Philippine mobile number (e.g. 09171234567).</div>
     <span asp-validation-for="ContactNumber" class="text-danger"></span>
 </div>
 
@@ -53,7 +54,8 @@
         </div>
         <div class="col-sm-4 mb-3">
             <label asp-for="PostalCode" class="form-label"></label>
-            <input asp-for="PostalCode" class="form-control" inputmode="numeric" maxlength="4" autocomplete="postal-code" />
+            <input asp-for="PostalCode" class="form-control" inputmode="numeric" maxlength="4" autocomplete="postal-code" data-phlpost-zip />
+            <div class="form-text">4-digit PHLPost ZIP code. <a href="@StrayPetsAdoption.Web.Services.Addresses.PhlPostZipCodes.LocatorUrl" target="_blank" rel="noopener noreferrer">PHLPost ZIP Code Locator</a></div>
             <span asp-validation-for="PostalCode" class="text-danger"></span>
         </div>
     </div>

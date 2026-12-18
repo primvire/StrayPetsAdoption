@@ -24,10 +24,11 @@ public class ChatTests : IDisposable
         await using var db = _database.CreateContext();
         var conversation = await db.AdoptionConversations.Include(c => c.Messages).SingleAsync(c => c.Id == conversationId);
         Assert.Equal((adopter, rescuer, petId), (conversation.AdopterId, conversation.RescuerId, conversation.PetId));
-        var welcome = Assert.Single(conversation.Messages);
-        Assert.True(welcome.IsSystem);
-        Assert.True(welcome.IsRead);
-        Assert.Equal(AdoptionConversation.WelcomeText, welcome.Body);
+        var messages = conversation.Messages.OrderBy(m => m.Id).ToList();
+        Assert.Equal(2, messages.Count);
+        Assert.All(messages, m => { Assert.True(m.IsSystem); Assert.True(m.IsRead); });
+        Assert.Equal(AdoptionConversation.PendingWelcomeText, messages[0].Body);
+        Assert.Equal(AdoptionConversation.WelcomeText, messages[1].Body);
         Assert.Equal(0, await Chat(db).UnreadCountAsync(adopter));
     }
 
@@ -49,8 +50,10 @@ public class ChatTests : IDisposable
         }
 
         await using var context = _database.CreateContext();
-        Assert.False(await context.AdoptionConversations.AnyAsync());
-        Assert.Empty((await Chat(context).InboxAsync(c.Id, null, false, 1)).Items);
+        // Rejected and withdrawn applications cannot be opened in chat, while pending application c has an active chat.
+        Assert.Empty((await Chat(context).InboxAsync(a.Id, null, false, 1)).Items);
+        Assert.Empty((await Chat(context).InboxAsync(b.Id, null, false, 1)).Items);
+        Assert.Single((await Chat(context).InboxAsync(c.Id, null, false, 1)).Items);
     }
 
     [Fact]
@@ -78,7 +81,7 @@ public class ChatTests : IDisposable
 
         await using var db = _database.CreateContext();
         var chat = Chat(db);
-        Assert.Equal(2, (await chat.GetMessagesAsync(id, _database.Admin.Id, true))!.Count);
+        Assert.Equal(3, (await chat.GetMessagesAsync(id, _database.Admin.Id, true))!.Count);
         Assert.Equal(ChatSendStatus.NotAllowed, (await chat.SendAsync(id, _database.Admin.Id, "Hi", null, null)).Status);
         Assert.Equal(0, await chat.MarkReadAsync(id, _database.Admin.Id));
         Assert.Equal(1, await chat.UnreadCountAsync(adopter));
@@ -97,7 +100,7 @@ public class ChatTests : IDisposable
             var thread = await chat.OpenAsync(id, adopter, false);
             Assert.Equal(ChatAccess.ParticipantReadOnly, thread!.Access);
             Assert.False(thread.CanSend);
-            Assert.Equal(2, (await chat.GetMessagesAsync(id, adopter, false))!.Count);
+            Assert.Equal(3, (await chat.GetMessagesAsync(id, adopter, false))!.Count);
             Assert.Equal(ChatSendStatus.NotAllowed, (await chat.SendAsync(id, adopter, "Still there?", null, null)).Status);
             Assert.Null(await chat.OpenAsync(id, rescuer, false)); // the suspended member has no access
         }
@@ -144,7 +147,7 @@ public class ChatTests : IDisposable
         Assert.Equal(first.Message!.Id, retry.Message!.Id);
         Assert.Equal(ChatSendStatus.Sent, other.Status);
         await using var db = _database.CreateContext();
-        Assert.Equal(3, await db.ChatMessages.CountAsync(m => m.ConversationId == id));
+        Assert.Equal(4, await db.ChatMessages.CountAsync(m => m.ConversationId == id));
         Assert.Single(_database.Notifier.ChatMessages); // one email for the batch
     }
 
@@ -301,7 +304,7 @@ public class ChatTests : IDisposable
 
         Assert.Null(await chat.GetPageAsync(id, stranger, false));
 
-        // 1 welcome + 205 seeded = 206 total. Opening the page gets the newest 200 (ending with Message 205).
+        // 2 system messages (pending + approved) + 205 seeded = 207 total. Opening the page gets the newest 200 (ending with Message 205).
         var latest = await chat.GetPageAsync(id, adopter, false);
         Assert.NotNull(latest);
         Assert.True(latest!.HasOlder);
@@ -312,8 +315,9 @@ public class ChatTests : IDisposable
         var older = await chat.GetPageAsync(id, adopter, false, beforeId: latest.Messages[0].Id);
         Assert.NotNull(older);
         Assert.False(older!.HasOlder);
-        Assert.Equal(6, older.Messages.Count);
-        Assert.Equal(AdoptionConversation.WelcomeText, older.Messages[0].Body);
+        Assert.Equal(7, older.Messages.Count);
+        Assert.Equal(AdoptionConversation.PendingWelcomeText, older.Messages[0].Body);
+        Assert.Equal(AdoptionConversation.WelcomeText, older.Messages[1].Body);
         Assert.Equal("Message 5", older.Messages[^1].Body);
     }
 

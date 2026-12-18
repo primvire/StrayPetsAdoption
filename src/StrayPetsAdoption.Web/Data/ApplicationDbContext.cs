@@ -29,6 +29,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<AdoptionUpdate> AdoptionUpdates => Set<AdoptionUpdate>();
 
+    public DbSet<AccountReport> AccountReports => Set<AccountReport>();
+
+    public DbSet<UserReview> UserReviews => Set<UserReview>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder); // Must run first: configures the Identity tables.

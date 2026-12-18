@@ -36,6 +36,17 @@ public class AccountService(
             return RegistrationResult.Failed(PhilippineMobileNumber.InvalidMessage);
         }
 
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        if (request.DateOfBirth is not { } dob)
+        {
+            return RegistrationResult.Failed(AgeRequirement.RequiredMessage);
+        }
+
+        if (!AgeRequirement.IsEligible(dob, today, out var ageError))
+        {
+            return RegistrationResult.Failed(ageError!);
+        }
+
         var email = request.Email.Trim();
         var user = new ApplicationUser
         {
@@ -46,6 +57,7 @@ public class AccountService(
             Role = request.Role,
         };
         user.SetName(request.GivenName, request.Surname, request.Suffix);
+        user.SetDateOfBirth(dob);
         user.AcceptTerms(LegalTerms.CurrentVersion, timeProvider.GetUtcNow());
 
         // Checked before any upload is processed.

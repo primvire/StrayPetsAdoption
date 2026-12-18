@@ -61,7 +61,7 @@ public class ChatService(
             .Include(c => c.Adopter)
             .Include(c => c.Rescuer)
             .SingleOrDefaultAsync(c => c.Id == conversationId);
-        if (conversation is null || conversation.Application!.Status != ApplicationStatus.Approved)
+        if (conversation is null || conversation.Application!.Status is not (ApplicationStatus.Pending or ApplicationStatus.Approved))
         {
             return null;
         }
@@ -242,7 +242,7 @@ public class ChatService(
             .IncludingRemovedPets()
             .AsNoTracking()
             .Where(c => c.AdopterId == userId || c.RescuerId == userId)
-            .Where(c => c.Application!.Status == ApplicationStatus.Approved);
+            .Where(c => c.Application!.Status == ApplicationStatus.Approved || c.Application!.Status == ApplicationStatus.Pending);
 
         if (!string.IsNullOrWhiteSpace(search))
         {

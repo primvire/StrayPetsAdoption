@@ -41,6 +41,12 @@ public interface IAdoptionNotifier
 
     /// <summary>Tells the counterpart when a post-adoption check-in or photo update is shared.</summary>
     Task<bool> AdoptionUpdatePostedAsync(int updateId);
+
+    /// <summary>Tells administrators when a member reports another account.</summary>
+    Task<bool> AccountReportedAsync(int reportId);
+
+    /// <summary>Tells a member that an administrator issued a formal warning on their account.</summary>
+    Task<bool> UserWarnedAsync(string userId, string reason);
 }
 
 public class AdoptionNotifier(
@@ -50,13 +56,13 @@ public class AdoptionNotifier(
     ILogger<AdoptionNotifier> logger) : IAdoptionNotifier
 {
     /// <summary>Where an approved adopter continues when, unusually, the adoption has no chat.</summary>
-    public const string FallbackFollowUpPath = "/AdoptionApplications";
+    public const string FallbackFollowUpPath = "/applications";
 
     /// <summary>The approval email's link: the adoption's chat, created with the approval.</summary>
     public static string ApprovedFollowUpPath(int? conversationId) =>
         conversationId is null ? FallbackFollowUpPath : ChatPath(conversationId.Value);
 
-    public static string ChatPath(int conversationId) => $"/Messages/{conversationId}";
+    public static string ChatPath(int conversationId) => $"/messages/{conversationId}";
 
     private AdoptionEmailComposer Composer => new(site.Value.BaseUrl);
 
@@ -245,6 +251,55 @@ public class AdoptionNotifier(
                 ChatPath(update.ConversationId)));
             return true;
         }, $"Adoption update email for update {updateId}");
+
+    public Task<bool> AccountReportedAsync(int reportId) =>
+        TryNotifyAsync(async () =>
+        {
+            var report = await db.AccountReports
+                .AsNoTracking()
+                .Include(r => r.Reporter)
+                .Include(r => r.ReportedUser)
+                .SingleOrDefaultAsync(r => r.Id == reportId);
+            if (report?.Reporter is null || report.ReportedUser is null)
+            {
+                return false;
+            }
+
+            var admins = await db.Users
+                .AsNoTracking()
+                .Where(u => u.Role == null && !u.IsSuspended && u.Email != null && u.Email != "")
+                .ToListAsync();
+            if (admins.Count == 0)
+            {
+                return false;
+            }
+
+            var anySent = false;
+            foreach (var admin in admins)
+            {
+                var sent = await TryNotifyAsync(async () =>
+                {
+                    await emailSender.SendAsync(Composer.AccountReported(report, report.Reporter, report.ReportedUser, admin));
+                    return true;
+                }, $"Account report email #{reportId} to {admin.Email}");
+                anySent |= sent;
+            }
+
+            return anySent;
+        }, $"Account report email for report {reportId}");
+
+    public Task<bool> UserWarnedAsync(string userId, string reason) =>
+        TryNotifyAsync(async () =>
+        {
+            var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == userId);
+            if (user is null || string.IsNullOrWhiteSpace(user.Email))
+            {
+                return false;
+            }
+
+            await emailSender.SendAsync(Composer.UserWarned(user, reason));
+            return true;
+        }, $"Account warning email for user {userId}");
 
     private async Task<bool> TryNotifyAsync(Func<Task<bool>> send, string description)
     {

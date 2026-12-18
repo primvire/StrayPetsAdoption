@@ -38,9 +38,9 @@ public class UserProfileService(ApplicationDbContext db, IPhotoStorage photos, I
 
         var street = Clean(address.StreetAddress, 200);
         var postalCode = Clean(address.PostalCode, 4);
-        if (postalCode is not null && !AddressMessages.IsPostalCode(postalCode))
+        if (postalCode is not null && !PhlPostZipCodes.IsValidForRegion(postalCode, place.Region, out var zipError))
         {
-            return new ProfileSaveResult(AddressMessages.PostalCode);
+            return new ProfileSaveResult(zipError!);
         }
 
         if (place.Barangay is null && (street is not null || postalCode is not null))

@@ -49,6 +49,10 @@ else
                     @if (application.Status == ApplicationStatus.Pending)
                     {
                         <div class="d-flex flex-wrap gap-2">
+                            @if (application.Conversation is not null)
+                            {
+                                <a asp-controller="Messages" asp-action="Conversation" asp-route-id="@application.Conversation.Id" class="btn btn-sm btn-primary">Open chat</a>
+                            }
                             <a asp-action="Edit" asp-route-id="@application.Id" class="btn btn-sm btn-outline-primary">Edit</a>
                             <form asp-action="Withdraw" asp-route-id="@application.Id" method="post"
                                   data-confirm="Cancel this adoption application? You can apply again later while the pet is open."

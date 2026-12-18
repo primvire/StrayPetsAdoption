@@ -38,9 +38,9 @@ else if (displayed.Count == 0)
                     <dt class="col-sm-3">Address</dt><dd class="col-sm-9">@StrayPetsAdoption.Web.Services.Notifications.AdoptionEmailComposer.FullAddress(application)</dd>
                 }
             </dl>
-            @if (application.Status == ApplicationStatus.Approved && application.Conversation is not null)
+            @if (application.Status is ApplicationStatus.Pending or ApplicationStatus.Approved && application.Conversation is not null)
             {
-                <a asp-controller="Messages" asp-action="Conversation" asp-route-id="@application.Conversation.Id" class="btn btn-primary mt-2">Open chat</a>
+                <a asp-controller="Messages" asp-action="Conversation" asp-route-id="@application.Conversation.Id" class="btn btn-primary mt-2 mb-2">Open chat</a>
             }
             @if (application.Status == ApplicationStatus.Pending)
             {

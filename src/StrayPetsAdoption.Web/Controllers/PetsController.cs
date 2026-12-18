@@ -19,7 +19,7 @@ public class PetsController(
     IPhilippineAddressDirectory addresses,
     IPetQuestionService? questions = null) : Controller
 {
-    [HttpGet]
+    [HttpGet("/pets")]
     public async Task<IActionResult> Index(PetSearchCriteria criteria)
     {
         if (!Enum.IsDefined(criteria.Sort))
@@ -48,7 +48,7 @@ public class PetsController(
             viewerLocation));
     }
 
-    [HttpGet]
+    [HttpGet("/pets/{id:int}")]
     public async Task<IActionResult> Details(int id)
     {
         var userId = User.GetUserId();
@@ -75,7 +75,7 @@ public class PetsController(
     }
 
     [Authorize(Roles = AppRoles.Members)]
-    [HttpPost("/Pets/{id:int}/Questions"), EnableRateLimiting(AuthRateLimiting.ChatPolicyName)]
+    [HttpPost("/pets/{id:int}/questions"), EnableRateLimiting(AuthRateLimiting.ChatPolicyName)]
     public async Task<IActionResult> AskQuestion(int id, string? question)
     {
         if (questions is null)
@@ -96,7 +96,7 @@ public class PetsController(
     }
 
     [Authorize(Roles = AppRoles.PetManagers)]
-    [HttpPost("/Pets/{id:int}/Questions/{questionId:int}/Answer"), EnableRateLimiting(AuthRateLimiting.ChatPolicyName)]
+    [HttpPost("/pets/{id:int}/questions/{questionId:int}/answer"), EnableRateLimiting(AuthRateLimiting.ChatPolicyName)]
     public async Task<IActionResult> AnswerQuestion(int id, int questionId, string? answer)
     {
         if (questions is null)
@@ -117,7 +117,7 @@ public class PetsController(
     }
 
     [Authorize]
-    [HttpPost("/Pets/{id:int}/Questions/{questionId:int}/Delete")]
+    [HttpPost("/pets/{id:int}/questions/{questionId:int}/delete")]
     public async Task<IActionResult> DeleteQuestion(int id, int questionId)
     {
         if (questions is null || !await questions.DeleteAsync(id, questionId, User.GetUserId()!, User.IsInRole(AppRoles.Admin)))

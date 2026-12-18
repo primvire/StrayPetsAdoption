@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Addresses;
@@ -8,7 +9,7 @@ using StrayPetsAdoption.Web.Validation;
 
 namespace StrayPetsAdoption.Web.ViewModels.Profile;
 
-public class ProfileEditViewModel
+public class ProfileEditViewModel : IValidatableObject
 {
     [StringLength(ProfileLimits.Bio), Display(Name = "About me")]
     public string? Bio { get; set; }
@@ -47,8 +48,8 @@ public class ProfileEditViewModel
     [RegularExpression(AddressMessages.PostalCodePattern, ErrorMessage = AddressMessages.PostalCode), Display(Name = "Postal code")]
     public string? PostalCode { get; set; }
 
-    [StringLength(30), Display(Name = "Contact number")]
-    [RegularExpression("^[+(]?[0-9][0-9 ()-]{5,28}[0-9]$", ErrorMessage = "Enter a valid contact number.")]
+    [StringLength(PhilippineMobileNumber.Length, MinimumLength = PhilippineMobileNumber.Length, ErrorMessage = PhilippineMobileNumber.InvalidMessage), Display(Name = "Contact number")]
+    [RegularExpression(PhilippineMobileNumber.Pattern, ErrorMessage = PhilippineMobileNumber.InvalidMessage)]
     public string? ContactNumber { get; set; }
 
     [Display(Name = "Profile photo (JPEG, PNG or WebP, up to 5 MB)")]
@@ -114,4 +115,12 @@ public class ProfileEditViewModel
             PostalCode?.Trim() ?? string.Empty),
         ContactNumber = ContactNumber,
     };
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (!string.IsNullOrWhiteSpace(PostalCode) && !PhlPostZipCodes.IsValidForRegion(PostalCode, Region, out var zipError))
+        {
+            yield return new ValidationResult(zipError!, [nameof(PostalCode)]);
+        }
+    }
 }

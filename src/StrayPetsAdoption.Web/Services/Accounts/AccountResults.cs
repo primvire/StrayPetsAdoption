@@ -16,7 +16,8 @@ public record RegistrationRequest(
     IFormFile ValidId,
     string? ShelterName,
     IFormFile? ShelterCertificate,
-    bool AcceptedTerms);
+    bool AcceptedTerms,
+    DateOnly? DateOfBirth = null);
 
 public record RegistrationResult(IReadOnlyList<string> Errors, bool EmailSent)
 {

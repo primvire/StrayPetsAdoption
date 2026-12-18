@@ -1,12 +1,13 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Applications;
 
 namespace StrayPetsAdoption.Web.ViewModels.Applications;
 
-public class ApplicationFormViewModel
+public class ApplicationFormViewModel : IValidatableObject
 {
     /// <summary>Edit only; set by the controller.</summary>
     [ValidateNever]
@@ -27,8 +28,8 @@ public class ApplicationFormViewModel
     [StringLength(500), Display(Name = "Other pets (optional)")]
     public string? OtherPets { get; set; }
 
-    [Required, StringLength(30), Display(Name = "Contact number")]
-    [RegularExpression("^[+(]?[0-9][0-9 ()-]{5,28}[0-9]$", ErrorMessage = "Enter a valid contact number.")]
+    [Required(ErrorMessage = PhilippineMobileNumber.RequiredMessage), StringLength(PhilippineMobileNumber.Length, MinimumLength = PhilippineMobileNumber.Length, ErrorMessage = PhilippineMobileNumber.InvalidMessage), Display(Name = "Contact number")]
+    [RegularExpression(PhilippineMobileNumber.Pattern, ErrorMessage = PhilippineMobileNumber.InvalidMessage)]
     public string ContactNumber { get; set; } = string.Empty;
 
     // Names, not codes: the dropdowns send the official spelling, and the plain text boxes shown without
@@ -103,4 +104,12 @@ public class ApplicationFormViewModel
     {
         SaveToProfile = SaveToProfile,
     };
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (!string.IsNullOrWhiteSpace(PostalCode) && !PhlPostZipCodes.IsValidForRegion(PostalCode, Region, out var zipError))
+        {
+            yield return new ValidationResult(zipError!, [nameof(PostalCode)]);
+        }
+    }
 }

@@ -72,8 +72,8 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options => options.Val
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
-    options.LoginPath = "/Account/Login";
-    options.AccessDeniedPath = "/Account/AccessDenied";
+    options.LoginPath = "/login";
+    options.AccessDeniedPath = "/access-denied";
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
@@ -90,6 +90,7 @@ builder.Services.AddScoped<IVerificationCodeMailer, VerificationCodeMailer>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IAccountSettingsService, AccountSettingsService>();
 builder.Services.AddScoped<IUserProfileService, UserProfileService>();
+builder.Services.AddScoped<IUserReviewService, UserReviewService>();
 builder.Services.AddScoped<IChatService, ChatService>();
 builder.Services.AddScoped<IAdoptionUpdateService, AdoptionUpdateService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
@@ -114,10 +115,12 @@ builder.Services.AddScoped<IVerificationDocumentRetentionService, VerificationDo
 builder.Services.AddHostedService<VerificationDocumentCleanupWorker>();
 builder.Services.AddScoped<IVerificationReviewService, VerificationReviewService>();
 builder.Services.AddScoped<IUserModerationService, UserModerationService>();
+builder.Services.AddScoped<IAccountReportService, AccountReportService>();
 builder.Services.AddScoped<IListingModerationService, ListingModerationService>();
 builder.Services.AddScoped<IModerationHistory, ModerationHistory>();
 
 builder.Services.AddDataSeeding(builder.Configuration);
+builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 
@@ -142,12 +145,12 @@ app.UseForwardedHeaders();
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
+    app.UseExceptionHandler("/error");
     app.UseHsts();
 }
 
 // Friendly pages for 403, 404, 429 and other error codes that have no body of their own.
-app.UseStatusCodePagesWithReExecute("/Home/Error/{0}");
+app.UseStatusCodePagesWithReExecute("/error/{0}");
 
 app.UseHttpsRedirection();
 

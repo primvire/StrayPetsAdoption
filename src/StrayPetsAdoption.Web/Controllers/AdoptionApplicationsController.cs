@@ -17,7 +17,7 @@ public class AdoptionApplicationsController(
 {
     private string AdopterId => User.GetUserId()!;
 
-    [HttpGet]
+    [HttpGet("/applications")]
     public async Task<IActionResult> Index(string? status = null)
     {
         var all = await applications.ListAsync(AdopterId);
@@ -25,13 +25,13 @@ public class AdoptionApplicationsController(
             all,
             status,
             StatusTabs.ApplicationGroups,
-            key => Url?.Action(nameof(Index), new { status = key }) ?? (key is null ? "/AdoptionApplications" : $"/AdoptionApplications?status={key}"),
+            key => Url?.Action(nameof(Index), new { status = key }) ?? (key is null ? "/applications" : $"/applications?status={key}"),
             out var tabs);
         ViewData[StatusTabs.ViewDataKey] = tabs;
         return View(filtered);
     }
 
-    [HttpGet]
+    [HttpGet("/applications/apply")]
     public async Task<IActionResult> Create(int petId)
     {
         var result = await applications.CheckAsync(petId, AdopterId);
@@ -45,7 +45,7 @@ public class AdoptionApplicationsController(
         return await FormAsync(model);
     }
 
-    [HttpPost]
+    [HttpPost("/applications/apply")]
     public async Task<IActionResult> Create(ApplicationFormViewModel model)
     {
         if (!ModelState.IsValid)
@@ -69,7 +69,7 @@ public class AdoptionApplicationsController(
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpGet]
+    [HttpGet("/applications/{id:int}/edit")]
     public async Task<IActionResult> Edit(int id)
     {
         var application = await applications.FindForEditAsync(id, AdopterId);
@@ -89,7 +89,7 @@ public class AdoptionApplicationsController(
         return View(model);
     }
 
-    [HttpPost]
+    [HttpPost("/applications/{id:int}/edit")]
     public async Task<IActionResult> Edit(int id, ApplicationFormViewModel model)
     {
         var existing = await applications.FindForEditAsync(id, AdopterId);
@@ -131,7 +131,7 @@ public class AdoptionApplicationsController(
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost]
+    [HttpPost("/applications/{id:int}/withdraw")]
     public async Task<IActionResult> Withdraw(int id)
     {
         var result = await applications.WithdrawAsync(id, AdopterId);

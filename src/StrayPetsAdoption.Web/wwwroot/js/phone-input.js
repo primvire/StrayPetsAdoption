@@ -14,10 +14,10 @@
     }
 
     /** Returns an empty string when valid, or the validation error message when incomplete or invalid. */
-    function validatePhilippineMobile(value) {
+    function validatePhilippineMobile(value, required = true) {
         const cleaned = sanitizeMobileDigits(value);
         if (cleaned.length === 0) {
-            return REQUIRED_MESSAGE;
+            return required ? REQUIRED_MESSAGE : "";
         }
         return PH_MOBILE_PATTERN.test(cleaned) ? "" : INVALID_MESSAGE;
     }
@@ -40,6 +40,7 @@
     ]);
 
     document.querySelectorAll("[data-ph-mobile-input]").forEach(input => {
+        const isRequired = !input.hasAttribute("data-ph-mobile-optional");
         const errorSpan = input.form?.querySelector(`[data-valmsg-for="${input.name}"]`);
 
         const showError = message => {
@@ -83,27 +84,27 @@
             const cleaned = sanitizeMobileDigits(merged);
             input.value = cleaned;
             if (cleaned.length === MAX_LENGTH || input.classList.contains("input-validation-error")) {
-                showError(validatePhilippineMobile(cleaned));
+                showError(validatePhilippineMobile(cleaned, isRequired));
             }
         });
 
         input.addEventListener("input", () => {
             const cleaned = syncValue();
             if (cleaned.length === MAX_LENGTH || input.classList.contains("input-validation-error")) {
-                showError(validatePhilippineMobile(cleaned));
+                showError(validatePhilippineMobile(cleaned, isRequired));
             }
         });
 
         input.addEventListener("blur", () => {
             const cleaned = syncValue();
             if (cleaned.length > 0 || input.classList.contains("input-validation-error")) {
-                showError(validatePhilippineMobile(cleaned));
+                showError(validatePhilippineMobile(cleaned, isRequired));
             }
         });
 
         input.form?.addEventListener("submit", event => {
             const cleaned = syncValue();
-            const message = validatePhilippineMobile(cleaned);
+            const message = validatePhilippineMobile(cleaned, isRequired);
             showError(message);
             if (message) {
                 event.preventDefault();

@@ -15,10 +15,10 @@ public class PasswordController(IPasswordResetService passwordReset) : Controlle
     private const string EmailKey = "PasswordResetEmail";
     private const string TokenKey = "PasswordResetToken";
 
-    [HttpGet]
+    [HttpGet("/forgot-password")]
     public IActionResult Forgot() => View(new ForgotPasswordViewModel());
 
-    [HttpPost, EnableRateLimiting(AuthRateLimiting.PolicyName)]
+    [HttpPost("/forgot-password"), EnableRateLimiting(AuthRateLimiting.PolicyName)]
     public async Task<IActionResult> Forgot(ForgotPasswordViewModel model)
     {
         if (!ModelState.IsValid)
@@ -35,13 +35,13 @@ public class PasswordController(IPasswordResetService passwordReset) : Controlle
         return RedirectToAction(nameof(VerifyCode));
     }
 
-    [HttpGet]
+    [HttpGet("/verify-reset")]
     public IActionResult VerifyCode() => View(new VerifyResetCodeViewModel
     {
         Email = TempData.Peek(EmailKey) as string ?? string.Empty,
     });
 
-    [HttpPost, EnableRateLimiting(AuthRateLimiting.PolicyName)]
+    [HttpPost("/verify-reset"), EnableRateLimiting(AuthRateLimiting.PolicyName)]
     public async Task<IActionResult> VerifyCode(VerifyResetCodeViewModel model)
     {
         if (!ModelState.IsValid)
@@ -61,12 +61,12 @@ public class PasswordController(IPasswordResetService passwordReset) : Controlle
         return RedirectToAction(nameof(Reset));
     }
 
-    [HttpGet]
+    [HttpGet("/reset-password")]
     public IActionResult Reset() => TempData.Peek(TokenKey) is string
         ? View(new ResetPasswordViewModel())
         : RedirectToAction(nameof(Forgot));
 
-    [HttpPost, EnableRateLimiting(AuthRateLimiting.PolicyName)]
+    [HttpPost("/reset-password"), EnableRateLimiting(AuthRateLimiting.PolicyName)]
     public async Task<IActionResult> Reset(ResetPasswordViewModel model)
     {
         if (TempData.Peek(TokenKey) is not string token || TempData.Peek(EmailKey) is not string email)

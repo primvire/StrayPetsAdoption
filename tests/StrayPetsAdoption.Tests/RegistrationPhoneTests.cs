@@ -46,6 +46,7 @@ public class RegistrationPhoneTests : IDisposable
             Surname = "Dela Cruz",
             Email = "phone@test.example",
             PhoneNumber = phoneNumber,
+            DateOfBirth = new DateOnly(2000, 1, 1),
             Password = AccountTestHost.Password,
             ConfirmPassword = AccountTestHost.Password,
             Role = UserRole.Adopter,

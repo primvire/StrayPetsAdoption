@@ -19,12 +19,12 @@ public class AccountController(IAccountService accounts) : Controller
     public const string AccountNotFoundKey = "AccountNotFound";
 
     /// <summary>The login page's "Register" button passes the email it was given.</summary>
-    [HttpGet]
+    [HttpGet("/register")]
     public IActionResult Register(string? email = null) => IsSignedIn
         ? RedirectHome()
         : View(new RegisterViewModel { Email = email?.Trim() is { Length: <= 256 } prefill ? prefill : string.Empty });
 
-    [HttpPost, RequestSizeLimit(MaxRegistrationBytes)]
+    [HttpPost("/register"), RequestSizeLimit(MaxRegistrationBytes)]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
         if (!ModelState.IsValid)
@@ -51,13 +51,13 @@ public class AccountController(IAccountService accounts) : Controller
             startResendTimer: result.EmailSent);
     }
 
-    [HttpGet]
+    [HttpGet("/verify-email")]
     public IActionResult VerifyEmail() => View(new VerifyEmailViewModel
     {
         Email = TempData.Peek(VerificationEmailKey) as string ?? string.Empty,
     });
 
-    [HttpPost, EnableRateLimiting(AuthRateLimiting.PolicyName)]
+    [HttpPost("/verify-email"), EnableRateLimiting(AuthRateLimiting.PolicyName)]
     public async Task<IActionResult> VerifyEmail(VerifyEmailViewModel model)
     {
         if (!ModelState.IsValid)
@@ -76,7 +76,7 @@ public class AccountController(IAccountService accounts) : Controller
         return RedirectToAction(nameof(Login));
     }
 
-    [HttpPost, EnableRateLimiting(AuthRateLimiting.PolicyName)]
+    [HttpPost("/resend-code"), EnableRateLimiting(AuthRateLimiting.PolicyName)]
     public async Task<IActionResult> ResendCode(ResendCodeViewModel model)
     {
         if (!ModelState.IsValid)
@@ -92,11 +92,11 @@ public class AccountController(IAccountService accounts) : Controller
             startResendTimer: true);
     }
 
-    [HttpGet]
+    [HttpGet("/login")]
     public IActionResult Login(string? returnUrl = null) =>
         IsSignedIn ? RedirectHome() : View(new LoginViewModel { ReturnUrl = returnUrl });
 
-    [HttpPost, EnableRateLimiting(AuthRateLimiting.PolicyName)]
+    [HttpPost("/login"), EnableRateLimiting(AuthRateLimiting.PolicyName)]
     public async Task<IActionResult> Login(LoginViewModel model)
     {
         if (!ModelState.IsValid)
@@ -133,14 +133,14 @@ public class AccountController(IAccountService accounts) : Controller
         return View(model);
     }
 
-    [HttpPost, Authorize]
+    [HttpPost("/logout"), Authorize]
     public async Task<IActionResult> Logout()
     {
         await accounts.LogoutAsync();
         return RedirectHome();
     }
 
-    [HttpGet]
+    [HttpGet("/access-denied")]
     public IActionResult AccessDenied() => View();
 
     private bool IsSignedIn => User.Identity?.IsAuthenticated == true;
