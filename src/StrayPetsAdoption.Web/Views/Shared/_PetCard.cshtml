@@ -35,8 +35,8 @@
             </h2>
             <span class="badge @PetDisplay.BadgeClass(pet.Status) flex-none">@PetDisplay.Name(pet.Status)</span>
         </div>
-        <p class="card-text mb-1">@pet.Species@(pet.Breed is null ? "" : $" · {pet.Breed}")</p>
-        <p class="card-text text-muted small mb-2">@PetDisplay.Age(pet.AgeMonths), @pet.Sex.ToString().ToLowerInvariant(), @pet.Size.ToString().ToLowerInvariant() · @pet.Location</p>
+        <p class="card-text mb-1 pet-age-line">@StrayPetsAdoption.Web.Services.Pets.PetAge.Describe(pet)</p>
+        <p class="card-text text-muted small mb-2">@(pet.Breed is null ? "" : $"{pet.Breed} · ")@pet.Sex.ToString().ToLowerInvariant(), @pet.Size.ToString().ToLowerInvariant() · @pet.Location</p>
         @if (traits.Count > 0)
         {
             <ul class="trait-list" aria-label="Personality">

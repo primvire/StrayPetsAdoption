@@ -83,12 +83,18 @@ public class SavedSearchAlert
 
     public bool Matches(Pet pet)
     {
-        if (pet.IsRemovedByAdmin || pet.IsArchived || pet.IsClosed)
+        if (!pet.IsPosted || pet.IsRemovedByAdmin || pet.IsArchived || pet.IsClosed)
         {
             return false;
         }
 
         if (Species is { } species && pet.Species != species)
+        {
+            return false;
+        }
+
+        // An unknown age matches no age filter, as in browse.
+        if ((MinAgeMonths is not null || MaxAgeMonths is not null) && pet.AgeMonths is null)
         {
             return false;
         }

@@ -65,21 +65,30 @@ public static class DbInitializer
 
         var dasmarinas = ("CALABARZON", "Cavite", "City of Dasmariñas");
         var quezonCity = ("NCR", "Second District", "Quezon City");
-        await ListAsync(db, pets, adminId, now, rescuer.Id, "Mingming", 8, PetSex.Female, PetSize.Small, dasmarinas, new SKColor(238, 154, 73),
+        await ListAsync(pets, rescuer.Id, "Mingming", 8, PetSex.Female, PetSize.Small, dasmarinas, new SKColor(238, 154, 73),
             "Found as a kitten under a jeepney terminal bench. Loves sunny windowsills and chasing paper balls.",
             PersonalityTraits.Playful | PersonalityTraits.Curious, spayed: false, VaccinationStatus.Partial);
-        await ListAsync(db, pets, adminId, now, rescuer.Id, "Kahel", 30, PetSex.Male, PetSize.Medium, dasmarinas, new SKColor(214, 120, 40),
+        await ListAsync(pets, rescuer.Id, "Kahel", 30, PetSex.Male, PetSize.Medium, dasmarinas, new SKColor(214, 120, 40),
             "An orange tabby who waited out a typhoon in a sari-sari store. Needs a quiet foster home while his skin heals.",
             PersonalityTraits.Calm | PersonalityTraits.LapCat, spayed: true, VaccinationStatus.UpToDate, fosterNeeded: true);
-        var tisoy = await ListAsync(db, pets, adminId, now, rescuer.Id, "Tisoy", 14, PetSex.Male, PetSize.Medium, dasmarinas, new SKColor(230, 225, 215),
+        var tisoy = await ListAsync(pets, rescuer.Id, "Tisoy", 14, PetSex.Male, PetSize.Medium, dasmarinas, new SKColor(230, 225, 215),
             "A white Puspin rescued from a subdivision drainage canal. Gentle with children and other cats.",
             PersonalityTraits.Affectionate, spayed: true, VaccinationStatus.UpToDate);
-        await ListAsync(db, pets, adminId, now, shelter.Id, "Muning", 24, PetSex.Female, PetSize.Small, quezonCity, new SKColor(120, 110, 100),
+        await ListAsync(pets, shelter.Id, "Muning", 24, PetSex.Female, PetSize.Small, quezonCity, new SKColor(120, 110, 100),
             "A tricolor lady from a Quezon City wet market. Shy at first, then follows you everywhere.",
             PersonalityTraits.Shy | PersonalityTraits.Affectionate, spayed: true, VaccinationStatus.UpToDate);
-        await ListAsync(db, pets, adminId, now, shelter.Id, "Itim", 6, PetSex.Male, PetSize.Small, quezonCity, new SKColor(40, 40, 45),
+        await ListAsync(pets, shelter.Id, "Itim", 6, PetSex.Male, PetSize.Small, quezonCity, new SKColor(40, 40, 45),
             "A black kitten found near a barangay hall. Endless energy and a loud purr.",
             PersonalityTraits.Energetic | PersonalityTraits.Vocal, spayed: false, VaccinationStatus.NotVaccinated);
+
+        // New listings wait for review; the demo ones are approved by the seeded administrator so the site has pets
+        // to browse. Done directly, like the application below, so seeding sends no email.
+        foreach (var listed in await db.Pets.Where(p => p.ListingStatus == ListingStatus.PendingReview).ToListAsync())
+        {
+            listed.TryApproveListing(adminId, now);
+        }
+
+        await db.SaveChangesAsync();
 
         // One pending application, added directly so seeding sends no email.
         db.AdoptionApplications.Add(new AdoptionApplication
@@ -128,13 +137,14 @@ public static class DbInitializer
     }
 
     private static async Task<int> ListAsync(
-        ApplicationDbContext db, IPetManagementService pets, string adminId, DateTimeOffset now,
-        string ownerId, string name, int ageMonths, PetSex sex, PetSize size,
+        IPetManagementService pets, string ownerId, string name, int ageMonths, PetSex sex, PetSize size,
         (string Region, string Province, string City) place, SKColor color, string story, PersonalityTraits traits,
         bool spayed, VaccinationStatus vaccination, bool fosterNeeded = false)
     {
         var details = new PetDetails(name, PetSpecies.Cat, "Puspin", ageMonths, sex, size, "Healthy, dewormed", story, string.Empty)
         {
+            AgeGroup = PetAge.GroupForMonths(PetSpecies.Cat, ageMonths),
+            AgeInformation = AgeInformation.Known,
             Region = place.Region,
             Province = place.Province,
             CityOrMunicipality = place.City,
@@ -147,9 +157,6 @@ public static class DbInitializer
         // Saved through the normal listing service, so locations and the photo get the usual checks.
         var result = await pets.CreateAsync(ownerId, details, [PlaceholderPhoto(name, color)], fosterNeeded: fosterNeeded);
         Check(result.PetId is not null, $"list {name} ({result.PhotoError ?? (result.IsInvalidLocation ? "invalid location" : result.IsUnverified ? "owner not verified" : "refused")})");
-        var pet = await db.Pets.SingleAsync(p => p.Id == result.PetId!.Value);
-        Check(pet.TryApproveListing(adminId, now), $"approve {name}");
-        await db.SaveChangesAsync();
         return result.PetId!.Value;
     }
 

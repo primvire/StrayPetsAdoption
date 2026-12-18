@@ -4,7 +4,7 @@
     {
         ("Pending applications", Model.PendingApplications, Model.PendingApplications > 0 ? "#pending-banner" : "#my-pets", Model.PendingApplications > 0, "Review under each pet below"),
         ("Unread messages", Model.UnreadMessages, Url.Action("Index", "Messages", new { show = "unread" })!, Model.UnreadMessages > 0, "Open unread adoption chats"),
-        ("Available pets", Model.AvailablePets, "#my-pets", false, "Approved and open for adoption or foster"),
+        ("Available pets", Model.AvailablePets, "#my-pets", false, "Open for adoption or foster"),
     };
 }
 @if (Model.NeedsAction)
@@ -50,17 +50,3 @@
         </div>
     }
 </div>
-@if (Model.PendingListings > 0 || Model.RejectedListings > 0)
-{
-    <div class="alert alert-info py-2 mb-3" role="status">
-        <strong>Listing approval status:</strong>
-        @if (Model.PendingListings > 0)
-        {
-            <span>@Model.PendingListings @(Model.PendingListings == 1 ? "listing is" : "listings are") pending admin approval before becoming visible to adopters.</span>
-        }
-        @if (Model.RejectedListings > 0)
-        {
-            <span>@Model.RejectedListings @(Model.RejectedListings == 1 ? "listing needs" : "listings need") edits before approval.</span>
-        }
-    </div>
-}

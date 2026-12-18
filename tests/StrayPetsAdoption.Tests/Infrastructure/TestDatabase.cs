@@ -81,6 +81,7 @@ public sealed class TestDatabase : IDisposable
         return user;
     }
 
+    /// <param name="approved">False adds the listing as sent for review but not yet approved, so it is not public.</param>
     public async Task<Pet> AddPetAsync(ApplicationUser rescuer, string name = "Mingming", bool approved = true)
     {
         var pet = new Pet
@@ -99,9 +100,10 @@ public sealed class TestDatabase : IDisposable
             CityOrMunicipality = "Quezon City",
         };
         pet.AddPhoto($"/uploads/pets/{Guid.NewGuid():N}.jpg");
-        if (approved)
+        if (!approved)
         {
-            pet.TryApproveListing(Admin.Id, Clock.GetUtcNow());
+            pet.StartAsDraft();
+            pet.TrySubmitForReview(Clock.GetUtcNow());
         }
 
         await using var db = CreateContext();

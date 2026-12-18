@@ -15,18 +15,59 @@ public class ListingModerationService(
     IPhotoStorage photos,
     IPhilippineAddressDirectory addresses,
     IAdoptionNotifier notifier,
-    TimeProvider? timeProvider = null,
+    TimeProvider? clock = null,
     ISavedSearchAlertService? alerts = null)
     : IListingModerationService
 {
     private const int PageSize = 25;
 
-    private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
+    public const string ApprovedLogReason = "Listing approved for public view.";
 
-    public Task<PagedResult<Pet>> SearchAsync(string? search, bool removedOnly, int pageNumber) =>
-        SearchAsync(search, removedOnly ? AdminListingFilter.Removed : AdminListingFilter.All, pageNumber);
+    public const string RejectedLogReason = "Listing not approved.";
 
-    public async Task<PagedResult<Pet>> SearchAsync(string? search, AdminListingFilter filter, int pageNumber)
+    private DateTimeOffset Now => (clock ?? TimeProvider.System).GetUtcNow();
+
+    public async Task<PagedResult<Pet>> ReviewQueueAsync(int pageNumber) => await db.Pets
+        .IncludingRemovedPets()
+        .AsNoTracking()
+        .Include(p => p.Rescuer)
+        .Where(p => p.ListingStatus == ListingStatus.PendingReview && !p.IsArchived && !p.IsRemovedByAdmin)
+        .OrderBy(p => p.SubmittedForReviewAt) // oldest first: first come, first reviewed
+        .ThenBy(p => p.Id)
+        .ToPagedResultAsync(pageNumber, PageSize);
+
+    public async Task<ModerationResult> ApproveAsync(int petId, string adminId)
+    {
+        var now = Now;
+        var result = await ChangeAsync(
+            petId, adminId, ApprovedLogReason, ModerationAction.ListingApproved, rowVersion: null,
+            pet => !pet.IsArchived && !pet.IsRemovedByAdmin && pet.MissingForReview().Count == 0 && pet.TryApproveListing(adminId, now));
+
+        if (result == ModerationResult.Success && alerts is not null)
+        {
+            try
+            {
+                await alerts.NotifyMatchingAsync(petId);
+            }
+            catch
+            {
+                // Email alerts must never undo an approval.
+            }
+        }
+
+        return result;
+    }
+
+    public Task<ModerationResult> RejectAsync(int petId, string adminId, string? reason)
+    {
+        var now = Now;
+        var cleaned = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        return ChangeAsync(
+            petId, adminId, cleaned ?? RejectedLogReason, ModerationAction.ListingRejected, rowVersion: null,
+            pet => !pet.IsArchived && pet.TryRejectListing(adminId, now, cleaned));
+    }
+
+    public async Task<PagedResult<Pet>> SearchAsync(string? search, bool removedOnly, int pageNumber)
     {
         var query = db.Pets.IncludingRemovedPets().AsNoTracking().Include(p => p.Rescuer).AsQueryable();
         if (!string.IsNullOrWhiteSpace(search))
@@ -34,30 +75,16 @@ public class ListingModerationService(
             var text = search.Trim();
             query = query.Where(p => p.Name.Contains(text)
                 || p.Story.Contains(text)
-                || p.Rescuer!.Email!.Contains(text)
-                || p.Rescuer.FullName.Contains(text));
+                || p.Rescuer!.Email!.Contains(text));
         }
 
-        query = filter switch
+        if (removedOnly)
         {
-            AdminListingFilter.Removed => query.Where(p => p.IsRemovedByAdmin),
-            AdminListingFilter.PendingApproval => query.Where(p => !p.IsRemovedByAdmin && !p.IsArchived && p.ApprovalStatus == ListingApprovalStatus.Pending),
-            AdminListingFilter.Approved => query.Where(p => !p.IsRemovedByAdmin && !p.IsArchived && p.ApprovalStatus == ListingApprovalStatus.Approved),
-            AdminListingFilter.Rejected => query.Where(p => !p.IsRemovedByAdmin && !p.IsArchived && p.ApprovalStatus == ListingApprovalStatus.Rejected),
-            _ => query,
-        };
+            query = query.Where(p => p.IsRemovedByAdmin);
+        }
 
-        // Pending listings are reviewed oldest-first so earlier submissions aren't starved.
-        query = filter == AdminListingFilter.PendingApproval
-            ? query.OrderBy(p => p.CreatedAt).ThenBy(p => p.Id)
-            : query.OrderByDescending(p => p.Id);
-
-        return await query.ToPagedResultAsync(pageNumber, PageSize);
+        return await query.OrderByDescending(p => p.Id).ToPagedResultAsync(pageNumber, PageSize);
     }
-
-    public Task<int> CountPendingApprovalAsync() => db.Pets
-        .AsNoTracking()
-        .CountAsync(p => p.ApprovalStatus == ListingApprovalStatus.Pending);
 
     public Task<Pet?> FindAsync(int petId) =>
         db.Pets.IncludingRemovedPets().AsNoTracking().Include(p => p.Rescuer).Include(p => p.Photos).SingleOrDefaultAsync(p => p.Id == petId);
@@ -87,43 +114,6 @@ public class ListingModerationService(
 
         return result;
     }
-
-    public async Task<ModerationResult> ApproveAsync(int petId, string adminId, string? reason = null)
-    {
-        var logReason = string.IsNullOrWhiteSpace(reason) ? "Listing approved." : reason.Trim();
-        var result = await ChangeAsync(
-            petId,
-            adminId,
-            logReason,
-            ModerationAction.ListingApproved,
-            rowVersion: null,
-            pet => pet.TryApproveListing(adminId, _timeProvider.GetUtcNow()));
-
-        if (result == ModerationResult.Success && alerts is not null)
-        {
-            try
-            {
-                await alerts.NotifyMatchingAsync(petId);
-            }
-            catch
-            {
-                // Email alerts must never undo an admin approval.
-            }
-        }
-
-        return result;
-    }
-
-    public Task<ModerationResult> RejectAsync(int petId, string adminId, string reason) =>
-        string.IsNullOrWhiteSpace(reason)
-            ? Task.FromResult(ModerationResult.NotAllowed)
-            : ChangeAsync(
-                petId,
-                adminId,
-                reason.Trim(),
-                ModerationAction.ListingRejected,
-                rowVersion: null,
-                pet => pet.TryRejectListing(adminId, reason, _timeProvider.GetUtcNow()));
 
     public Task<ModerationResult> RemoveAsync(int petId, string adminId, string reason) =>
         ChangeAsync(petId, adminId, reason, ModerationAction.ListingRemoved, rowVersion: null, pet => pet.TryRemove(reason));

@@ -16,7 +16,13 @@ public class Pet : AuditableEntity
 
     public string? Breed { get; set; }
 
-    public required int AgeMonths { get; set; }
+    /// <summary>Months, exact or estimated as <see cref="AgeInformation"/> says; null when the age is unknown (or not yet given on a draft).</summary>
+    public int? AgeMonths { get; set; }
+
+    /// <summary>The life stage; it must fit the species (see <see cref="Services.Pets.PetAge.GroupsFor"/>).</summary>
+    public PetAgeGroup AgeGroup { get; set; }
+
+    public AgeInformation AgeInformation { get; set; } = AgeInformation.Known;
 
     public required PetSex Sex { get; set; }
 
@@ -68,16 +74,25 @@ public class Pet : AuditableEntity
 
     public string? ModerationNote { get; private set; }
 
-    public ListingApprovalStatus ApprovalStatus { get; private set; } = ListingApprovalStatus.Pending;
-
-    public string? ListingRejectionReason { get; private set; }
-
-    public DateTimeOffset? ListingReviewedAt { get; private set; }
-
-    public string? ListingReviewedByAdminId { get; private set; }
-
     /// <summary>Withdrawn by its rescuer but kept because it has history.</summary>
     public bool IsArchived { get; private set; }
+
+    /// <summary>
+    /// The publishing workflow. Only <see cref="ListingStatus.Approved"/> listings are public. Listings made through
+    /// <see cref="Services.Pets.PetManagementService"/> start as a draft or pending review; the default here keeps
+    /// listings from before the workflow (and test fixtures) public.
+    /// </summary>
+    public ListingStatus ListingStatus { get; private set; } = ListingStatus.Approved;
+
+    public DateTimeOffset? SubmittedForReviewAt { get; private set; }
+
+    /// <summary>When an administrator last approved or rejected the listing, and who.</summary>
+    public DateTimeOffset? ListingReviewedAt { get; private set; }
+
+    public string? ListingReviewedById { get; private set; }
+
+    /// <summary>The administrator's reason, shown to the author; kept until the listing is sent for review again.</summary>
+    public string? RejectionReason { get; private set; }
 
     /// <summary>Changed by SQL Server on every update; a save based on an older value fails instead of overwriting.</summary>
     [Timestamp]
@@ -88,68 +103,121 @@ public class Pet : AuditableEntity
     /// <summary>Adopted and Reunited are final: no more applications or status changes.</summary>
     public bool IsClosed => Status is PetStatus.Adopted or PetStatus.Reunited;
 
-    public bool IsPendingApproval => ApprovalStatus == ListingApprovalStatus.Pending;
+    public bool IsPosted => ListingStatus == ListingStatus.Approved;
 
-    public bool IsApprovalRejected => ApprovalStatus == ListingApprovalStatus.Rejected;
-
-    public bool IsApprovedListing => ApprovalStatus == ListingApprovalStatus.Approved;
+    /// <summary>The author may still change the listing's workflow state: it has not been approved.</summary>
+    public bool IsUnpublished => ListingStatus != ListingStatus.Approved;
 
     public void Archive() => IsArchived = true;
 
-    public void SetModerationNote(string? note) => ModerationNote = note;
+    /// <summary>A listing being created starts as a draft, until it is sent for review.</summary>
+    public void StartAsDraft()
+    {
+        if (Id != 0)
+        {
+            throw new InvalidOperationException("Only a new listing can start as a draft.");
+        }
 
-    /// <summary>Approves a pending or previously rejected listing so it can appear publicly.</summary>
+        ListingStatus = ListingStatus.Draft;
+    }
+
+    /// <summary>Puts an unpublished listing back to Draft. An approved listing stays approved.</summary>
+    public bool TrySaveAsDraft()
+    {
+        if (IsPosted)
+        {
+            return false;
+        }
+
+        ListingStatus = ListingStatus.Draft;
+        return true;
+    }
+
+    /// <summary>Sends a draft or rejected listing (or re-sends a pending one) for review. Check completeness first.</summary>
+    public bool TrySubmitForReview(DateTimeOffset now)
+    {
+        if (IsPosted)
+        {
+            return false;
+        }
+
+        ListingStatus = ListingStatus.PendingReview;
+        SubmittedForReviewAt = now;
+        RejectionReason = null;
+        return true;
+    }
+
+    /// <summary>Makes a pending listing public.</summary>
     public bool TryApproveListing(string adminId, DateTimeOffset now)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(adminId);
-        if (IsArchived || IsRemovedByAdmin || ApprovalStatus == ListingApprovalStatus.Approved)
+        if (ListingStatus != ListingStatus.PendingReview)
         {
             return false;
         }
 
-        ApprovalStatus = ListingApprovalStatus.Approved;
-        ListingRejectionReason = null;
+        ListingStatus = ListingStatus.Approved;
         ListingReviewedAt = now;
-        ListingReviewedByAdminId = adminId;
+        ListingReviewedById = adminId;
+        RejectionReason = null;
         return true;
     }
 
-    /// <summary>Rejects a pending listing so the owner can revise and resubmit it.</summary>
-    public bool TryRejectListing(string adminId, string reason, DateTimeOffset now)
+    /// <summary>Keeps a pending listing off public pages; the author can edit it and send it again.</summary>
+    public bool TryRejectListing(string adminId, DateTimeOffset now, string? reason)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(adminId);
-        if (IsArchived || IsRemovedByAdmin || ApprovalStatus != ListingApprovalStatus.Pending)
+        if (ListingStatus != ListingStatus.PendingReview)
         {
             return false;
         }
 
-        var trimmed = reason?.Trim();
-        if (string.IsNullOrEmpty(trimmed))
-        {
-            return false;
-        }
-
-        ApprovalStatus = ListingApprovalStatus.Rejected;
-        ListingRejectionReason = trimmed;
+        ListingStatus = ListingStatus.Rejected;
         ListingReviewedAt = now;
-        ListingReviewedByAdminId = adminId;
+        ListingReviewedById = adminId;
+        RejectionReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
         return true;
     }
 
-    /// <summary>Returns a rejected listing to pending admin review after the owner updates it.</summary>
-    public bool ResubmitForApproval()
+    /// <summary>
+    /// What a listing still needs before it can be sent for review, as messages for its author; empty when complete.
+    /// The photos must be loaded.
+    /// </summary>
+    public IReadOnlyList<string> MissingForReview()
     {
-        if (ApprovalStatus != ListingApprovalStatus.Rejected)
+        var missing = new List<string>();
+        if (_photos.Count == 0)
         {
-            return false;
+            missing.Add("at least one photo");
         }
 
-        ApprovalStatus = ListingApprovalStatus.Pending;
-        ListingRejectionReason = null;
-        ListingReviewedAt = null;
-        ListingReviewedByAdminId = null;
-        return true;
+        if (string.IsNullOrWhiteSpace(HealthStatus))
+        {
+            missing.Add("a health summary");
+        }
+
+        if (string.IsNullOrWhiteSpace(Story))
+        {
+            missing.Add("the story");
+        }
+
+        if (string.IsNullOrWhiteSpace(CityOrMunicipality) && string.IsNullOrWhiteSpace(Location))
+        {
+            missing.Add("the location");
+        }
+
+        if (Services.Pets.PetAge.NeedsMonths(AgeInformation) && AgeMonths is null)
+        {
+            missing.Add(AgeInformation == AgeInformation.Estimated ? "the estimated age in months" : "the age in months");
+        }
+
+        if (!Services.Pets.PetAge.Fits(Species, AgeGroup))
+        {
+            missing.Add("an age group that fits the species");
+        }
+
+        return missing;
     }
+
+    public void SetModerationNote(string? note) => ModerationNote = note;
 
     public bool TryRemove(string reason)
     {

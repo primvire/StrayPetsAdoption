@@ -3,29 +3,11 @@ using StrayPetsAdoption.Web.Services.Pets;
 
 namespace StrayPetsAdoption.Web.Services.Moderation;
 
-public enum AdminListingFilter
-{
-    All = 0,
-    PendingApproval = 1,
-    Approved = 2,
-    Rejected = 3,
-    Removed = 4,
-}
-
 public interface IListingModerationService
 {
-    Task<PagedResult<Pet>> SearchAsync(string? search, AdminListingFilter filter, int pageNumber);
-
-    Task<PagedResult<Pet>> SearchAsync(string? search, bool removedOnly, int pageNumber) =>
-        SearchAsync(search, removedOnly ? AdminListingFilter.Removed : AdminListingFilter.All, pageNumber);
+    Task<PagedResult<Pet>> SearchAsync(string? search, bool removedOnly, int pageNumber);
 
     Task<Pet?> FindAsync(int petId);
-
-    Task<int> CountPendingApprovalAsync();
-
-    Task<ModerationResult> ApproveAsync(int petId, string adminId, string? reason = null);
-
-    Task<ModerationResult> RejectAsync(int petId, string adminId, string reason);
 
     Task<ModerationResult> EditAsync(int petId, string adminId, ListingEdit edit, string reason);
 
@@ -33,4 +15,13 @@ public interface IListingModerationService
     Task<ModerationResult> RemoveAsync(int petId, string adminId, string reason);
 
     Task<ModerationResult> RestoreAsync(int petId, string adminId, string reason);
+
+    /// <summary>Listings sent for review, oldest first.</summary>
+    Task<PagedResult<Pet>> ReviewQueueAsync(int pageNumber);
+
+    /// <summary>Makes a complete listing that is pending review public, and sends matching saved-search alerts.</summary>
+    Task<ModerationResult> ApproveAsync(int petId, string adminId);
+
+    /// <summary>Keeps a pending listing off public pages, with an optional reason the author sees.</summary>
+    Task<ModerationResult> RejectAsync(int petId, string adminId, string? reason);
 }

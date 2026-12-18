@@ -1,33 +1,45 @@
 @using StrayPetsAdoption.Web.Models.Enums
+@using StrayPetsAdoption.Web.Services.Pets
+@using StrayPetsAdoption.Web.ViewModels.Pets
 @model StrayPetsAdoption.Web.ViewModels.Pets.PetFormViewModel
-@* Listing form, part 2 of 4: species and breed, age, sex and size, health status and the story. *@
+@*
+    Listing form, part 2 of 4: species and breed, age, sex and size, health status and the story.
+
+    Species is a Dog / Cat toggle of real radio buttons named "Species", so it binds, validates and works without
+    JavaScript. A listing saved earlier as Other keeps an Other option so it can still be edited. pet-form.js swaps the
+    Age group options when the species changes. Age information is a set of radio pills: Known and Estimated show the
+    months box (relabelled for an estimate), Unknown hides and clears it.
+*@
 @{
-    PetSpecies[] speciesChoices = [PetSpecies.Dog, PetSpecies.Cat];
+    PetSpecies[] speciesChoices = Model.Species is { } saved && saved is not (PetSpecies.Dog or PetSpecies.Cat)
+        ? [PetSpecies.Dog, PetSpecies.Cat, saved]
+        : [PetSpecies.Dog, PetSpecies.Cat];
+    var ageInfo = Model.AgeInformation;
+    var needsMonths = ageInfo is null || PetAge.NeedsMonths(ageInfo.Value);
+    var preview = Model.Species is { } chosenSpecies
+        ? PetAge.Describe(chosenSpecies, Model.AgeGroup ?? PetAgeGroup.Unknown, ageInfo ?? AgeInformation.Known, Model.AgeMonths)
+        : string.Empty;
 }
+<div data-pet-age>
 <div class="row g-3 mb-3">
     <div class="col-sm-6">
         <span id="species-label" class="form-label d-block">Species</span>
-        <div class="species-toggle" role="radiogroup" aria-labelledby="species-label" data-species-picker>
+        <div class="species-toggle" role="radiogroup" aria-labelledby="species-label" data-species-picker
+             style="--species-count: @speciesChoices.Length">
             @foreach (var species in speciesChoices)
             {
                 var inputId = $"Species_{species}";
-                var isSelected = Model.Species == species;
                 <input type="radio"
                        class="btn-check species-radio"
                        name="Species"
                        id="@inputId"
                        value="@species"
-                       checked="@isSelected"
+                       checked="@(Model.Species == species)"
                        data-species-label="@species"
                        data-val="true"
                        data-val-required="The Species field is required."
                        required />
-                <label class="species-option" for="@inputId">
-                    <svg class="species-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 8.5l3.2 3.2L13 4.5" />
-                    </svg>
-                    <span>@species</span>
-                </label>
+                <label class="species-option choice-pill" for="@inputId">@species</label>
             }
         </div>
         <span asp-validation-for="Species" class="text-danger"></span>
@@ -38,18 +50,48 @@
         <span asp-validation-for="Breed" class="text-danger"></span>
     </div>
 </div>
-<div class="row g-3 mb-3">
-    <div class="col-sm-4">
-        <label asp-for="AgeMonths" class="form-label"></label>
-        <input asp-for="AgeMonths" class="form-control" inputmode="numeric" />
+<fieldset class="mb-3">
+    <legend class="form-label fs-6 mb-2">@Html.DisplayNameFor(m => m.AgeInformation)</legend>
+    <div class="choice-pills">
+        @foreach (var info in Enum.GetValues<AgeInformation>())
+        {
+            <input type="radio" class="btn-check" name="AgeInformation" id="AgeInformation-@info" value="@info" autocomplete="off"
+                   checked="@(ageInfo == info)" data-age-info />
+            <label class="choice-pill" for="AgeInformation-@info">@PetDisplay.Name(info)</label>
+        }
+    </div>
+    <span asp-validation-for="AgeInformation" class="text-danger"></span>
+</fieldset>
+<div class="row g-3 mb-2">
+    <div class="col-sm-6">
+        <label asp-for="AgeGroup" class="form-label"></label>
+        <select asp-for="AgeGroup" class="form-select" data-age-group-select aria-describedby="AgeGroupHelp">
+            <option value="">Choose...</option>
+            @foreach (var group in PetAge.GroupsFor(Model.Species))
+            {
+                <option value="@group" selected="@(Model.AgeGroup == group)">@group</option>
+            }
+        </select>
+        <div id="AgeGroupHelp" class="form-text">Pick the life stage even if the exact age is unknown, or Unknown.</div>
+        <span asp-validation-for="AgeGroup" class="text-danger"></span>
+    </div>
+    <div class="col-sm-6" data-months-field hidden="@(!needsMonths)">
+        <label asp-for="AgeMonths" class="form-label">@PetAge.MonthsLabel(ageInfo)</label>
+        <input asp-for="AgeMonths" class="form-control" inputmode="numeric" min="0" max="@PetSearchCriteria.MaxAge" required="@needsMonths" />
         <span asp-validation-for="AgeMonths" class="text-danger"></span>
     </div>
-    <div class="col-sm-4">
+</div>
+<p class="form-text mb-3" data-age-preview aria-live="polite" hidden="@(preview.Length == 0)">
+    Adopters will see: <strong data-age-preview-text>@preview</strong>
+</p>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-sm-6">
         <label asp-for="Sex" class="form-label"></label>
         <select asp-for="Sex" asp-items="Html.GetEnumSelectList<PetSex>()" class="form-select"><option value="">Choose...</option></select>
         <span asp-validation-for="Sex" class="text-danger"></span>
     </div>
-    <div class="col-sm-4">
+    <div class="col-sm-6">
         <label asp-for="Size" class="form-label"></label>
         <select asp-for="Size" asp-items="Html.GetEnumSelectList<PetSize>()" class="form-select"><option value="">Choose...</option></select>
         <span asp-validation-for="Size" class="text-danger"></span>

@@ -439,7 +439,7 @@ public class SavedPetTests : IDisposable
         var text = SavedPetDisplay.SummaryText(page.OpenPets, "https://site.example/");
 
         Assert.StartsWith("My saved pets open for adoption (1):", text);
-        Assert.Contains("1. Mingming - Cat, 1 year, Female, Quezon City, Second District", text);
+        Assert.Contains("1. Mingming - Cat · 1 year old, Female, Quezon City, Second District", text);
         Assert.Contains($"https://site.example/Pets/Details/{pet}", text);
         Assert.Equal("None of my saved pets is open for adoption right now.", SavedPetDisplay.SummaryText([], "https://site.example"));
         Assert.Equal("Not yet spayed/neutered • Vaccinations: unknown • Vaccinated", SavedPetDisplay.Summary(page.OpenPets[0]));

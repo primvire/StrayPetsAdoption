@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.Pets;
 
 namespace StrayPetsAdoption.Web.ViewModels.Pets;
 
@@ -23,6 +24,29 @@ public class OwnerPetFormViewModel : PetFormViewModel
     [Display(Name = "Also looking for a foster home")]
     public bool FosterNeeded { get; set; }
 
+    public const string DraftIntent = "draft";
+
+    public const string SubmitIntent = "submit";
+
+    /// <summary>Which button was pressed: <see cref="DraftIntent"/> or <see cref="SubmitIntent"/>; empty for a plain Save.</summary>
+    public string? Intent { get; set; }
+
+    /// <summary>Edit only, display: the listing's review state.</summary>
+    [ValidateNever]
+    public ListingStatus? ListingStatus { get; set; }
+
+    /// <summary>Edit only, display: why an administrator rejected the listing.</summary>
+    [ValidateNever]
+    public string? RejectionReason { get; set; }
+
+    /// <summary>What the pressed button asks for. A new listing is sent for review unless saved as a draft.</summary>
+    public ListingSaveMode SaveMode(bool isNew) => Intent?.Trim().ToLowerInvariant() switch
+    {
+        DraftIntent => ListingSaveMode.Draft,
+        SubmitIntent => ListingSaveMode.Submit,
+        _ => isNew ? ListingSaveMode.Submit : ListingSaveMode.Keep,
+    };
+
     /// <summary>Edit only, display: the photos the listing has, main photo first.</summary>
     [ValidateNever]
     public IReadOnlyList<PetPhoto> ExistingPhotos { get; set; } = [];
@@ -30,14 +54,6 @@ public class OwnerPetFormViewModel : PetFormViewModel
     /// <summary>Edit only, display: the listing being edited.</summary>
     [ValidateNever]
     public int? PetId { get; set; }
-
-    /// <summary>Edit only, display: current admin approval state of this listing.</summary>
-    [ValidateNever]
-    public ListingApprovalStatus ApprovalStatus { get; set; } = ListingApprovalStatus.Pending;
-
-    /// <summary>Edit only, display: administrator feedback when a listing was rejected.</summary>
-    [ValidateNever]
-    public string? RejectionReason { get; set; }
 
     /// <summary>How many more photos the form may take.</summary>
     public int PhotosLeft => Math.Max(Pet.MaxPhotos - ExistingPhotos.Count, 0);
