@@ -1,9 +1,13 @@
 @model StrayPetsAdoption.Web.ViewModels.Account.VerifyEmailViewModel
 @{
     ViewData["Title"] = "Verify email";
+    var resendSeconds = TempData["VerificationResendSeconds"] is int secs ? secs : 0;
 }
 <h1>Verify email</h1>
-<form asp-action="VerifyEmail" method="post" class="col-md-5">
+<form asp-action="VerifyEmail" method="post" class="col-md-5"
+      data-resend-container
+      data-resend-scope="verify-email"
+      data-resend-seconds="@resendSeconds">
     <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
     <div class="mb-3">
         <label asp-for="Email" class="form-label"></label>
@@ -15,9 +19,15 @@
         <input asp-for="Code" class="form-control" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
         <span asp-validation-for="Code" class="text-danger"></span>
     </div>
-    <button type="submit" class="btn btn-butter px-4">Verify</button>
-    <button type="submit" asp-action="ResendCode" formnovalidate class="btn btn-link">Resend code</button>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <button type="submit" class="btn btn-butter px-4">Verify</button>
+        <button type="submit" asp-action="ResendCode" formnovalidate class="btn btn-link" data-resend-button>Resend code</button>
+    </div>
+    <p class="small text-muted mt-2 mb-0" data-resend-countdown hidden role="timer" aria-live="off">
+        <span data-resend-label>Resend OTP in </span><strong data-resend-clock>02:00</strong>
+    </p>
 </form>
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/otp-resend.js" asp-append-version="true"></script>
 }

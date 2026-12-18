@@ -58,6 +58,60 @@
     </div>
     @{
         var activeChips = criteria.GetActiveFilterChips();
+        var activeCities = Model.ActiveCities ?? [];
+        var isMember = User.Identity?.IsAuthenticated == true && !User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Admin);
+
+        (Dictionary<string, string> Route, bool IsActive) ToggleCityRoute(string region, string province, string city)
+        {
+            var active = string.Equals(criteria.Region, region, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(criteria.Province, province, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(criteria.CityOrMunicipality, city, StringComparison.OrdinalIgnoreCase);
+            var route = criteria.ToRouteValues(1);
+            if (active)
+            {
+                route.Remove(nameof(PetSearchCriteria.Region));
+                route.Remove(nameof(PetSearchCriteria.Province));
+                route.Remove(nameof(PetSearchCriteria.CityOrMunicipality));
+            }
+            else
+            {
+                route[nameof(PetSearchCriteria.Region)] = region;
+                route[nameof(PetSearchCriteria.Province)] = province;
+                route[nameof(PetSearchCriteria.CityOrMunicipality)] = city;
+            }
+            return (route, active);
+        }
+    }
+    @if (activeCities.Count > 0 || isMember)
+    {
+        <div class="city-chip-bar" aria-label="Filter by city">
+            <span class="city-chip-label">Cities</span>
+            @if (Model.ViewerLocation is { } myLoc)
+            {
+                var (nearRoute, isNearActive) = ToggleCityRoute(myLoc.Region, myLoc.Province, myLoc.CityOrMunicipality);
+                <a class="chip city-chip city-chip-near" asp-action="Index" asp-all-route-data="nearRoute"
+                   aria-current="@(isNearActive ? "page" : null)" data-near-my-city>
+                    @FeedDisplay.Icon("pin", cssClass: "icon icon-xs")
+                    <span>Near my city · @myLoc.CityOrMunicipality</span>
+                </a>
+            }
+            else if (isMember)
+            {
+                <a class="chip city-chip city-chip-setup" asp-controller="Profile" asp-action="Edit" data-set-city-link>
+                    @FeedDisplay.Icon("pin", cssClass: "icon icon-xs")
+                    <span>Set your city for “Near my city”</span>
+                </a>
+            }
+            @foreach (var city in activeCities)
+            {
+                var (cityRoute, isCityActive) = ToggleCityRoute(city.Region, city.Province, city.CityOrMunicipality);
+                <a class="chip city-chip" asp-action="Index" asp-all-route-data="cityRoute"
+                   aria-current="@(isCityActive ? "page" : null)" data-city-chip="@city.CityOrMunicipality">
+                    <span>@city.CityOrMunicipality</span>
+                    <span class="city-chip-count">@city.OpenPets</span>
+                </a>
+            }
+        </div>
     }
     @if (activeChips.Count > 0)
     {

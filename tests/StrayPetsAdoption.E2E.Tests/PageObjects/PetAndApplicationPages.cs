@@ -4,14 +4,14 @@ using StrayPetsAdoption.E2E.Tests.Infrastructure;
 
 namespace StrayPetsAdoption.E2E.Tests.PageObjects;
 
-/// <summary>The listing form's Species pills and age fields (Views/Shared/_PetFormBasics.cshtml, wwwroot/js/pet-form.js).</summary>
+/// <summary>The listing form's Species toggle and age fields (Views/Shared/_PetFormBasics.cshtml, wwwroot/js/pet-form.js).</summary>
 public static class PetAgeFormHelper
 {
-    /// <summary>Clicks the species pill, then fills a Known age in months with the life stage that fits it.</summary>
+    /// <summary>Clicks the species toggle, then fills a Known age in months with the life stage that fits it.</summary>
     public static void ChooseSpeciesAndAge(BrowserSession session, string species, int ageMonths)
     {
-        session.Click(By.CssSelector($"[data-species-pill='{species}']"));
-        session.WaitUntil(d => d.FindElement(By.Id("Species")).GetAttribute("value") == species, $"Expected the {species} pill to set Species.");
+        session.Click(By.CssSelector($"label[for='Species_{species}']"));
+        session.WaitUntil(d => d.FindElement(By.Id($"Species_{species}")).Selected, $"Expected the {species} toggle to be selected.");
         session.Click(By.Id("AgeInformation-Known"));
         session.SelectByText(By.Id("AgeGroup"), AgeGroupFor(species, ageMonths));
         session.Type(By.Id("AgeMonths"), ageMonths.ToString());

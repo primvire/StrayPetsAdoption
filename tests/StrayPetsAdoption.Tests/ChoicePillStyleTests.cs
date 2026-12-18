@@ -83,14 +83,36 @@ public class ChoicePillStyleTests
     }
 
     [Fact]
-    public void Species_pills_announce_their_state_to_assistive_technology()
+    public void The_species_toggle_is_a_labelled_radio_group_styled_as_choice_pills()
     {
         var form = File.ReadAllText(Path.Combine(WebRoot, "Views", "Shared", "_PetFormBasics.cshtml"));
 
-        Assert.Contains("<button type=\"button\" class=\"choice-pill", form);
-        Assert.Contains("aria-pressed=\"@(selected ? \"true\" : \"false\")\"", form);
-        Assert.Contains("role=\"group\" aria-labelledby=\"species-label\"", form);
+        // Real radios: checked state, arrow keys and form posting come from the browser, with or without JavaScript.
+        Assert.Contains("role=\"radiogroup\" aria-labelledby=\"species-label\" data-species-picker", form);
+        Assert.Contains("class=\"btn-check species-radio\"", form);
+        Assert.Contains("name=\"Species\"", form);
+        Assert.Contains("id=\"@inputId\"", form); // Species_Dog, Species_Cat
+        Assert.Contains("<label class=\"species-option choice-pill\" for=\"@inputId\">@species</label>", form);
+        Assert.Contains("PetSpecies[] speciesChoices", form);
+        Assert.DoesNotContain("species-check", form);
+        Assert.DoesNotContain("<svg", form);
         Assert.Contains("type=\"radio\" class=\"btn-check\" name=\"AgeInformation\"", form);
+    }
+
+    [Fact]
+    public void The_species_toggle_styles_only_lay_the_pills_out()
+    {
+        var css = File.ReadAllText(Path.Combine(WebRoot, "wwwroot", "css", "theme.css"));
+        var start = css.IndexOf("/* Species toggle (Dog / Cat)", StringComparison.Ordinal);
+        Assert.True(start >= 0, "The species toggle layout is missing from theme.css.");
+        var block = css[start..css.IndexOf("border-color: var(--red); }", start, StringComparison.Ordinal)];
+
+        // The look comes from .choice-pill; nothing here adds colour, a tick, a shadow or movement.
+        Assert.DoesNotContain("background", block);
+        Assert.DoesNotContain("box-shadow", block);
+        Assert.DoesNotContain("transform", block);
+        Assert.DoesNotContain("species-check", css);
+        Assert.DoesNotMatch(new Regex("#[0-9a-fA-F]{3,8}\\b"), block);
     }
 
     private static string RepoRoot([CallerFilePath] string thisFile = "")

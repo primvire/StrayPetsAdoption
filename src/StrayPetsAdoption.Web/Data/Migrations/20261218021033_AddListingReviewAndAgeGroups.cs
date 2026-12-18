@@ -49,18 +49,27 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                 nullable: false,
                 defaultValue: "Known");
 
-            migrationBuilder.AddColumn<DateTimeOffset>(
-                name: "ListingReviewedAt",
-                table: "Pets",
-                type: "datetimeoffset",
-                nullable: true);
+            // 20261217191559_AddListingApprovalWorkflow (on main, already deployed) added an approval workflow with
+            // ApprovalStatus, ListingRejectionReason, ListingReviewedAt and ListingReviewedByAdminId. This migration
+            // replaces it with ListingStatus (adding Draft) and keeps its data: ListingReviewedAt is reused as is, the
+            // reason and reviewer columns are renamed, and ApprovalStatus is mapped onto ListingStatus, then dropped.
+            migrationBuilder.DropForeignKey(
+                name: "FK_Pets_AspNetUsers_ListingReviewedByAdminId",
+                table: "Pets");
 
-            migrationBuilder.AddColumn<string>(
-                name: "ListingReviewedById",
+            migrationBuilder.DropIndex(
+                name: "IX_Pets_ListingReviewedByAdminId",
+                table: "Pets");
+
+            migrationBuilder.RenameColumn(
+                name: "ListingReviewedByAdminId",
                 table: "Pets",
-                type: "nvarchar(450)",
-                maxLength: 450,
-                nullable: true);
+                newName: "ListingReviewedById");
+
+            migrationBuilder.RenameColumn(
+                name: "ListingRejectionReason",
+                table: "Pets",
+                newName: "RejectionReason");
 
             migrationBuilder.AddColumn<string>(
                 name: "ListingStatus",
@@ -70,20 +79,36 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                 nullable: false,
                 defaultValue: "Approved");
 
-            migrationBuilder.AddColumn<string>(
-                name: "RejectionReason",
-                table: "Pets",
-                type: "nvarchar(500)",
-                maxLength: 500,
-                nullable: true);
-
             migrationBuilder.AddColumn<DateTimeOffset>(
                 name: "SubmittedForReviewAt",
                 table: "Pets",
                 type: "datetimeoffset",
                 nullable: true);
 
-            // Existing listings stay public (ListingStatus defaults to Approved, AgeInformation to Known) and get the
+            // Pending listings wait in the review queue in the order they were made; rejected ones keep their reason.
+            migrationBuilder.Sql("""
+                UPDATE [Pets] SET
+                    [ListingStatus] = CASE [ApprovalStatus]
+                        WHEN N'Pending' THEN N'PendingReview'
+                        WHEN N'Rejected' THEN N'Rejected'
+                        ELSE N'Approved'
+                    END,
+                    [SubmittedForReviewAt] = CASE WHEN [ApprovalStatus] = N'Approved' THEN NULL ELSE [CreatedAt] END;
+                """);
+
+            migrationBuilder.DropCheckConstraint(
+                name: "CK_Pets_ApprovalStatus",
+                table: "Pets");
+
+            migrationBuilder.DropIndex(
+                name: "IX_Pets_ApprovalStatus",
+                table: "Pets");
+
+            migrationBuilder.DropColumn(
+                name: "ApprovalStatus",
+                table: "Pets");
+
+            // Listings approved before stay public (AgeInformation defaults to Known) and every listing gets the
             // life stage that fits their age, as PetAge.GroupForMonths decides.
             migrationBuilder.Sql("""
                 UPDATE [Pets] SET [AgeGroup] = CASE
@@ -161,25 +186,63 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                 name: "AgeInformation",
                 table: "Pets");
 
-            migrationBuilder.DropColumn(
-                name: "ListingReviewedAt",
-                table: "Pets");
+            // Back to 20261217191559_AddListingApprovalWorkflow's columns; a draft becomes pending approval there.
+            migrationBuilder.AddColumn<string>(
+                name: "ApprovalStatus",
+                table: "Pets",
+                type: "nvarchar(32)",
+                maxLength: 32,
+                nullable: false,
+                defaultValue: "Pending");
 
-            migrationBuilder.DropColumn(
-                name: "ListingReviewedById",
-                table: "Pets");
+            migrationBuilder.Sql("""
+                UPDATE [Pets] SET [ApprovalStatus] = CASE [ListingStatus]
+                    WHEN N'Approved' THEN N'Approved'
+                    WHEN N'Rejected' THEN N'Rejected'
+                    ELSE N'Pending'
+                END;
+                """);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Pets_ApprovalStatus",
+                table: "Pets",
+                column: "ApprovalStatus");
+
+            migrationBuilder.AddCheckConstraint(
+                name: "CK_Pets_ApprovalStatus",
+                table: "Pets",
+                sql: "[ApprovalStatus] IN (N'Pending', N'Approved', N'Rejected')");
 
             migrationBuilder.DropColumn(
                 name: "ListingStatus",
                 table: "Pets");
 
             migrationBuilder.DropColumn(
-                name: "RejectionReason",
-                table: "Pets");
-
-            migrationBuilder.DropColumn(
                 name: "SubmittedForReviewAt",
                 table: "Pets");
+
+            migrationBuilder.RenameColumn(
+                name: "RejectionReason",
+                table: "Pets",
+                newName: "ListingRejectionReason");
+
+            migrationBuilder.RenameColumn(
+                name: "ListingReviewedById",
+                table: "Pets",
+                newName: "ListingReviewedByAdminId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Pets_ListingReviewedByAdminId",
+                table: "Pets",
+                column: "ListingReviewedByAdminId");
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_Pets_AspNetUsers_ListingReviewedByAdminId",
+                table: "Pets",
+                column: "ListingReviewedByAdminId",
+                principalTable: "AspNetUsers",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.Restrict);
 
             // Before this migration every listing had a number of months.
             migrationBuilder.Sql("UPDATE [Pets] SET [AgeMonths] = 0 WHERE [AgeMonths] IS NULL;");
@@ -206,7 +269,7 @@ namespace StrayPetsAdoption.Web.Data.Migrations
             migrationBuilder.AddCheckConstraint(
                 name: "CK_ModerationLogs_Action",
                 table: "ModerationLogs",
-                sql: "[Action] IN (N'UserSuspended', N'UserReinstated', N'ListingEdited', N'ListingRemoved', N'ListingRestored', N'ValidIdApproved', N'ValidIdRejected', N'ShelterApproved', N'ShelterRejected')");
+                sql: "[Action] IN (N'UserSuspended', N'UserReinstated', N'ListingEdited', N'ListingRemoved', N'ListingRestored', N'ValidIdApproved', N'ValidIdRejected', N'ShelterApproved', N'ShelterRejected', N'ListingApproved', N'ListingRejected')");
         }
     }
 }

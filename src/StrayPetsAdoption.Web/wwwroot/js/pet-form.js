@@ -1,4 +1,4 @@
-// Listing form (Views/Shared/_PetFormBasics.cshtml): the Species pills, the species-dependent Age group list, the
+// Listing form (Views/Shared/_PetFormBasics.cshtml): the Species toggle, the species-dependent Age group list, the
 // Age information choice that shows, relabels or hides the months box, and a preview of the age line adopters see.
 // The age rules mirror Services/Pets/PetAge.cs; keep the two in step.
 (function (root) {
@@ -35,24 +35,6 @@
             required: needed,
             label: ageInformation === "Estimated" ? "Estimated age (months)" : "Age (months)",
         };
-    }
-
-    /** The pressed state of one pill when `selected` is the chosen value. */
-    function pillState(value, selected) {
-        const on = value === selected;
-        return { selected: on, pressed: on ? "true" : "false" };
-    }
-
-    /** Arrow keys move between pills, wrapping; Home and End jump to the ends. -1 for any other key. */
-    function nextPillIndex(index, key, count) {
-        if (count <= 0) return -1;
-        switch (key) {
-            case "ArrowRight": case "ArrowDown": return (index + 1) % count;
-            case "ArrowLeft": case "ArrowUp": return (index - 1 + count) % count;
-            case "Home": return 0;
-            case "End": return count - 1;
-            default: return -1;
-        }
     }
 
     /** "2 months", "1 month", "1 year 3 months": PetDisplay.Age. */
@@ -92,14 +74,14 @@
     }
 
     if (typeof module !== "undefined" && module.exports) {
-        module.exports = { ageGroupsFor, carryAgeGroup, monthsField, pillState, nextPillIndex, ageText, describeAge };
+        module.exports = { ageGroupsFor, carryAgeGroup, monthsField, ageText, describeAge };
     }
 
     if (typeof document === "undefined") return;
 
     document.querySelectorAll("[data-pet-age]").forEach(section => {
-        const speciesInput = section.querySelector("[data-species-input]");
-        const pills = Array.from(section.querySelectorAll("[data-species-pill]"));
+        // The Species toggle is a set of radios; the browser already gives them arrow-key movement and checked state.
+        const speciesRadios = Array.from(section.querySelectorAll("[data-species-picker] input[type='radio']"));
         const groupSelect = section.querySelector("[data-age-group-select]");
         const infoRadios = Array.from(section.querySelectorAll("[data-age-info]"));
         const monthsWrap = section.querySelector("[data-months-field]");
@@ -107,24 +89,18 @@
         const monthsLabel = monthsWrap?.querySelector("label");
         const preview = section.querySelector("[data-age-preview]");
         const previewText = preview?.querySelector("[data-age-preview-text]");
-        if (!speciesInput || pills.length === 0 || !groupSelect) return;
+        if (speciesRadios.length === 0 || !groupSelect) return;
 
+        const currentSpecies = () => speciesRadios.find(r => r.checked)?.value || "";
         const currentInfo = () => infoRadios.find(r => r.checked)?.value || "";
 
-        const renderPills = () => {
-            pills.forEach(pill => {
-                const state = pillState(pill.dataset.speciesPill, speciesInput.value);
-                pill.setAttribute("aria-pressed", state.pressed);
-                pill.classList.toggle("is-selected", state.selected);
-            });
-        };
-
         const renderGroups = () => {
-            const keep = carryAgeGroup(groupSelect.value, speciesInput.value);
+            const species = currentSpecies();
+            const keep = carryAgeGroup(groupSelect.value, species);
             const placeholder = groupSelect.querySelector("option[value='']");
             groupSelect.replaceChildren();
             if (placeholder) groupSelect.appendChild(placeholder);
-            ageGroupsFor(speciesInput.value).forEach(group => {
+            ageGroupsFor(species).forEach(group => {
                 const option = document.createElement("option");
                 option.value = group;
                 option.textContent = group;
@@ -144,36 +120,17 @@
 
         const renderPreview = () => {
             if (!preview || !previewText) return;
-            const line = describeAge(speciesInput.value, groupSelect.value, currentInfo(), monthsInput?.value);
+            const line = describeAge(currentSpecies(), groupSelect.value, currentInfo(), monthsInput?.value);
             previewText.textContent = line;
             preview.hidden = line === "";
         };
 
-        const choose = value => {
-            if (speciesInput.value === value) return;
-            speciesInput.value = value;
-            renderPills();
-            renderGroups();
-            renderPreview();
-            // Other scripts (the cat-only FIV/FeLV field in feed.js) listen for the change.
-            speciesInput.dispatchEvent(new Event("change", { bubbles: true }));
-        };
-
-        pills.forEach((pill, index) => {
-            pill.addEventListener("click", () => choose(pill.dataset.speciesPill));
-            pill.addEventListener("keydown", event => {
-                const next = nextPillIndex(index, event.key, pills.length);
-                if (next < 0) return;
-                event.preventDefault();
-                pills[next].focus();
-            });
-        });
+        speciesRadios.forEach(radio => radio.addEventListener("change", () => { renderGroups(); renderPreview(); }));
         infoRadios.forEach(radio => radio.addEventListener("change", () => { renderMonths(); renderPreview(); }));
         groupSelect.addEventListener("change", renderPreview);
         monthsInput?.addEventListener("input", renderPreview);
 
         // The server already rendered the state of a returned form; this only keeps everything consistent.
-        renderPills();
         renderMonths();
         renderPreview();
     });

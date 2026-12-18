@@ -1,12 +1,16 @@
+@inject IWebHostEnvironment Environment
 @{
     ViewData["Title"] = "Terms of Service";
 }
 <div class="col-lg-9">
     <h1>Terms of Service</h1>
     <p class="text-muted">Version @StrayPetsAdoption.Web.Models.Common.LegalTerms.CurrentVersion</p>
-    <p class="alert alert-warning">
-        This site is in QA testing, and these terms are a draft for testing. Have them reviewed before the site opens to the public.
-    </p>
+    @if (!Environment.IsProduction())
+    {
+        <p class="alert alert-warning">
+            This site is in testing, and these terms are a draft for testing (use sample IDs and certificates only).
+        </p>
+    }
 
     <h2 class="h4">The service</h2>
     <p>

@@ -114,11 +114,18 @@ public class AccountSettingsService(
 
         try
         {
+            var minutes = (int)VerificationCodePolicy.Lifetime.TotalMinutes;
             await emailSender.SendAsync(new EmailMessage(
                 normalized,
-                "Confirm your new email address",
-                $"Your email change code is {code}. It expires in {VerificationCodePolicy.Lifetime.TotalMinutes:0} minutes. "
-                    + "If you did not request this change, ignore this email."));
+                "FurEver — Confirm your new email address",
+                $"Your email change code is {code}. It expires in {minutes} minutes. "
+                    + "If you did not request this change, ignore this email.",
+                Services.Verification.VerificationCodeMailer.BuildOtpHtml(
+                    "Confirm your new email address",
+                    "We received a request to change the email address on your FurEver account. Enter the 6-digit code below to confirm:",
+                    code,
+                    minutes,
+                    "If you did not request this change, you can safely ignore this email.")));
         }
         catch (EmailDeliveryException ex)
         {
@@ -173,10 +180,14 @@ public class AccountSettingsService(
         {
             try
             {
+                var encodedTarget = System.Net.WebUtility.HtmlEncode(targetEmail);
                 await emailSender.SendAsync(new EmailMessage(
                     previousEmail,
                     "Your FurEver email address was changed",
-                    $"Your FurEver login email was changed to {targetEmail}. If you did not make this change, contact support right away."));
+                    $"Your FurEver login email was changed to {targetEmail}. If you did not make this change, contact support right away.",
+                    EmailBranding.WrapHtml(
+                        $"<p>Your FurEver login email was changed to <strong>{encodedTarget}</strong>.</p>"
+                        + "<p>If you did not make this change, contact support right away.</p>")));
             }
             catch (EmailDeliveryException ex)
             {

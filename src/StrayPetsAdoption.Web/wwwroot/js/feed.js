@@ -13,8 +13,21 @@
         return text === "" || text === "choose..." || text === "cat";
     }
 
+    function readSelectedSpeciesLabel(picker, select) {
+        if (picker) {
+            const checked = picker.querySelector('input[type="radio"]:checked');
+            return checked ? (checked.dataset.speciesLabel || checked.value || "") : "";
+        }
+
+        if (select) {
+            return select.options?.[select.selectedIndex]?.text || "";
+        }
+
+        return "";
+    }
+
     if (typeof module !== "undefined" && module.exports) {
-        module.exports = { nextIndex, shouldShowFivFelv };
+        module.exports = { nextIndex, shouldShowFivFelv, readSelectedSpeciesLabel };
     }
 
     if (typeof document === "undefined") return;
@@ -121,17 +134,15 @@
 
     // ---- Pet forms: hide cat-only FIV/FeLV field when another species is chosen
 
+    const speciesPicker = document.querySelector("[data-species-picker]");
     const speciesSelect = document.getElementById("Species");
     const fivFelvField = document.querySelector("[data-fiv-felv-field]");
-    if (speciesSelect && fivFelvField) {
-        // Species is a select on older forms and a hidden input behind the species pills (pet-form.js) on the listing forms.
+    if (fivFelvField && (speciesPicker || speciesSelect)) {
         const syncFivFelv = () => {
-            const label = speciesSelect.options
-                ? speciesSelect.options[speciesSelect.selectedIndex]?.text || ""
-                : speciesSelect.value || "";
+            const label = readSelectedSpeciesLabel(speciesPicker, speciesSelect);
             fivFelvField.hidden = !shouldShowFivFelv(label);
         };
-        speciesSelect.addEventListener("change", syncFivFelv);
+        (speciesPicker || speciesSelect).addEventListener("change", syncFivFelv);
         syncFivFelv();
     }
 })(typeof window !== "undefined" ? window : globalThis);

@@ -187,6 +187,62 @@
 .chip[aria-current="page"] { background: var(--brand); border-color: var(--brand); color: #fff; }
 .chip.tone-urgent:not([aria-current="page"]) { color: var(--urgent); }
 
+.city-chip-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+  margin-top: .75rem;
+}
+
+.city-chip-label {
+  font-size: .8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-right: .15rem;
+}
+
+.home-city-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .45rem;
+  margin-top: .9rem;
+}
+
+.city-chip {
+  font-size: .875rem;
+  padding: .3rem .75rem;
+}
+
+.city-chip-count {
+  display: inline-block;
+  padding: .05rem .45rem;
+  border-radius: 999px;
+  background: var(--sky-soft);
+  color: var(--blue-ink);
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.city-chip[aria-current="page"] .city-chip-count {
+  background: rgba(255, 255, 255, .24);
+  color: #fff;
+}
+
+.city-chip-near:not([aria-current="page"]) {
+  background: var(--sky-soft);
+  border-color: var(--sky);
+  color: var(--blue-ink);
+  font-weight: 600;
+}
+
+.city-chip-setup {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
 /* ---- Feed cards */
 
 .feed-card {

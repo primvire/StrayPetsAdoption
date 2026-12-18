@@ -40,7 +40,7 @@ public class CatProfileTests : IDisposable
         {
             Name = "Mingming", Species = PetSpecies.Cat, AgeMonths = 12, Sex = PetSex.Female, Size = PetSize.Small,
             HealthStatus = "Healthy", Story = "Story", Region = "CALABARZON", Province = "Cavite", CityOrMunicipality = "Imus",
-            Traits = [PersonalityTraits.Shy, PersonalityTraits.Calm, (PersonalityTraits)4096],
+            Traits = [PersonalityTraits.Shy, PersonalityTraits.Calm, (PersonalityTraits)(1 << 25)],
             VaccinationStatus = (VaccinationStatus)42,
         };
 

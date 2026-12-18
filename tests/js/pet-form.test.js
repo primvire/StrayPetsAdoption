@@ -1,12 +1,12 @@
 // Checks wwwroot/js/pet-form.js, with no packages to install: the age rules on their own, then the page wiring
-// (species pills, age group list, months box, preview) on a small stand-in for the browser's DOM.
+// (species toggle, age group list, months box, preview) on a small stand-in for the browser's DOM.
 // Usage, from the repository folder: node tests/js/pet-form.test.js
 "use strict";
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const scriptPath = path.resolve(__dirname, "../../src/StrayPetsAdoption.Web/wwwroot/js/pet-form.js");
-const { ageGroupsFor, carryAgeGroup, monthsField, pillState, nextPillIndex, ageText, describeAge } = require(scriptPath);
+const { ageGroupsFor, carryAgeGroup, monthsField, ageText, describeAge } = require(scriptPath);
 
 let failures = 0;
 const check = (name, ok, detail) => { console.log(ok ? "PASS" : "FAIL", name, ok ? "" : JSON.stringify(detail)); if (!ok) failures++; };
@@ -30,13 +30,6 @@ check("nothing chosen stays unchosen", carryAgeGroup("", "Dog") === "");
 check("Known shows and requires Age (months)", same(monthsField("Known"), { visible: true, required: true, label: "Age (months)" }), monthsField("Known"));
 check("Estimated relabels to Estimated age (months) and requires it", same(monthsField("Estimated"), { visible: true, required: true, label: "Estimated age (months)" }), monthsField("Estimated"));
 check("Unknown hides the box and does not require it", monthsField("Unknown").visible === false && monthsField("Unknown").required === false);
-
-// ---- Pills
-
-check("the chosen pill is pressed", same(pillState("Dog", "Dog"), { selected: true, pressed: "true" }));
-check("other pills are not pressed", same(pillState("Cat", "Dog"), { selected: false, pressed: "false" }) && pillState("Dog", "").pressed === "false");
-check("arrow keys move between pills and wrap", nextPillIndex(0, "ArrowRight", 3) === 1 && nextPillIndex(2, "ArrowRight", 3) === 0 && nextPillIndex(0, "ArrowLeft", 3) === 2);
-check("Home and End jump to the ends; other keys do nothing", nextPillIndex(1, "Home", 3) === 0 && nextPillIndex(0, "End", 3) === 2 && nextPillIndex(0, "a", 3) === -1);
 
 // ---- What adopters see (the same strings as PetAge.Describe)
 
@@ -93,77 +86,83 @@ class El {
     matches(sel) {
         let m = sel.match(/^\[([\w-]+)\]$/);
         if (m) return m[1] in this.attrs;
-        m = sel.match(/^(\w+)\[value='(.*)'\]$/);
-        if (m) return this.tagName === m[1] && this.value === m[2];
+        m = sel.match(/^(\w+)\[([\w-]+)='(.*)'\]$/);
+        if (m) return this.tagName === m[1] && (m[2] === "value" ? this.value : this.getAttribute(m[2])) === m[3];
         return this.tagName === sel;
     }
-    querySelectorAll(sel) { return this.descendants().filter(e => e.matches(sel)); }
+    querySelectorAll(sel) {
+        const [first, ...rest] = sel.split(" ");
+        const found = this.descendants().filter(e => e.matches(first));
+        return rest.length === 0 ? found : [...new Set(found.flatMap(e => e.querySelectorAll(rest.join(" "))))];
+    }
     querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
 }
 let focused = null;
 
-function page({ species = "", group = "", info = "Known", months = "" } = {}) {
+// Mirrors _PetFormBasics.cshtml: Species radios (Dog, Cat, plus Other for a listing saved as Other) in
+// [data-species-picker], then the Age information radios, the Age group list, the months box and the preview.
+function page({ species = "", group = "", info = "Known", months = "", choices = ["Dog", "Cat"] } = {}) {
     const option = (v, t) => { const o = new El("option", { value: v, text: t }); return o; };
     const groupSelect = new El("select", { "data-age-group-select": "" }, [option("", "Choose..."), ...ageGroupsFor(species).map(g => option(g, g))]);
     groupSelect.value = group;
-    const pills = ["Dog", "Cat", "Other"].map(s => new El("button", { "data-species-pill": s, "aria-pressed": "false", class: "choice-pill" }));
-    const speciesInput = new El("input", { type: "hidden", name: "Species", value: species, "data-species-input": "" });
+    const speciesRadios = choices.map(s => new El("input", { type: "radio", name: "Species", id: `Species_${s}`, value: s, ...(s === species ? { checked: "" } : {}) }));
+    const picker = new El("div", { "data-species-picker": "", role: "radiogroup" }, speciesRadios);
     const radios = ["Known", "Estimated", "Unknown"].map(v => new El("input", { type: "radio", name: "AgeInformation", value: v, "data-age-info": "", ...(v === info ? { checked: "" } : {}) }));
     const monthsInput = new El("input", { name: "AgeMonths", value: months });
     const monthsLabel = new El("label", { text: "Age (months)" });
     const monthsWrap = new El("div", { "data-months-field": "" }, [monthsLabel, monthsInput]);
     const previewText = new El("strong", { "data-age-preview-text": "" });
     const preview = new El("p", { "data-age-preview": "" }, [previewText]);
-    const section = new El("div", { "data-pet-age": "" }, [...pills, speciesInput, ...radios, groupSelect, monthsWrap, preview]);
+    const section = new El("div", { "data-pet-age": "" }, [picker, ...radios, groupSelect, monthsWrap, preview]);
     const document = { querySelectorAll: sel => (section.matches(sel) ? [section] : []), createElement: tag => new El(tag) };
     class Event { constructor(type, init) { this.type = type; this.bubbles = init?.bubbles; } }
     vm.runInNewContext(fs.readFileSync(scriptPath, "utf8"), { document, Event, console });
-    const pill = s => pills.find(p => p.dataset.speciesPill === s);
-    const choose = v => { const r = radios.find(x => x.value === v); radios.forEach(x => { x.checked = x === r; }); r.fire("change"); };
-    return { pills, pill, speciesInput, groupSelect, radios, choose, monthsWrap, monthsInput, monthsLabel, preview, previewText };
+    // What the browser does when a radio's label is clicked: check it, uncheck the rest of its group, fire change.
+    const pick = (list, v) => { const r = list.find(x => x.value === v); if (r.checked) return; list.forEach(x => { x.checked = x === r; }); r.fire("change"); };
+    const speciesOf = () => speciesRadios.find(r => r.checked)?.value || "";
+    return { speciesRadios, speciesOf, chooseSpecies: v => pick(speciesRadios, v), groupSelect, radios, choose: v => pick(radios, v), monthsWrap, monthsInput, monthsLabel, preview, previewText };
 }
 const groups = select => select.children.map(o => o.value).filter(Boolean);
 
 let p = page();
-check("no species: no pill pressed and no preview", p.pills.every(x => x.getAttribute("aria-pressed") === "false") && p.preview.hidden);
+check("the toggle offers Dog and Cat, none chosen yet, and no preview", same(p.speciesRadios.map(r => r.value), ["Dog", "Cat"]) && p.speciesOf() === "" && p.preview.hidden);
 
-p.pill("Dog").fire("click");
-check("clicking a pill sets the hidden Species field", p.speciesInput.value === "Dog");
-check("the clicked pill is pressed and selected, the others are not",
-    p.pill("Dog").getAttribute("aria-pressed") === "true" && p.pill("Dog").classList.contains("is-selected")
-    && p.pill("Cat").getAttribute("aria-pressed") === "false" && !p.pill("Cat").classList.contains("is-selected"));
+p.chooseSpecies("Dog");
+check("choosing Dog checks only the Dog radio", p.speciesOf() === "Dog" && p.speciesRadios.filter(r => r.checked).length === 1);
 check("choosing Dog offers the dog age groups at once", same(groups(p.groupSelect), ["Puppy", "Young", "Adult", "Senior", "Unknown"]), groups(p.groupSelect));
-check("the hidden field announces the change for other scripts", (p.speciesInput.dispatched || []).includes("change"));
 check("the placeholder option stays first", p.groupSelect.children[0].value === "" && p.groupSelect.children[0].textContent === "Choose...");
 
 p.groupSelect.value = "Puppy"; p.groupSelect.fire("change");
 p.monthsInput.value = "2"; p.monthsInput.fire("input");
 check("the preview shows the profile line", p.previewText.textContent === "Dog · Puppy · 2 months old" && !p.preview.hidden, p.previewText.textContent);
 
-p.pill("Cat").fire("click");
+p.chooseSpecies("Cat");
 check("switching to Cat swaps in the cat age groups", same(groups(p.groupSelect), ["Kitten", "Young", "Adult", "Senior", "Unknown"]));
 check("a chosen Puppy becomes Kitten, never a cat Puppy", p.groupSelect.value === "Kitten" && !groups(p.groupSelect).includes("Puppy"), p.groupSelect.value);
-check("only one pill is pressed after switching", p.pills.filter(x => x.getAttribute("aria-pressed") === "true").length === 1 && p.pill("Cat").getAttribute("aria-pressed") === "true");
-
-p.pill("Other").fire("click");
-check("other species get Baby, Young, Adult, Senior, Unknown", same(groups(p.groupSelect), ["Baby", "Young", "Adult", "Senior", "Unknown"]) && p.groupSelect.value === "Baby");
+check("only the Cat radio is checked after switching", p.speciesOf() === "Cat" && p.speciesRadios.filter(r => r.checked).length === 1);
 
 p.choose("Estimated");
 check("Estimated relabels the box and keeps it required", p.monthsLabel.textContent === "Estimated age (months)" && !p.monthsWrap.hidden && p.monthsInput.required);
-check("the preview says approximately", p.previewText.textContent === "Other · Baby · Approximately 2 months old", p.previewText.textContent);
+check("the preview says approximately", p.previewText.textContent === "Cat · Kitten · Approximately 2 months old", p.previewText.textContent);
 
 p.choose("Unknown");
 check("Unknown hides the box, clears it and drops required", p.monthsWrap.hidden && p.monthsInput.value === "" && !p.monthsInput.required);
-check("the preview says the exact age is unknown", p.previewText.textContent === "Other · Baby · Exact age unknown", p.previewText.textContent);
+check("the preview says the exact age is unknown", p.previewText.textContent === "Cat · Kitten · Exact age unknown", p.previewText.textContent);
 p.groupSelect.value = "Unknown"; p.groupSelect.fire("change");
-check("with no stage either, a clean unknown-age line", p.previewText.textContent === "Other · Exact age unknown", p.previewText.textContent);
+check("with no stage either, a clean unknown-age line", p.previewText.textContent === "Cat · Exact age unknown", p.previewText.textContent);
 
 p.choose("Known");
 check("Known shows the box again with its plain label", !p.monthsWrap.hidden && p.monthsLabel.textContent === "Age (months)" && p.monthsInput.required);
 
+// A listing saved as Other keeps an Other choice, with the general age groups.
+p = page({ species: "Other", group: "Baby", info: "Known", months: "2", choices: ["Dog", "Cat", "Other"] });
+check("a listing saved as Other keeps it checked with the general age groups", p.speciesOf() === "Other" && same(groups(p.groupSelect), ["Baby", "Young", "Adult", "Senior", "Unknown"]) && p.groupSelect.value === "Baby");
+p.chooseSpecies("Dog");
+check("moving it to Dog maps Baby to Puppy", p.groupSelect.value === "Puppy" && p.previewText.textContent === "Dog · Puppy · 2 months old", p.previewText.textContent);
+
 // A form returned after a validation error keeps what was chosen.
 p = page({ species: "Cat", group: "Kitten", info: "Unknown", months: "" });
-check("a returned form keeps the species pill pressed", p.pill("Cat").getAttribute("aria-pressed") === "true" && p.speciesInput.value === "Cat");
+check("a returned form keeps its species checked", p.speciesOf() === "Cat");
 check("a returned form keeps its age group and hides the months box for Unknown", p.groupSelect.value === "Kitten" && p.monthsWrap.hidden);
 check("a returned form shows its preview", p.previewText.textContent === "Cat · Kitten · Exact age unknown", p.previewText.textContent);
 
@@ -171,27 +170,20 @@ check("a returned form shows its preview", p.previewText.textContent === "Cat ·
 // error keeps every choice and shows the box still to fill in.
 p = page({ species: "Dog", group: "Puppy", info: "Known", months: "" });
 check("a returned draft keeps its species, stage and age information",
-    p.pill("Dog").getAttribute("aria-pressed") === "true" && p.groupSelect.value === "Puppy" && p.radios.find(r => r.checked).value === "Known");
+    p.speciesOf() === "Dog" && p.groupSelect.value === "Puppy" && p.radios.find(r => r.checked).value === "Known");
 check("a returned draft shows the empty months box, still required for review", !p.monthsWrap.hidden && p.monthsInput.required && p.monthsInput.value === "");
 check("a returned draft previews an unknown exact age until months are given", p.previewText.textContent === "Dog · Puppy · Exact age unknown", p.previewText.textContent);
 
-p = page({ species: "Other", group: "Young", info: "Estimated", months: "14" });
+p = page({ species: "Dog", group: "Young", info: "Estimated", months: "14" });
 check("a returned estimated age keeps its months and relabels the box", p.monthsInput.value === "14" && p.monthsLabel.textContent === "Estimated age (months)");
-check("a returned estimate previews approximately", p.previewText.textContent === "Other · Young · Approximately 1 year 2 months old", p.previewText.textContent);
+check("a returned estimate previews approximately", p.previewText.textContent === "Dog · Young · Approximately 1 year 2 months old", p.previewText.textContent);
 
 p = page({ species: "", group: "", info: "Known", months: "" });
-check("a draft with no species yet presses no pill and shows no preview", p.pills.every(x => x.getAttribute("aria-pressed") === "false") && p.preview.hidden);
-check("it offers the general age groups until a species is chosen", same(groups(p.groupSelect), ["Baby", "Young", "Adult", "Senior", "Unknown"]));
+check("a draft with no species yet checks nothing and shows no preview", p.speciesOf() === "" && p.preview.hidden);
 
 p = page({ species: "Cat", group: "Kitten", info: "Unknown", months: "" });
-p.pill("Cat").fire("click");
-check("clicking the chosen pill again changes nothing", p.speciesInput.value === "Cat" && p.groupSelect.value === "Kitten" && !(p.speciesInput.dispatched || []).includes("change"));
-
-const key = p.pill("Cat").fire("keydown", { key: "ArrowRight" });
-check("arrow keys move focus to the next pill", focused === p.pill("Other") && key.defaultPrevented === true);
-p.pill("Dog").fire("keydown", { key: "ArrowLeft" });
-check("arrow keys wrap around", focused === p.pill("Other"));
-check("moving focus does not choose a species", p.speciesInput.value === "Cat");
+p.chooseSpecies("Cat");
+check("choosing the checked species again changes nothing", p.speciesOf() === "Cat" && p.groupSelect.value === "Kitten");
 
 console.log(failures === 0 ? "all passed" : `${failures} failed`);
 process.exit(failures === 0 ? 0 : 1);

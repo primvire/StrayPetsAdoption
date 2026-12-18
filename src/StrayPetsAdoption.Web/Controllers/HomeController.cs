@@ -22,7 +22,11 @@ public class HomeController(IPetCatalogService catalog, ISavedPetService saved) 
             ? await saved.RecentAsync(userId, SavedStripCount)
             : [];
         var hearts = await HeartContext.LoadAsync(saved, User, latest.Concat(savedStrip).Select(p => p.Id));
-        return View(new HomeViewModel(latest, savedStrip, userId is null ? 0 : await saved.CountAsync(userId), hearts));
+        var activeCities = await catalog.ActiveCitiesAsync();
+        var viewerLocation = userId is not null && !User.IsInRole(AppRoles.Admin)
+            ? await catalog.ViewerLocationAsync(userId)
+            : null;
+        return View(new HomeViewModel(latest, savedStrip, userId is null ? 0 : await saved.CountAsync(userId), hearts, activeCities, viewerLocation));
     }
 
     public IActionResult Privacy()

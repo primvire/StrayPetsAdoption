@@ -697,6 +697,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 /* One photo shape for every card, so rows line up whatever the upload. */
 .pet-card .card-img-top { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0; }
 .pet-card .card-img-top.photo-missing { min-height: 0; }
+.pet-card .card-title { min-width: 0; overflow-wrap: anywhere; }
 .pet-card .card-title a { color: var(--ink); text-decoration: none; }
 .pet-card .card-title a:hover { text-decoration: underline; }
 .flex-none { flex: none; }
@@ -773,6 +774,19 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .trait-picker .tag-toggle { padding: .35rem .9rem; background: var(--paper); border: 1.5px solid var(--sky); }
 .trait-picker .btn-check:checked + .tag-toggle { background: var(--blue); border-color: var(--blue); color: #fff; }
 .trait-picker .btn-check:checked + .tag-toggle::before { content: "✓ "; }
+
+/* Species toggle (Dog / Cat) on listing forms: the radios sit side by side as equal halves. Their look is the
+   flat .choice-pill style above, so Species and Age information match; this only lays them out. */
+.species-toggle {
+  display: grid;
+  grid-template-columns: repeat(var(--species-count, 2), minmax(0, 1fr));
+  gap: .5rem;
+  width: 100%;
+}
+
+.species-toggle .species-option { width: 100%; }
+
+.species-toggle:has(.input-validation-error) .species-option { border-color: var(--red); }
 .pet-card-actions .btn { white-space: nowrap; padding-left: .5rem; padding-right: .5rem; }
 h1 .verified-tag { font-size: .4em; vertical-align: middle; }
 

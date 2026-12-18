@@ -5,13 +5,15 @@
 @*
     Listing form, part 2 of 4: species and breed, age, sex and size, health status and the story.
 
-    Species is a row of toggle pills behind a hidden "Species" input, so binding and validation work as for any field;
-    pet-form.js wires the pills and swaps the Age group options for the chosen species. Without JavaScript the
-    <noscript> list posts first and is the one bound. Age information is a set of radio pills: Known and Estimated
-    show the months box (relabelled for an estimate), Unknown hides and clears it.
+    Species is a Dog / Cat toggle of real radio buttons named "Species", so it binds, validates and works without
+    JavaScript. A listing saved earlier as Other keeps an Other option so it can still be edited. pet-form.js swaps the
+    Age group options when the species changes. Age information is a set of radio pills: Known and Estimated show the
+    months box (relabelled for an estimate), Unknown hides and clears it.
 *@
 @{
-    var speciesValue = Model.Species?.ToString() ?? string.Empty;
+    PetSpecies[] speciesChoices = Model.Species is { } saved && saved is not (PetSpecies.Dog or PetSpecies.Cat)
+        ? [PetSpecies.Dog, PetSpecies.Cat, saved]
+        : [PetSpecies.Dog, PetSpecies.Cat];
     var ageInfo = Model.AgeInformation;
     var needsMonths = ageInfo is null || PetAge.NeedsMonths(ageInfo.Value);
     var preview = Model.Species is { } chosenSpecies
@@ -21,26 +23,25 @@
 <div data-pet-age>
 <div class="row g-3 mb-3">
     <div class="col-sm-6">
-        <span class="form-label d-block" id="species-label">Species</span>
-        <noscript>
-            <select name="Species" id="SpeciesFallback" class="form-select" aria-labelledby="species-label">
-                <option value="">Choose...</option>
-                @foreach (var species in Enum.GetValues<PetSpecies>())
-                {
-                    <option value="@species" selected="@(Model.Species == species)">@species</option>
-                }
-            </select>
-        </noscript>
-        <div class="choice-pills" role="group" aria-labelledby="species-label" data-species-pills>
-            @foreach (var species in Enum.GetValues<PetSpecies>())
+        <span id="species-label" class="form-label d-block">Species</span>
+        <div class="species-toggle" role="radiogroup" aria-labelledby="species-label" data-species-picker
+             style="--species-count: @speciesChoices.Length">
+            @foreach (var species in speciesChoices)
             {
-                var selected = Model.Species == species;
-                <button type="button" class="choice-pill @(selected ? "is-selected" : "")" data-species-pill="@species" aria-pressed="@(selected ? "true" : "false")">
-                    @species
-                </button>
+                var inputId = $"Species_{species}";
+                <input type="radio"
+                       class="btn-check species-radio"
+                       name="Species"
+                       id="@inputId"
+                       value="@species"
+                       checked="@(Model.Species == species)"
+                       data-species-label="@species"
+                       data-val="true"
+                       data-val-required="The Species field is required."
+                       required />
+                <label class="species-option choice-pill" for="@inputId">@species</label>
             }
         </div>
-        <input type="hidden" asp-for="Species" value="@speciesValue" data-species-input />
         <span asp-validation-for="Species" class="text-danger"></span>
     </div>
     <div class="col-sm-6">

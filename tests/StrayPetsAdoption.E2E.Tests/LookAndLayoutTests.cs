@@ -399,9 +399,9 @@ public sealed class LookAndLayoutTests(LookAndLayoutWorkflowFixture fixture)
             """)!;
         Assert.True(actionsBelowSide, "Listing Save/Cancel actions should sit below the two-column form on wide screens.");
 
-        fixture.RescuerSession.SelectByText(By.Id("Species"), "Dog");
+        fixture.RescuerSession.Click(By.CssSelector("label[for='Species_Dog']"));
         Assert.False(fixture.RescuerSession.Driver.FindElement(By.CssSelector("[data-fiv-felv-field]")).Displayed);
-        fixture.RescuerSession.SelectByText(By.Id("Species"), "Cat");
+        fixture.RescuerSession.Click(By.CssSelector("label[for='Species_Cat']"));
         Assert.True(fixture.RescuerSession.Driver.FindElement(By.CssSelector("[data-fiv-felv-field]")).Displayed);
 
         RetestRecorder.RecordPassed(fixture.RescuerSession, 15, "UI-04", "KeyboardTabFocusOrder",
