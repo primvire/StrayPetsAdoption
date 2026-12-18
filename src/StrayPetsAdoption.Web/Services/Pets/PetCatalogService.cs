@@ -130,6 +130,7 @@ public class PetCatalogService(ApplicationDbContext db, IPhilippineAddressDirect
             .IncludingRemovedPets()
             .AsNoTracking()
             .Include(p => p.Rescuer)
+                .ThenInclude(u => u!.Profile)
             .Include(p => p.Photos)
             .SingleOrDefaultAsync(p => p.Id == petId);
         if (pet is null)

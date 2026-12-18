@@ -67,8 +67,11 @@ public class PetsController(
 
         var saveCounts = await saved.SaveCountsAsync([pet.Id]);
         var listingQuestions = questions is null ? [] : await questions.ListForPetAsync(pet.Id, userId);
+        var viewer = userId is not null && questions is not null
+            ? await questions.FindViewerAsync(userId)
+            : null;
         return View(new PetDetailsViewModel(
-            pet, isOwner, canApply, await HeartContext.LoadAsync(saved, User, [pet.Id]), saveCounts.GetValueOrDefault(pet.Id), listingQuestions));
+            pet, isOwner, canApply, await HeartContext.LoadAsync(saved, User, [pet.Id]), saveCounts.GetValueOrDefault(pet.Id), listingQuestions, viewer));
     }
 
     [Authorize(Roles = AppRoles.Members)]
