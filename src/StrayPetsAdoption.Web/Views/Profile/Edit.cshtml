@@ -62,12 +62,14 @@
             </div>
             <div class="col-sm-4 mb-2">
                 <label asp-for="PostalCode" class="form-label"></label>
-                <input asp-for="PostalCode" class="form-control" inputmode="numeric" maxlength="4" autocomplete="postal-code" />
+                <input asp-for="PostalCode" class="form-control" inputmode="numeric" maxlength="8" autocomplete="postal-code" data-zip-code aria-describedby="PostalCodeHelp" />
+                <partial name="_PostalCodeHint" model="Model" />
                 <span asp-validation-for="PostalCode" class="text-danger"></span>
             </div>
             <div class="col-sm-6 mb-2">
                 <label asp-for="ContactNumber" class="form-label"></label>
-                <input asp-for="ContactNumber" type="tel" class="form-control" autocomplete="tel" />
+                <input asp-for="ContactNumber" type="tel" inputmode="numeric" maxlength="11" pattern="09[0-9]{9}" class="form-control" autocomplete="tel-national" placeholder="09171234567" data-ph-mobile-input data-ph-mobile-optional />
+                <div class="form-text">11-digit Philippine mobile number (e.g. 09171234567).</div>
                 <span asp-validation-for="ContactNumber" class="text-danger"></span>
             </div>
         </div>
@@ -111,4 +113,7 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/address-cascade.js" asp-append-version="true"></script>
+    <script src="~/js/zip-code.js" asp-append-version="true"></script>
+    <script src="~/js/postal-hint.js" asp-append-version="true"></script>
+    <script src="~/js/phone-input.js" asp-append-version="true"></script>
 }

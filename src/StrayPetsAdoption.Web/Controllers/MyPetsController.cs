@@ -23,7 +23,7 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
 
     private string RescuerId => User.GetUserId()!;
 
-    [HttpGet]
+    [HttpGet("/my-pets")]
     public async Task<IActionResult> Index(string? status = null)
     {
         ViewData[nameof(RescuerSummary)] = await dashboards.ForRescuerAsync(RescuerId);
@@ -34,7 +34,7 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
             all,
             status,
             StatusTabs.PetGroups,
-            key => Url?.Action(nameof(Index), new { status = key }) ?? (key is null ? "/MyPets" : $"/MyPets?status={key}"),
+            key => Url?.Action(nameof(Index), new { status = key }) ?? (key is null ? "/my-pets" : $"/my-pets?status={key}"),
             out var tabs);
         ViewData[StatusTabs.ViewDataKey] = tabs;
         return View(filtered);
@@ -44,7 +44,7 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
     /// The listing form. The feed's "List a stray" box sends what was typed and tagged there, which only fills in
     /// the form: nothing is saved until the rescuer adds a photo and submits.
     /// </summary>
-    [HttpGet]
+    [HttpGet("/my-pets/new")]
     public async Task<IActionResult> Create(string? story, PetSpecies? species, bool urgent = false, bool vaccinated = false)
     {
         if (!await pets.CanPublishAsync(RescuerId))
@@ -67,7 +67,7 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
         });
     }
 
-    [HttpPost, RequestSizeLimit(MaxRequestBytes)]
+    [HttpPost("/my-pets/new"), RequestSizeLimit(MaxRequestBytes)]
     public async Task<IActionResult> Create(OwnerPetFormViewModel model)
     {
         var mode = model.SaveMode(isNew: true);
@@ -106,7 +106,7 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
         return RedirectWithMessage(SavedMessage(result), DraftsTabIf(result.ListingStatus));
     }
 
-    [HttpGet]
+    [HttpGet("/my-pets/{id:int}/edit")]
     public async Task<IActionResult> Edit(int id)
     {
         var pet = await pets.FindEditableAsync(id, RescuerId);
@@ -129,7 +129,7 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
     private static ListingSaveMode EditMode(OwnerPetFormViewModel model, Pet pet) =>
         pet.IsPosted ? ListingSaveMode.Keep : model.SaveMode(isNew: false);
 
-    [HttpPost, RequestSizeLimit(MaxRequestBytes)]
+    [HttpPost("/my-pets/{id:int}/edit"), RequestSizeLimit(MaxRequestBytes)]
     public async Task<IActionResult> Edit(int id, OwnerPetFormViewModel model)
     {
         if (await pets.FindEditableAsync(id, RescuerId) is not { } pet)
@@ -196,7 +196,7 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
         status == ListingStatus.Draft ? StatusTabs.DraftsKey : null;
 
     /// <summary>Sends a draft or rejected listing for an administrator's review.</summary>
-    [HttpPost]
+    [HttpPost("/my-pets/{id:int}/submit")]
     public async Task<IActionResult> Submit(int id)
     {
         var (result, missing) = await pets.SubmitForReviewAsync(id, RescuerId);
@@ -240,14 +240,14 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
         return model;
     }
 
-    [HttpGet]
+    [HttpGet("/my-pets/{id:int}/photos")]
     public async Task<IActionResult> Photos(int id)
     {
         var pet = await pets.FindEditableAsync(id, RescuerId);
         return pet is null ? NotFound() : View(pet);
     }
 
-    [HttpPost, RequestSizeLimit(MaxRequestBytes)]
+    [HttpPost("/my-pets/{id:int}/photos/add"), RequestSizeLimit(MaxRequestBytes)]
     public async Task<IActionResult> AddPhoto(int id, IFormFile? photo, string? caption) => FinishPhoto(
         photo is null
             ? PhotoChangeResult.Failed("Choose a photo.")
@@ -255,19 +255,19 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
         id, "Photo added.");
 
     /// <param name="returnTo">"Edit" to go back to the Edit listing page rather than the Photos page.</param>
-    [HttpPost]
+    [HttpPost("/my-pets/{id:int}/photos/remove")]
     public async Task<IActionResult> RemovePhoto(int id, int photoId, string? returnTo = null) =>
         FinishPhoto(await pets.RemovePhotoAsync(id, RescuerId, photoId), id, "Photo deleted.", returnTo);
 
-    [HttpPost]
+    [HttpPost("/my-pets/{id:int}/photos/primary")]
     public async Task<IActionResult> SetPrimaryPhoto(int id, int photoId, string? returnTo = null) =>
         FinishPhoto(await pets.SetPrimaryPhotoAsync(id, RescuerId, photoId), id, "Main photo changed.", returnTo);
 
-    [HttpPost]
+    [HttpPost("/my-pets/{id:int}/photos/caption")]
     public async Task<IActionResult> SetPhotoCaption(int id, int photoId, string? caption) =>
         FinishPhoto(await pets.SetPhotoCaptionAsync(id, RescuerId, photoId, caption), id, "Caption saved.");
 
-    [HttpPost]
+    [HttpPost("/my-pets/{id:int}/reunited")]
     public async Task<IActionResult> MarkReunited(int id, string? returnTo = null)
     {
         var result = await pets.MarkReunitedAsync(id, RescuerId);
@@ -289,14 +289,14 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
             : RedirectToAction(nameof(Index));
     }
 
-    [HttpGet]
+    [HttpGet("/my-pets/{id:int}/delete")]
     public async Task<IActionResult> Delete(int id)
     {
         var pet = await pets.FindEditableAsync(id, RescuerId);
         return pet is null ? NotFound() : View(pet);
     }
 
-    [HttpPost, ActionName("Delete")]
+    [HttpPost("/my-pets/{id:int}/delete"), ActionName("Delete")]
     public async Task<IActionResult> DeleteConfirmed(int id) => await pets.DeleteAsync(id, RescuerId) switch
     {
         PetDeleteResult.Deleted => RedirectWithMessage("Listing deleted."),

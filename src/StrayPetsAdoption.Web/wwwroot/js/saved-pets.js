@@ -255,7 +255,7 @@
                 label: "Undo Remove",
                 run: async () => {
                     try {
-                        await post("/SavedPets/Restore", removed, true);
+                        await post("/saved/restore", removed, true);
                         location.reload();
                     } catch (error) {
                         toast(error.message);

@@ -4,6 +4,9 @@
     var resendSeconds = TempData["VerificationResendSeconds"] is int secs ? secs : 0;
 }
 <h1>Verify email</h1>
+<p class="text-muted col-md-7">
+    Enter the 6-digit verification code sent to your email. Don't see it in your inbox? <strong>Check your Spam or Junk folder</strong> and mark FurEver as not spam.
+</p>
 <form asp-action="VerifyEmail" method="post" class="col-md-5"
       data-resend-container
       data-resend-scope="verify-email"

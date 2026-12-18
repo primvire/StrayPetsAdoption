@@ -76,8 +76,8 @@
     </nav>
 
     <div class="d-flex flex-wrap gap-2 mb-3 no-print">
-        <button type="submit" form="bulk-form" formaction="/SavedPets/Compare" class="btn btn-outline-primary" data-compare>Compare selected (2&ndash;3)</button>
-        <button type="submit" form="bulk-form" formaction="/SavedPets/Remove" class="btn btn-outline-danger" data-bulk-remove>Remove selected</button>
+        <button type="submit" form="bulk-form" formaction="/saved/compare" class="btn btn-outline-primary" data-compare>Compare selected (2&ndash;3)</button>
+        <button type="submit" form="bulk-form" formaction="/saved/remove" class="btn btn-outline-danger" data-bulk-remove>Remove selected</button>
         <form asp-action="ClearAdopted" method="post" class="d-inline" data-remove-form>
             <input type="hidden" name="returnUrl" value="@returnUrl" />
             <button type="submit" class="btn btn-outline-secondary">Clear Adopted Pets</button>

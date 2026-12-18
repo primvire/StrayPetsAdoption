@@ -1,0 +1,56 @@
+@using StrayPetsAdoption.Web.Services.Addresses
+@model IPostalCodeHintForm
+@inject IPostalCodeHintService PostalCodeHints
+@*
+    Everything a ZIP code field needs besides its own input (data-zip-code, aria-describedby="PostalCodeHelp") and
+    validation message, shared by every address form (IPostalCodeHintForm): the hidden "from the hint" state, and the
+    help with the PHLPost hint for the chosen city or municipality. Rendered by the server (also without JavaScript,
+    and when a form comes back with errors); postal-hint.js finds it by data-postal-hint, takes the endpoint and the
+    barangay rule from it, and re-renders the same parts when the place changes. The member's own code is never
+    replaced here: "Use" buttons apply a suggestion only when clicked.
+*@
+@{
+    var advice = Model.AdviceFor(PostalCodeHints);
+    var fromHint = Model.PostalCodeFromHint;
+    var hint = advice.Hint;
+    var place = hint?.CityOrMunicipality;
+}
+<input type="hidden" name="@nameof(IPostalCodeHintForm.PostalCodeFromHint)" value="@(fromHint ? "true" : "false")" data-postal-hint-state />
+<div id="PostalCodeHelp" class="form-text" aria-live="polite" data-postal-hint
+     data-postal-hint-url="@Url.Action("PostalCode", "Address")" data-postal-hint-needs-barangay="@(Model.PostalCodeHintNeedsBarangay ? "true" : "false")">
+    <span data-postal-hint-text>@switch (advice.Kind)
+        {
+            case PostalCodeAdviceKind.Matches when fromHint:
+                @:Filled in from PHLPost for @place. Change it if your area has its own code.
+                break;
+            case PostalCodeAdviceKind.Matches:
+                @:Matches PHLPost's code for @place.
+                break;
+            case PostalCodeAdviceKind.Suggest:
+                @:PHLPost lists @hint!.ZipCode for @place. Keep yours if your area has its own code.
+                break;
+            case PostalCodeAdviceKind.Fill:
+                @:PHLPost lists @hint!.ZipCode for @place.
+                break;
+            case PostalCodeAdviceKind.Choose:
+                @:PHLPost lists several codes for @place. Choose yours:
+                break;
+            default:
+                @:4 digits.
+                break;
+        }</span>
+    <span data-postal-hint-actions>
+        @if (advice.Kind is PostalCodeAdviceKind.Suggest or PostalCodeAdviceKind.Fill)
+        {
+            <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-postal-hint-apply="@hint!.ZipCode">Use @hint.ZipCode</button>
+        }
+        else if (advice.Kind == PostalCodeAdviceKind.Choose)
+        {
+            foreach (var code in hint!.ZipCodes)
+            {
+                <button type="button" class="btn btn-link btn-sm p-0 me-2 align-baseline" data-postal-hint-apply="@code">Use @code</button>
+            }
+        }
+    </span>
+    <span class="d-block">Hints come from the <a href="@PhilippineZipCode.LocatorUrl" target="_blank" rel="noopener noreferrer">PHLPost ZIP Code Locator</a>, per city or municipality. Some areas and institutions have their own code; check the locator if unsure.</span>
+</div>

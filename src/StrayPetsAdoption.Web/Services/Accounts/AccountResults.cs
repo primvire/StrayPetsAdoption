@@ -10,12 +10,14 @@ public record RegistrationRequest(
     string Surname,
     string? Suffix,
     string Email,
+    string PhoneNumber,
     string Password,
     UserRole Role,
     IFormFile ValidId,
     string? ShelterName,
     IFormFile? ShelterCertificate,
-    bool AcceptedTerms);
+    bool AcceptedTerms,
+    DateOnly? DateOfBirth = null);
 
 public record RegistrationResult(IReadOnlyList<string> Errors, bool EmailSent)
 {

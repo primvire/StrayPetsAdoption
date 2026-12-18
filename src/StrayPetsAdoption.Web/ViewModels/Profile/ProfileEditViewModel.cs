@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Addresses;
@@ -8,7 +9,7 @@ using StrayPetsAdoption.Web.Validation;
 
 namespace StrayPetsAdoption.Web.ViewModels.Profile;
 
-public class ProfileEditViewModel
+public class ProfileEditViewModel : IPostalCodeHintForm
 {
     [StringLength(ProfileLimits.Bio), Display(Name = "About me")]
     public string? Bio { get; set; }
@@ -44,11 +45,17 @@ public class ProfileEditViewModel
     [StringLength(200), Display(Name = "House number, street, subdivision")]
     public string? StreetAddress { get; set; }
 
-    [RegularExpression(AddressMessages.PostalCodePattern, ErrorMessage = AddressMessages.PostalCode), Display(Name = "Postal code")]
+    [PhilippineZipCode, Display(Name = "ZIP code")]
     public string? PostalCode { get; set; }
 
-    [StringLength(30), Display(Name = "Contact number")]
-    [RegularExpression("^[+(]?[0-9][0-9 ()-]{5,28}[0-9]$", ErrorMessage = "Enter a valid contact number.")]
+    /// <inheritdoc cref="IPostalCodeHintForm.PostalCodeFromHint"/>
+    public bool PostalCodeFromHint { get; set; }
+
+    // The profile saves a ZIP code only with a barangay (UserProfileService), so the hint waits for one.
+    bool IPostalCodeHintForm.PostalCodeHintNeedsBarangay => true;
+
+    [StringLength(PhilippineMobileNumber.Length, MinimumLength = PhilippineMobileNumber.Length, ErrorMessage = PhilippineMobileNumber.InvalidMessage), Display(Name = "Contact number")]
+    [RegularExpression(PhilippineMobileNumber.Pattern, ErrorMessage = PhilippineMobileNumber.InvalidMessage)]
     public string? ContactNumber { get; set; }
 
     [Display(Name = "Profile photo (JPEG, PNG or WebP, up to 5 MB)")]
@@ -111,7 +118,7 @@ public class ProfileEditViewModel
             CityOrMunicipality?.Trim() ?? string.Empty,
             Barangay?.Trim() ?? string.Empty,
             StreetAddress?.Trim() ?? string.Empty,
-            PostalCode?.Trim() ?? string.Empty),
+            PhilippineZipCode.Normalize(PostalCode) ?? string.Empty),
         ContactNumber = ContactNumber,
     };
 }

@@ -85,7 +85,7 @@ public class AdoptionEmailTests : IDisposable
         Assert.Contains($"listing #{petId}", email.Body);
         Assert.Contains("Barangay Burol I, City of Dasmariñas, Cavite, Region IV-A (CALABARZON), 4114", email.Body);
         Assert.Contains("09171234567", email.Body);
-        Assert.Contains($"https://site.example/ApplicationReviews?petId={petId}", email.Body);
+        Assert.Contains($"https://site.example/reviews?petId={petId}", email.Body);
 
         var html = email.HtmlBody!;
         Assert.DoesNotContain("<script>", html);
@@ -115,8 +115,8 @@ public class AdoptionEmailTests : IDisposable
         Assert.StartsWith("Congratulations", email.Body);
         Assert.Contains("Next steps:", email.Body);
         var conversationId = await ConversationIdAsync(await _database.GetApplicationIdAsync(petId, adopterId));
-        Assert.Contains($"Open the chat: https://site.example/Messages/{conversationId}", email.Body);
-        Assert.Contains($"<a href=\"https://site.example/Messages/{conversationId}\">Open the chat</a>", email.HtmlBody);
+        Assert.Contains($"Open the chat: https://site.example/messages/{conversationId}", email.Body);
+        Assert.Contains($"<a href=\"https://site.example/messages/{conversationId}\">Open the chat</a>", email.HtmlBody);
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class AdoptionEmailTests : IDisposable
         Assert.EndsWith("@test.example", email.To);
         Assert.NotEqual(email.To, (await _database.GetPetAsync(petId)).RescuerId);
         Assert.Equal("New message about Mingming <b>", email.Subject);
-        Assert.Contains($"https://site.example/Messages/{conversationId}", email.Body);
+        Assert.Contains($"https://site.example/messages/{conversationId}", email.Body);
         Assert.DoesNotContain("Rizal", email.Body + email.HtmlBody);
         Assert.Contains("Mingming &lt;b&gt;", email.HtmlBody);
     }
@@ -212,19 +212,19 @@ public class AdoptionEmailTests : IDisposable
 
         var adopterApproved = _sender.Sent[0];
         Assert.Equal("Your identity verification was approved", adopterApproved.Subject);
-        Assert.Contains("https://site.example/Pets", adopterApproved.Body);
+        Assert.Contains("https://site.example/pets", adopterApproved.Body);
         Assert.DoesNotContain("<script>", adopterApproved.HtmlBody);
 
         var rescuerApproved = _sender.Sent[1];
-        Assert.Contains("https://site.example/MyPets/Create", rescuerApproved.Body);
+        Assert.Contains("https://site.example/my-pets/new", rescuerApproved.Body);
 
         var shelterApproved = _sender.Sent[2];
         Assert.Equal("Your shelter verification was approved", shelterApproved.Subject);
-        Assert.Contains("https://site.example/MyPets", shelterApproved.Body);
+        Assert.Contains("https://site.example/my-pets", shelterApproved.Body);
 
         var rejected = _sender.Sent[3];
         Assert.Equal("Your valid ID was not approved", rejected.Subject);
-        Assert.Contains("https://site.example/Profile", rejected.Body);
+        Assert.Contains("https://site.example/profile", rejected.Body);
         Assert.Contains("&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;", rejected.HtmlBody);
         Assert.DoesNotContain("<script>", rejected.HtmlBody);
 
@@ -264,18 +264,18 @@ public class AdoptionEmailTests : IDisposable
 
         var reinstatedEmail = _sender.Sent[1];
         Assert.Equal("Your account has been reinstated", reinstatedEmail.Subject);
-        Assert.Contains("https://site.example/Account/Login", reinstatedEmail.Body);
+        Assert.Contains("https://site.example/login", reinstatedEmail.Body);
 
         var removedEmail = _sender.Sent[2];
         Assert.Equal("Your listing for Mingming <b> was removed", removedEmail.Subject);
         Assert.Contains("Mingming &lt;b&gt;", removedEmail.HtmlBody);
         Assert.DoesNotContain("<script>", removedEmail.HtmlBody);
-        Assert.Contains("https://site.example/MyPets", removedEmail.Body);
-        Assert.DoesNotContain($"https://site.example/Pets/Details/{pet.Id}", removedEmail.Body);
+        Assert.Contains("https://site.example/my-pets", removedEmail.Body);
+        Assert.DoesNotContain($"https://site.example/pets/{pet.Id}", removedEmail.Body);
 
         var restoredEmail = _sender.Sent[3];
         Assert.Equal("Your listing for Mingming <b> was restored", restoredEmail.Subject);
-        Assert.Contains($"https://site.example/Pets/Details/{pet.Id}", restoredEmail.Body);
+        Assert.Contains($"https://site.example/pets/{pet.Id}", restoredEmail.Body);
 
         var editedEmail = _sender.Sent[4];
         Assert.Equal("Your listing for Mingming <b> was updated by an administrator", editedEmail.Subject);
@@ -347,8 +347,8 @@ public class AdoptionEmailTests : IDisposable
         Assert.DoesNotContain("\n", email.Subject);
         Assert.DoesNotContain("<script>", email.HtmlBody);
         Assert.DoesNotContain("href=\"https://evil.example\"", email.HtmlBody);
-        Assert.Contains("https://site.example/Pets/Details/0", email.HtmlBody);
-        Assert.Contains("https://site.example/SavedAlerts", email.HtmlBody);
+        Assert.Contains("https://site.example/pets/0", email.HtmlBody);
+        Assert.Contains("https://site.example/saved-alerts", email.HtmlBody);
     }
 
     [Fact]
@@ -372,7 +372,7 @@ public class AdoptionEmailTests : IDisposable
 
         var asked = composer.ListingQuestionAsked(pet, rescuer, adopter, Hostile);
         var answered = composer.ListingQuestionAnswered(pet, rescuer, adopter, Hostile, Hostile);
-        var updated = composer.AdoptionUpdatePosted(pet, adopter, rescuer, AdoptionMilestone.VetCheckup, Hostile, "/Messages/42");
+        var updated = composer.AdoptionUpdatePosted(pet, adopter, rescuer, AdoptionMilestone.VetCheckup, Hostile, "/messages/42");
 
         foreach (var email in new[] { asked, answered, updated })
         {
@@ -382,9 +382,9 @@ public class AdoptionEmailTests : IDisposable
             Assert.DoesNotContain("href=\"https://evil.example\"", email.HtmlBody);
         }
 
-        Assert.Contains("https://site.example/Pets/Details/0#questions", asked.HtmlBody);
-        Assert.Contains("https://site.example/Pets/Details/0#questions", answered.HtmlBody);
-        Assert.Contains("https://site.example/Messages/42#updates", updated.HtmlBody);
+        Assert.Contains("https://site.example/pets/0#questions", asked.HtmlBody);
+        Assert.Contains("https://site.example/pets/0#questions", answered.HtmlBody);
+        Assert.Contains("https://site.example/messages/42#updates", updated.HtmlBody);
     }
 
     private async Task<int> ConversationIdAsync(int applicationId)

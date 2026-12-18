@@ -23,7 +23,7 @@ public class SavedPetsController(ISavedPetService saved, IOptions<SiteOptions> s
 
     private bool WantsJson => Request.Headers.Accept.Any(a => a?.Contains("application/json", StringComparison.OrdinalIgnoreCase) == true);
 
-    [HttpGet("/SavedPets")]
+    [HttpGet("/saved")]
     public async Task<IActionResult> Index(string? search, SavedPetTag? tag, bool availableOnly, SavedSort sort = SavedSort.RecentlySaved, int pageNumber = 1)
     {
         var query = new SavedPetQuery(
@@ -41,7 +41,7 @@ public class SavedPetsController(ISavedPetService saved, IOptions<SiteOptions> s
     /// Read-only. POST too, because the page's checkboxes share one form with "Remove selected", so comparing
     /// works without JavaScript and without putting the form's antiforgery token in an address.
     /// </summary>
-    [HttpGet("/SavedPets/Compare"), HttpPost("/SavedPets/Compare")]
+    [HttpGet("/saved/compare"), HttpPost("/saved/compare")]
     public async Task<IActionResult> Compare(int[] petIds)
     {
         var items = await saved.CompareAsync(UserId, petIds);
@@ -55,7 +55,7 @@ public class SavedPetsController(ISavedPetService saved, IOptions<SiteOptions> s
     }
 
     /// <summary>Saves (save=true) or unsaves a pet: the desired state, so repeating a request is harmless.</summary>
-    [HttpPost("/SavedPets/Set/{petId:int}"), EnableRateLimiting(AuthRateLimiting.SavesPolicyName)]
+    [HttpPost("/saved/set/{petId:int}"), EnableRateLimiting(AuthRateLimiting.SavesPolicyName)]
     public async Task<IActionResult> Set(int petId, bool save, string? returnUrl)
     {
         var result = await saved.SetAsync(UserId, petId, save);
@@ -70,24 +70,24 @@ public class SavedPetsController(ISavedPetService saved, IOptions<SiteOptions> s
         return BackTo(returnUrl);
     }
 
-    [HttpPost("/SavedPets/Tag/{petId:int}"), EnableRateLimiting(AuthRateLimiting.SavesPolicyName)]
+    [HttpPost("/saved/tag/{petId:int}"), EnableRateLimiting(AuthRateLimiting.SavesPolicyName)]
     public async Task<IActionResult> Tag(int petId, SavedPetTag tag, string? returnUrl) =>
         Finish(await saved.SetTagAsync(UserId, petId, tag), "Tag saved.", returnUrl);
 
-    [HttpPost("/SavedPets/Note/{petId:int}"), EnableRateLimiting(AuthRateLimiting.SavesPolicyName)]
+    [HttpPost("/saved/note/{petId:int}"), EnableRateLimiting(AuthRateLimiting.SavesPolicyName)]
     public async Task<IActionResult> Note(int petId, string? note, string? returnUrl) =>
         Finish(await saved.SetNoteAsync(UserId, petId, note), "Note saved.", returnUrl);
 
-    [HttpPost("/SavedPets/Remove"), EnableRateLimiting(AuthRateLimiting.SavesPolicyName)]
+    [HttpPost("/saved/remove"), EnableRateLimiting(AuthRateLimiting.SavesPolicyName)]
     public async Task<IActionResult> Remove([FromForm] int[] petIds, string? returnUrl) =>
         await RemovedAsync(await saved.RemoveAsync(UserId, petIds), returnUrl);
 
-    [HttpPost("/SavedPets/ClearAdopted"), EnableRateLimiting(AuthRateLimiting.SavesPolicyName)]
+    [HttpPost("/saved/clear-adopted"), EnableRateLimiting(AuthRateLimiting.SavesPolicyName)]
     public async Task<IActionResult> ClearAdopted(string? returnUrl) =>
         await RemovedAsync(await saved.ClearAdoptedAsync(UserId), returnUrl);
 
     /// <summary>"Undo": the page sends back the saves it was told were removed.</summary>
-    [HttpPost("/SavedPets/Restore"), EnableRateLimiting(AuthRateLimiting.SavesPolicyName)]
+    [HttpPost("/saved/restore"), EnableRateLimiting(AuthRateLimiting.SavesPolicyName)]
     public async Task<IActionResult> Restore([FromBody] SavedSnapshot[] snapshots)
     {
         var restored = await saved.RestoreAsync(UserId, snapshots ?? []);

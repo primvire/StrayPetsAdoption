@@ -45,7 +45,7 @@ public class PersonNameTests : IDisposable
         var model = new RegisterViewModel
         {
             GivenName = "Juan", Surname = "Dela Cruz", Suffix = suffix,
-            Email = "form@test.example", Password = AccountTestHost.Password, ConfirmPassword = AccountTestHost.Password,
+            Email = "form@test.example", PhoneNumber = "09171234567", DateOfBirth = new DateOnly(2000, 1, 1), Password = AccountTestHost.Password, ConfirmPassword = AccountTestHost.Password,
             Role = UserRole.Adopter, ValidId = new FakeFile(), AcceptTerms = true,
         };
 
@@ -61,7 +61,7 @@ public class PersonNameTests : IDisposable
         var model = new RegisterViewModel
         {
             GivenName = given, Surname = surname,
-            Email = "form@test.example", Password = AccountTestHost.Password, ConfirmPassword = AccountTestHost.Password,
+            Email = "form@test.example", PhoneNumber = "09171234567", DateOfBirth = new DateOnly(2000, 1, 1), Password = AccountTestHost.Password, ConfirmPassword = AccountTestHost.Password,
             Role = UserRole.Adopter, ValidId = new FakeFile(), AcceptTerms = true,
         };
 
@@ -129,7 +129,7 @@ public class PersonNameTests : IDisposable
         var model = new RegisterViewModel
         {
             GivenName = new string('a', PersonName.MaxGivenName + 1), Surname = new string('b', PersonName.MaxSurname + 1),
-            Email = "long@test.example", Password = AccountTestHost.Password, ConfirmPassword = AccountTestHost.Password,
+            Email = "long@test.example", PhoneNumber = "09171234567", DateOfBirth = new DateOnly(2000, 1, 1), Password = AccountTestHost.Password, ConfirmPassword = AccountTestHost.Password,
             Role = UserRole.Adopter, ValidId = new FakeFile(), AcceptTerms = true,
         };
 

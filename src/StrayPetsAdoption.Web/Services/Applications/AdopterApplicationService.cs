@@ -11,13 +11,21 @@ namespace StrayPetsAdoption.Web.Services.Applications;
 public class AdopterApplicationService(
     ApplicationDbContext db,
     IPhilippineAddressDirectory addresses,
-    IAdoptionNotifier notifier) : IAdopterApplicationService
+    IAdoptionNotifier notifier,
+    TimeProvider? timeProvider = null) : IAdopterApplicationService
 {
+    private TimeProvider Clock => timeProvider ?? TimeProvider.System;
     public async Task<ApplyResult> CheckAsync(int petId, string adopterId) => await EvaluateAsync(
         await db.Pets.AsNoTracking().SingleOrDefaultAsync(p => p.Id == petId), adopterId);
 
     public async Task<ApplyResult> ApplyAsync(int petId, string adopterId, ApplicationDetails details)
     {
+        // The ZIP code is checked here too, not only by the form: nothing reaches the database unnormalized.
+        if (PhilippineZipCode.NormalizeOrNull(details.Address.PostalCode) is not { } postalCode)
+        {
+            return ApplyResult.InvalidPostalCode;
+        }
+
         // The address is checked against the PSGC list and stored with its official spelling.
         var place = addresses.Resolve(
             details.Address.Region, details.Address.Province, details.Address.CityOrMunicipality, details.Address.Barangay);
@@ -49,7 +57,7 @@ public class AdopterApplicationService(
                 CityOrMunicipality = city,
                 Barangay = barangay,
                 StreetAddress = details.Address.StreetAddress,
-                PostalCode = details.Address.PostalCode,
+                PostalCode = postalCode,
             };
             db.AdoptionApplications.Add(application);
             pet!.SyncStatusWithApplications(hasPendingApplications: true);
@@ -67,6 +75,10 @@ public class AdopterApplicationService(
                 // The database's one-pending-application rule decided; the lock makes this a last line of defense.
                 return ApplyResult.AlreadyPending;
             }
+
+            // Open a private chat right away so the adopter and rescuer can discuss while the application is pending.
+            db.AdoptionConversations.Add(AdoptionConversation.StartPendingFor(application, pet!.RescuerId, Clock.GetUtcNow()));
+            await db.SaveChangesAsync();
 
             await transaction.CommitAsync();
             applicationId = application.Id;
@@ -111,6 +123,60 @@ public class AdopterApplicationService(
         profile.StreetAddress = application.StreetAddress;
         profile.PostalCode = application.PostalCode;
         profile.ContactNumber ??= application.ContactNumber;
+    }
+
+    public Task<AdoptionApplication?> FindForEditAsync(int applicationId, string adopterId) => db.AdoptionApplications
+        .IncludingRemovedPets()
+        .AsNoTracking()
+        .Include(a => a.Pet)
+        .SingleOrDefaultAsync(a => a.Id == applicationId && a.AdopterId == adopterId);
+
+    public async Task<ApplicationChangeResult> UpdateAsync(int applicationId, string adopterId, ApplicationDetails details)
+    {
+        // Checked and normalized here as in ApplyAsync, so an edit stores a ZIP code exactly as an application does.
+        if (PhilippineZipCode.NormalizeOrNull(details.Address.PostalCode) is not { } postalCode)
+        {
+            return ApplicationChangeResult.InvalidPostalCode;
+        }
+
+        var place = addresses.Resolve(
+            details.Address.Region, details.Address.Province, details.Address.CityOrMunicipality, details.Address.Barangay);
+        if (place is not var (region, province, city, barangay))
+        {
+            return ApplicationChangeResult.InvalidAddress;
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        var target = await db.LockPetOfApplicationAsync(applicationId, a => a.AdopterId == adopterId);
+        if (target is not var (_, application))
+        {
+            return ApplicationChangeResult.NotFound;
+        }
+
+        if (!application.TryUpdateDetails(
+            details.Reason,
+            details.LivingSituation,
+            details.OtherPets,
+            details.ContactNumber,
+            region,
+            province,
+            city,
+            barangay,
+            details.Address.StreetAddress,
+            postalCode))
+        {
+            return ApplicationChangeResult.NotPending;
+        }
+
+        if (details.SaveToProfile)
+        {
+            await SaveToProfileAsync(adopterId, application);
+        }
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return ApplicationChangeResult.Success;
     }
 
     public async Task<ApplicationChangeResult> WithdrawAsync(int applicationId, string adopterId)

@@ -30,15 +30,34 @@ public class AccountService(
             return RegistrationResult.Failed(TermsRequiredMessage);
         }
 
+        var phoneNumber = PhilippineMobileNumber.Normalize(request.PhoneNumber);
+        if (!PhilippineMobileNumber.IsValid(phoneNumber))
+        {
+            return RegistrationResult.Failed(PhilippineMobileNumber.InvalidMessage);
+        }
+
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        if (request.DateOfBirth is not { } dob)
+        {
+            return RegistrationResult.Failed(AgeRequirement.RequiredMessage);
+        }
+
+        if (!AgeRequirement.IsEligible(dob, today, out var ageError))
+        {
+            return RegistrationResult.Failed(ageError!);
+        }
+
         var email = request.Email.Trim();
         var user = new ApplicationUser
         {
             UserName = email,
             Email = email,
+            PhoneNumber = phoneNumber,
             FullName = string.Empty, // set from the parts just below
             Role = request.Role,
         };
         user.SetName(request.GivenName, request.Surname, request.Suffix);
+        user.SetDateOfBirth(dob);
         user.AcceptTerms(LegalTerms.CurrentVersion, timeProvider.GetUtcNow());
 
         // Checked before any upload is processed.

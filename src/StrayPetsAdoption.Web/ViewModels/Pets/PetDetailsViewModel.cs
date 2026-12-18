@@ -9,4 +9,5 @@ public record PetDetailsViewModel(
     bool CanApply,
     SavedPets.HeartContext Hearts,
     int SaveCount = 0,
-    IReadOnlyList<PetQuestion>? Questions = null);
+    IReadOnlyList<PetQuestion>? Questions = null,
+    ApplicationUser? Viewer = null);

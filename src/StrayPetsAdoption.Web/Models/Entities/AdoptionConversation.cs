@@ -6,6 +6,10 @@ namespace StrayPetsAdoption.Web.Models.Entities;
 /// </summary>
 public class AdoptionConversation
 {
+    public const string PendingWelcomeText =
+        "An adoption application is pending review. Use this private chat to ask questions, discuss care details, " +
+        "or arrange a meet-and-greet. Never send money before you meet.";
+
     public const string WelcomeText =
         "Congratulations on the adoption! Use this chat to arrange the handover: agree on a day, time and a safe, " +
         "public meeting place, and ask about food, vaccinations and medicines. Never send money before you meet.";
@@ -36,6 +40,22 @@ public class AdoptionConversation
 
     public IReadOnlyCollection<ChatMessage> Messages => _messages;
 
+    /// <summary>A conversation for a pending application, opened with a pre-approval welcome message.</summary>
+    public static AdoptionConversation StartPendingFor(AdoptionApplication application, string rescuerId, DateTimeOffset now)
+    {
+        var conversation = new AdoptionConversation
+        {
+            AdoptionApplicationId = application.Id,
+            PetId = application.PetId,
+            AdopterId = application.AdopterId,
+            RescuerId = rescuerId,
+            CreatedAt = now,
+            LastMessageAt = now,
+        };
+        conversation._messages.Add(ChatMessage.System(PendingWelcomeText, now));
+        return conversation;
+    }
+
     /// <summary>A conversation for a just-approved application, opened with the welcome message.</summary>
     public static AdoptionConversation StartFor(AdoptionApplication application, string rescuerId, DateTimeOffset now)
     {
@@ -50,6 +70,13 @@ public class AdoptionConversation
         };
         conversation._messages.Add(ChatMessage.System(WelcomeText, now));
         return conversation;
+    }
+
+    /// <summary>Appends a platform notice (for example when a pending application is approved).</summary>
+    public void AddSystemMessage(string body, DateTimeOffset now)
+    {
+        _messages.Add(ChatMessage.System(body, now));
+        LastMessageAt = now;
     }
 
     public bool IsParticipant(string userId) => userId == AdopterId || userId == RescuerId;

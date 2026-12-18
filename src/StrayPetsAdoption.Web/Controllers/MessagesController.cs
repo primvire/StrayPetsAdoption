@@ -24,14 +24,14 @@ public class MessagesController(IChatService chat, IAdoptionUpdateService? updat
 
     private bool IsAdmin => User.IsInRole(AppRoles.Admin);
 
-    [HttpGet("/Messages")]
+    [HttpGet("/messages")]
     public async Task<IActionResult> Index(string? search, string? show, int pageNumber = 1)
     {
         var unreadOnly = string.Equals(show, "unread", StringComparison.OrdinalIgnoreCase);
         return View(new InboxViewModel(await chat.InboxAsync(UserId, search, unreadOnly, pageNumber), search, unreadOnly));
     }
 
-    [HttpGet("/Messages/{id:int}")]
+    [HttpGet("/messages/{id:int}")]
     public async Task<IActionResult> Conversation(int id, long? beforeId = null)
     {
         var thread = await chat.OpenAsync(id, UserId, IsAdmin);
@@ -51,7 +51,7 @@ public class MessagesController(IChatService chat, IAdoptionUpdateService? updat
     }
 
     /// <summary>Loads an earlier page of messages strictly before <paramref name="beforeId"/>.</summary>
-    [HttpGet("/Messages/{id:int}/Older")]
+    [HttpGet("/messages/{id:int}/older")]
     public async Task<IActionResult> Older(int id, long beforeId)
     {
         var page = await chat.GetPageAsync(id, UserId, IsAdmin, beforeId);
@@ -64,7 +64,7 @@ public class MessagesController(IChatService chat, IAdoptionUpdateService? updat
     }
 
     /// <summary>Polled by the page while it is visible: messages after <paramref name="after"/>, and what was seen.</summary>
-    [HttpGet("/Messages/{id:int}/Poll")]
+    [HttpGet("/messages/{id:int}/poll")]
     public async Task<IActionResult> Poll(int id, long after = 0)
     {
         var messages = await chat.GetMessagesAsync(id, UserId, IsAdmin, after);
@@ -77,7 +77,7 @@ public class MessagesController(IChatService chat, IAdoptionUpdateService? updat
         return Json(new { messages, canSend = thread?.CanSend == true, seenUpTo = await chat.SeenUpToAsync(id, UserId) });
     }
 
-    [HttpPost("/Messages/{id:int}/Send"), RequestSizeLimit(MaxSendBytes), EnableRateLimiting(AuthRateLimiting.ChatPolicyName)]
+    [HttpPost("/messages/{id:int}/send"), RequestSizeLimit(MaxSendBytes), EnableRateLimiting(AuthRateLimiting.ChatPolicyName)]
     public async Task<IActionResult> Send(int id, SendMessageForm form)
     {
         var result = ModelState.IsValid
@@ -108,10 +108,10 @@ public class MessagesController(IChatService chat, IAdoptionUpdateService? updat
         return RedirectToAction(nameof(Conversation), new { id });
     }
 
-    [HttpPost("/Messages/{id:int}/Read")]
+    [HttpPost("/messages/{id:int}/read")]
     public async Task<IActionResult> Read(int id) => Json(new { marked = await chat.MarkReadAsync(id, UserId) });
 
-    [HttpPost("/Messages/{id:int}/Updates"), RequestSizeLimit(MaxSendBytes), EnableRateLimiting(AuthRateLimiting.ChatPolicyName)]
+    [HttpPost("/messages/{id:int}/updates"), RequestSizeLimit(MaxSendBytes), EnableRateLimiting(AuthRateLimiting.ChatPolicyName)]
     public async Task<IActionResult> PostUpdate(int id, AdoptionMilestone milestone, string? note, IFormFile? photo)
     {
         if (updates is null)
@@ -132,7 +132,7 @@ public class MessagesController(IChatService chat, IAdoptionUpdateService? updat
     }
 
     /// <summary>A chat photo, only for the conversation's participants and administrators.</summary>
-    [HttpGet("/Messages/Photo/{fileName}")]
+    [HttpGet("/messages/photo/{fileName}")]
     public async Task<IActionResult> Photo(string fileName)
     {
         var path = await chat.FindPhotoFileAsync(fileName, UserId, IsAdmin);

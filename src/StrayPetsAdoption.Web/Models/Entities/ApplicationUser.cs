@@ -38,6 +38,11 @@ public class ApplicationUser : IdentityUser, IHasCreatedAt
     /// <summary>When the member agreed to the Terms of Service and Privacy Policy; null for accounts created before.</summary>
     public DateTimeOffset? AcceptedTermsAt { get; private set; }
 
+    /// <summary>Date of birth collected at registration to enforce the 18+ age requirement; null for older accounts.</summary>
+    public DateOnly? DateOfBirth { get; private set; }
+
+    public void SetDateOfBirth(DateOnly dateOfBirth) => DateOfBirth = dateOfBirth;
+
     /// <summary>The <see cref="Common.LegalTerms"/> version agreed to.</summary>
     public string? TermsVersion { get; private set; }
 
@@ -244,6 +249,7 @@ public class ApplicationUser : IdentityUser, IHasCreatedAt
         EmailConfirmed = false;
         PhoneNumber = null;
         PhoneNumberConfirmed = false;
+        DateOfBirth = null;
         PasswordHash = null;
         LockoutEnabled = true;
         LockoutEnd = DateTimeOffset.MaxValue;

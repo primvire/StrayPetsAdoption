@@ -8,7 +8,7 @@
 }
 @if (state == HeartState.SignIn)
 {
-    <a class="btn btn-light heart-btn shadow-sm" href="/Account/Login?ReturnUrl=@Uri.EscapeDataString(returnUrl)"
+    <a class="btn btn-light heart-btn shadow-sm" href="/login?ReturnUrl=@Uri.EscapeDataString(returnUrl)"
        aria-label="Log in to save @pet.Name" title="Log in to save">&#9825;</a>
 }
 else if (state != HeartState.Hidden)

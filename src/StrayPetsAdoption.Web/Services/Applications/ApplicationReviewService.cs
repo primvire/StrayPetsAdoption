@@ -58,8 +58,17 @@ public class ApplicationReviewService(ApplicationDbContext db, IAdoptionNotifier
 
         pet.MarkAdopted();
 
-        // In the same transaction, so the approval email's chat link works the moment it arrives.
-        db.AdoptionConversations.Add(AdoptionConversation.StartFor(application, pet.RescuerId, timeProvider.GetUtcNow()));
+        // Reuse the pending-application chat if it was already opened; otherwise start one now.
+        var existingConversation = await db.AdoptionConversations
+            .SingleOrDefaultAsync(c => c.AdoptionApplicationId == application.Id);
+        if (existingConversation is not null)
+        {
+            existingConversation.AddSystemMessage(AdoptionConversation.WelcomeText, timeProvider.GetUtcNow());
+        }
+        else
+        {
+            db.AdoptionConversations.Add(AdoptionConversation.StartFor(application, pet.RescuerId, timeProvider.GetUtcNow()));
+        }
         try
         {
             await db.SaveChangesAsync();

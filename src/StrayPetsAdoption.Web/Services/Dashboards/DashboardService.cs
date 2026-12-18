@@ -17,7 +17,13 @@ public record RescuerSummary(int PendingApplications, int UnreadMessages, int Av
 /// <param name="PendingVerifications">Members with an ID or shelter certificate waiting for review.</param>
 /// <param name="PendingApplications">Applications waiting for a rescuer's decision, across the platform.</param>
 /// <param name="ListingsAwaitingReview">Listings sent for review that an administrator must approve or reject.</param>
-public record AdminSummary(int SuspendedUsers, int ActiveListings, int PendingVerifications, int PendingApplications, int ListingsAwaitingReview = 0);
+public record AdminSummary(
+    int SuspendedUsers,
+    int ActiveListings,
+    int PendingVerifications,
+    int PendingApplications,
+    int ListingsAwaitingReview = 0,
+    int OpenAccountReports = 0);
 
 /// <summary>Counts for the status cards. Read-only queries; nothing is tracked or changed.</summary>
 public interface IDashboardService
@@ -61,5 +67,8 @@ public class DashboardService(ApplicationDbContext db, IChatService chat) : IDas
         await db.Pets
             .IncludingRemovedPets()
             .AsNoTracking()
-            .CountAsync(p => p.ListingStatus == ListingStatus.PendingReview && !p.IsArchived && !p.IsRemovedByAdmin));
+            .CountAsync(p => p.ListingStatus == ListingStatus.PendingReview && !p.IsArchived && !p.IsRemovedByAdmin),
+        await db.AccountReports
+            .AsNoTracking()
+            .CountAsync(r => r.Status == AccountReportStatus.Open));
 }

@@ -103,6 +103,34 @@ public class PetQuestionTests : IDisposable
         Assert.Empty(await service.ListForPetAsync(pet.Id, null));
     }
 
+    [Fact]
+    public async Task Questions_viewer_and_pet_details_load_profile_avatars()
+    {
+        var rescuer = await _database.AddUserAsync(UserRole.Rescuer);
+        var asker = await _database.AddUserAsync(UserRole.Adopter);
+        var pet = await _database.AddPetAsync(rescuer, "Milo");
+
+        await using (var db = _database.CreateContext())
+        {
+            db.UserProfiles.AddRange(
+                new UserProfile { UserId = rescuer.Id, AvatarUrl = "/uploads/avatars/rescuer.png" },
+                new UserProfile { UserId = asker.Id, AvatarUrl = "/uploads/avatars/asker.png" });
+            await db.SaveChangesAsync();
+
+            Assert.Equal(QuestionActionStatus.Succeeded, (await Questions(db).AskAsync(pet.Id, asker.Id, "Is he friendly?")).Status);
+        }
+
+        await using var readDb = _database.CreateContext();
+        var questions = Questions(readDb);
+        var item = Assert.Single(await questions.ListForPetAsync(pet.Id, viewerId: asker.Id));
+        var viewer = await questions.FindViewerAsync(asker.Id);
+        var loadedPet = await new PetCatalogService(readDb).FindAsync(pet.Id, asker.Id);
+
+        Assert.Equal("/uploads/avatars/asker.png", item.Asker?.Profile?.AvatarUrl);
+        Assert.Equal("/uploads/avatars/asker.png", viewer?.Profile?.AvatarUrl);
+        Assert.Equal("/uploads/avatars/rescuer.png", loadedPet?.Rescuer?.Profile?.AvatarUrl);
+    }
+
     private PetQuestionService Questions(ApplicationDbContext db) => new(db, _database.Notifier, _database.Clock);
 
     public void Dispose() => _database.Dispose();

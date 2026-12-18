@@ -14,6 +14,9 @@ public enum ApplyResult
 
     /// <summary>The region, province, city or municipality and barangay do not match the PSGC list.</summary>
     InvalidAddress,
+
+    /// <summary>The ZIP code is not four digits (PHLPost), even after spaces are removed.</summary>
+    InvalidPostalCode,
 }
 
 public enum ApplicationChangeResult
@@ -23,4 +26,6 @@ public enum ApplicationChangeResult
     NotPending,
     PetUnavailable,
     AdopterSuspended,
+    InvalidAddress,
+    InvalidPostalCode,
 }
