@@ -31,6 +31,7 @@ public class ListingModerationService(
         .IncludingRemovedPets()
         .AsNoTracking()
         .Include(p => p.Rescuer)
+        .Include(p => p.Photos)
         .Where(p => p.ListingStatus == ListingStatus.PendingReview && !p.IsArchived && !p.IsRemovedByAdmin)
         .OrderBy(p => p.SubmittedForReviewAt) // oldest first: first come, first reviewed
         .ThenBy(p => p.Id)
