@@ -34,11 +34,11 @@ public sealed class AccountLifecyclePhase5Tests : IDisposable
         // Admin cannot access member account deletion endpoint.
         new LoginPage(_adminSession).Login(_settings.AdminEmail, _settings.AdminPassword);
         _adminSession.GoTo("/Profile/Delete");
-        _adminSession.WaitUntil(d => d.Url.Contains("/Account/AccessDenied", StringComparison.OrdinalIgnoreCase),
+        _adminSession.WaitUntil(d => d.Url.Contains("/access-denied", StringComparison.OrdinalIgnoreCase),
             "Admin accessing /Profile/Delete must receive Access Denied.");
 
         // 1. Register & email-verify fresh adopter.
-        new RegisterPage(_memberSession).Register("Marco", "Lopez", null, initialEmail, initialPass, "Adopter", _files.ValidIdPng);
+        new RegisterPage(_memberSession).Register("Marco", "Lopez", null, initialEmail, initialPass, "Adopter", _files.ValidIdPng, _files.IdSelfiePng);
         var signupOtp = await _helper.TryReadOtpFromLogAsync(initialEmail);
         if (signupOtp is not null)
         {

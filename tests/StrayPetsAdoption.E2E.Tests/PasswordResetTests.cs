@@ -52,7 +52,7 @@ public sealed class PasswordResetWorkflowFixture : IDisposable
             account.Email,
             InitialPassword,
             account.Role,
-            Files.ValidIdPng);
+            Files.ValidIdPng, Files.IdSelfiePng);
 
         if (!confirmEmail)
         {
@@ -153,19 +153,19 @@ public sealed class PasswordResetTests(PasswordResetWorkflowFixture fixture)
         verifyPage.Open();
         var wrongCodeError = verifyPage.SubmitCodeExpectingError(fixture.Adopter1.Email, wrongCode);
         Assert.Contains("The code is invalid or has expired.", wrongCodeError);
-        Assert.Contains("/Password/VerifyCode", fixture.PrimarySession.Driver.Url, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("/verify-reset", fixture.PrimarySession.Driver.Url, StringComparison.OrdinalIgnoreCase);
         RetestRecorder.RecordPassed(fixture.PrimarySession, 6, "PWD-03", "WrongResetCodeRefused",
             $"Wrong reset code '{wrongCode}' refused with '{wrongCodeError}'.");
 
-        // PWD-04: Open /Password/Reset in a fresh private window -> sent back to Forgot password.
+        // PWD-04: Open /reset-password in a fresh private window -> sent back to Forgot password.
         using (var freshWindow = new BrowserSession(fixture.Settings))
         {
-            freshWindow.GoTo("/Password/Reset");
+            freshWindow.GoTo("/reset-password");
             freshWindow.WaitUntil(
-                d => d.Url.Contains("/Password/Forgot", StringComparison.OrdinalIgnoreCase),
-                "Expected /Password/Reset without active reset session to redirect to /Password/Forgot");
+                d => d.Url.Contains("/forgot-password", StringComparison.OrdinalIgnoreCase),
+                "Expected /reset-password without active reset session to redirect to /forgot-password");
             RetestRecorder.RecordPassed(freshWindow, 6, "PWD-04", "DirectResetRedirectsForgot",
-                "Opening /Password/Reset without verified code session redirected to /Password/Forgot.");
+                "Opening /reset-password without verified code session redirected to /forgot-password.");
         }
 
         // PWD-05: Enter the correct code, then try a weak password and mismatched ones. Both refused.
@@ -173,16 +173,16 @@ public sealed class PasswordResetTests(PasswordResetWorkflowFixture fixture)
 
         var shortPasswordError = resetPage.SubmitExpectingFailure("Ab1!", "Ab1!");
         Assert.False(string.IsNullOrWhiteSpace(shortPasswordError));
-        Assert.Contains("/Password/Reset", fixture.PrimarySession.Driver.Url, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("/reset-password", fixture.PrimarySession.Driver.Url, StringComparison.OrdinalIgnoreCase);
 
         var weakPolicyError = resetPage.SubmitExpectingFailure("abcdefgh", "abcdefgh", expectServerPost: true);
         Assert.False(string.IsNullOrWhiteSpace(weakPolicyError));
-        Assert.Contains("/Password/Reset", fixture.PrimarySession.Driver.Url, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("/reset-password", fixture.PrimarySession.Driver.Url, StringComparison.OrdinalIgnoreCase);
         var pwd05WeakShot = RetestRecorder.Capture(fixture.PrimarySession, 6, "PWD-05", "WeakPasswordRefused");
 
         var mismatchError = resetPage.SubmitExpectingFailure(fixture.NewPassword, "MismatchPass123!");
         Assert.Contains("The passwords do not match.", mismatchError);
-        Assert.Contains("/Password/Reset", fixture.PrimarySession.Driver.Url, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("/reset-password", fixture.PrimarySession.Driver.Url, StringComparison.OrdinalIgnoreCase);
         RetestRecorder.RecordPassed(fixture.PrimarySession, 6, "PWD-05", "MismatchedPasswordsRefused",
             $"Weak ('{weakPolicyError}') and mismatched ('{mismatchError}') passwords were both refused on Reset.",
             pwd05WeakShot);
@@ -196,8 +196,8 @@ public sealed class PasswordResetTests(PasswordResetWorkflowFixture fixture)
         // PWD-07: Click anything in the second browser -> old session has ended.
         fixture.SecondSession.ClickAndWaitForReload(By.CssSelector("a.topnav-link[href*='/AdoptionApplications']"));
         fixture.SecondSession.WaitUntil(
-            d => d.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase),
-            "Expected second browser session to be signed out and redirected to /Account/Login after password reset");
+            d => d.Url.Contains("/login", StringComparison.OrdinalIgnoreCase),
+            "Expected second browser session to be signed out and redirected to /login after password reset");
         Assert.Empty(fixture.SecondSession.Driver.FindElements(By.CssSelector("button.account-btn")));
         RetestRecorder.RecordPassed(fixture.SecondSession, 6, "PWD-07", "SecondBrowserSessionEnded",
             "Existing logged-in second browser session was invalidated on next click after password reset.");
@@ -220,7 +220,7 @@ public sealed class PasswordResetTests(PasswordResetWorkflowFixture fixture)
         replayPage.Open();
         var replayError = replayPage.SubmitCodeExpectingError(fixture.Adopter1.Email, realCode);
         Assert.Contains("The code is invalid or has expired.", replayError);
-        Assert.Contains("/Password/VerifyCode", fixture.PrimarySession.Driver.Url, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("/verify-reset", fixture.PrimarySession.Driver.Url, StringComparison.OrdinalIgnoreCase);
         RetestRecorder.RecordPassed(fixture.PrimarySession, 6, "PWD-09", "UsedResetCodeReplayRefused",
             $"Replaying used reset code refused with '{replayError}'.");
     }

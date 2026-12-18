@@ -63,7 +63,7 @@ public sealed class EmailsAndModerationFixture : IDisposable
             account.Email,
             Password,
             account.Role,
-            Files.ValidIdPng);
+            Files.ValidIdPng, Files.IdSelfiePng);
 
         var otp = await Helper.TryReadOtpFromLogAsync(account.Email);
         if (otp is not null)
@@ -304,7 +304,7 @@ public sealed partial class EmailsAndModerationTests(EmailsAndModerationFixture 
             foreach (var adminPath in new[] { "/Admin/Users", "/Admin/Listings", "/Admin/Verifications" })
             {
                 fx.Adopter1Session.GoTo(adminPath);
-                fx.Adopter1Session.WaitUntil(d => d.Url.Contains("/Account/AccessDenied", StringComparison.OrdinalIgnoreCase),
+                fx.Adopter1Session.WaitUntil(d => d.Url.Contains("/access-denied", StringComparison.OrdinalIgnoreCase),
                     $"MOD-09: Member should get Access Denied on {adminPath}.");
             }
             RetestRecorder.RecordPassed(fx.Adopter1Session, 5, "MOD-09", "MemberAdminPagesAccessDenied",
@@ -331,7 +331,7 @@ public sealed partial class EmailsAndModerationTests(EmailsAndModerationFixture 
 
             // MOD-03: Signed-in Rescuer 1's next navigation ends the session (redirect to Login).
             fx.Rescuer1Session.GoTo("/MyPets");
-            fx.Rescuer1Session.WaitUntil(d => d.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase),
+            fx.Rescuer1Session.WaitUntil(d => d.Url.Contains("/login", StringComparison.OrdinalIgnoreCase),
                 "MOD-03: Suspended user's next click should end session.");
             RetestRecorder.RecordPassed(fx.Rescuer1Session, 5, "MOD-03", "SuspendedSessionEndedOnClick",
                 "Signed-in Rescuer 1 was logged out immediately on next navigation after suspension.");
