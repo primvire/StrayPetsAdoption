@@ -1455,8 +1455,35 @@ a.stat-card:hover .card-body > :first-child { transform: scale(1.08); color: var
   .pet-card, .band-card { transform: none !important; }
 }
 
-/* Verification uploads (registration and profile): a flat card and straight previews of the chosen images. */
-.id-upload-card > legend { float: none; width: auto; padding: 0; }
+/* Verification uploads (registration and profile): a flat, stroke-only card and straight previews of the chosen
+   images. The legend is floated across the full width (as Bootstrap's reboot does), so it becomes a header row
+   inside the border instead of sitting on top of it. No shadows, no gradients. */
+.id-upload-card {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  border: 1.5px solid var(--butter-deep);
+  border-radius: 14px;
+  box-shadow: none;
+  overflow: hidden;
+}
+.id-upload-card > .id-upload-card-header {
+  float: left;
+  width: 100%;
+  margin: 0;
+  padding: .7rem 1rem;
+  background: var(--butter);
+  border-bottom: 1.5px solid var(--butter-deep);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.id-upload-card > .id-upload-card-body {
+  clear: left;
+  padding: 1rem;
+}
 .id-upload-preview {
   display: block;
   max-width: 100%;
