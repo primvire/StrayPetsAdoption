@@ -13,6 +13,12 @@ public interface IAdopterApplicationService
 
     Task<ApplyResult> ApplyAsync(int petId, string adopterId, ApplicationDetails details);
 
+    /// <summary>Returns the adopter's application with its pet for editing, or null if not found or owned by someone else.</summary>
+    Task<AdoptionApplication?> FindForEditAsync(int applicationId, string adopterId);
+
+    /// <summary>Updates a pending application's details and address; refuses non-pending applications.</summary>
+    Task<ApplicationChangeResult> UpdateAsync(int applicationId, string adopterId, ApplicationDetails details);
+
     Task<ApplicationChangeResult> WithdrawAsync(int applicationId, string adopterId);
 
     Task<IReadOnlyList<AdoptionApplication>> ListAsync(string adopterId);

@@ -113,6 +113,54 @@ public class AdopterApplicationService(
         profile.ContactNumber ??= application.ContactNumber;
     }
 
+    public Task<AdoptionApplication?> FindForEditAsync(int applicationId, string adopterId) => db.AdoptionApplications
+        .IncludingRemovedPets()
+        .AsNoTracking()
+        .Include(a => a.Pet)
+        .SingleOrDefaultAsync(a => a.Id == applicationId && a.AdopterId == adopterId);
+
+    public async Task<ApplicationChangeResult> UpdateAsync(int applicationId, string adopterId, ApplicationDetails details)
+    {
+        var place = addresses.Resolve(
+            details.Address.Region, details.Address.Province, details.Address.CityOrMunicipality, details.Address.Barangay);
+        if (place is not var (region, province, city, barangay))
+        {
+            return ApplicationChangeResult.InvalidAddress;
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        var target = await db.LockPetOfApplicationAsync(applicationId, a => a.AdopterId == adopterId);
+        if (target is not var (_, application))
+        {
+            return ApplicationChangeResult.NotFound;
+        }
+
+        if (!application.TryUpdateDetails(
+            details.Reason,
+            details.LivingSituation,
+            details.OtherPets,
+            details.ContactNumber,
+            region,
+            province,
+            city,
+            barangay,
+            details.Address.StreetAddress,
+            details.Address.PostalCode))
+        {
+            return ApplicationChangeResult.NotPending;
+        }
+
+        if (details.SaveToProfile)
+        {
+            await SaveToProfileAsync(adopterId, application);
+        }
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return ApplicationChangeResult.Success;
+    }
+
     public async Task<ApplicationChangeResult> WithdrawAsync(int applicationId, string adopterId)
     {
         await using var transaction = await db.Database.BeginTransactionAsync();

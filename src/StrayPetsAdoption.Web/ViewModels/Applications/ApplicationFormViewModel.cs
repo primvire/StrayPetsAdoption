@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Applications;
 
@@ -7,6 +8,10 @@ namespace StrayPetsAdoption.Web.ViewModels.Applications;
 
 public class ApplicationFormViewModel
 {
+    /// <summary>Edit only; set by the controller.</summary>
+    [ValidateNever]
+    public int? ApplicationId { get; set; }
+
     public int PetId { get; set; }
 
     /// <summary>Display only; set by the controller.</summary>
@@ -67,6 +72,25 @@ public class ApplicationFormViewModel
         }
 
         SaveToProfile = !prefill.ProfileHasAddress;
+    }
+
+    /// <summary>Copies an existing pending application into the form for editing.</summary>
+    public void CopyFrom(AdoptionApplication application)
+    {
+        ApplicationId = application.Id;
+        PetId = application.PetId;
+        PetName = application.Pet?.Name ?? string.Empty;
+        Reason = application.Reason;
+        LivingSituation = application.LivingSituation;
+        OtherPets = application.OtherPets;
+        ContactNumber = application.ContactNumber;
+        Region = application.Region ?? string.Empty;
+        Province = application.Province ?? string.Empty;
+        CityOrMunicipality = application.CityOrMunicipality ?? string.Empty;
+        Barangay = application.Barangay ?? string.Empty;
+        StreetAddress = application.StreetAddress ?? string.Empty;
+        PostalCode = application.PostalCode ?? string.Empty;
+        SaveToProfile = false;
     }
 
     /// <summary>Call only when model validation has passed.</summary>

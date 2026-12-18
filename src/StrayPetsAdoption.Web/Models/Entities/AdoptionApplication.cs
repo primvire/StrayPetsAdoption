@@ -45,6 +45,37 @@ public class AdoptionApplication : AuditableEntity
 
     public bool TryWithdraw() => TryLeavePending(ApplicationStatus.Withdrawn);
 
+    /// <summary>Updates answers on a pending application; approved, rejected and withdrawn applications are final.</summary>
+    public bool TryUpdateDetails(
+        string reason,
+        string livingSituation,
+        string? otherPets,
+        string contactNumber,
+        string region,
+        string province,
+        string cityOrMunicipality,
+        string barangay,
+        string streetAddress,
+        string postalCode)
+    {
+        if (Status != ApplicationStatus.Pending)
+        {
+            return false;
+        }
+
+        Reason = reason;
+        LivingSituation = livingSituation;
+        OtherPets = otherPets;
+        ContactNumber = contactNumber;
+        Region = region;
+        Province = province;
+        CityOrMunicipality = cityOrMunicipality;
+        Barangay = barangay;
+        StreetAddress = streetAddress;
+        PostalCode = postalCode;
+        return true;
+    }
+
     /// <summary>Only pending applications can change; every other status is final.</summary>
     private bool TryLeavePending(ApplicationStatus next)
     {

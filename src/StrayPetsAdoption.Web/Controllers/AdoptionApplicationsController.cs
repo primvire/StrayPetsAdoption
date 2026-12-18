@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StrayPetsAdoption.Web.Models.Common;
+using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Applications;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.ViewModels.Applications;
@@ -65,6 +66,68 @@ public class AdoptionApplicationsController(
         }
 
         TempData[TempDataKeys.StatusMessage] = "Your application was submitted.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var application = await applications.FindForEditAsync(id, AdopterId);
+        if (application is null)
+        {
+            return NotFound();
+        }
+
+        if (application.Status != ApplicationStatus.Pending)
+        {
+            TempData[TempDataKeys.StatusMessage] = "Only pending applications can be edited.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var model = new ApplicationFormViewModel();
+        model.CopyFrom(application);
+        return View(model);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Edit(int id, ApplicationFormViewModel model)
+    {
+        var existing = await applications.FindForEditAsync(id, AdopterId);
+        if (existing is null)
+        {
+            return NotFound();
+        }
+
+        if (existing.Status != ApplicationStatus.Pending)
+        {
+            TempData[TempDataKeys.StatusMessage] = "Only pending applications can be edited.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        model.ApplicationId = existing.Id;
+        model.PetId = existing.PetId;
+        model.PetName = existing.Pet?.Name ?? string.Empty;
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var result = await applications.UpdateAsync(id, AdopterId, model.ToDetails());
+        if (result == ApplicationChangeResult.InvalidAddress)
+        {
+            ModelState.AddModelError(nameof(model.Barangay), Services.Addresses.AddressMessages.Mismatch);
+            return View(model);
+        }
+
+        if (result == ApplicationChangeResult.NotFound)
+        {
+            return NotFound();
+        }
+
+        TempData[TempDataKeys.StatusMessage] = result == ApplicationChangeResult.Success
+            ? "Your application was updated."
+            : "Only pending applications can be edited.";
         return RedirectToAction(nameof(Index));
     }
 
