@@ -9,6 +9,7 @@
     var results = Model.Results;
     var criteria = Model.Criteria;
     var heading = criteria.SavedOnly ? "Your saved pets"
+        : criteria.Status == PetStatus.Adopted ? "Adopted archive"
         : criteria.Status == PetStatus.NeedsFoster ? "Urgent fosters"
         : criteria.Species == PetSpecies.Dog ? "Dogs"
         : criteria.Species == PetSpecies.Cat ? "Cats"
@@ -18,7 +19,7 @@
         || criteria.MinAgeMonths is not null || criteria.MaxAgeMonths is not null
         || criteria.Size is not null || criteria.Sex is not null || criteria.SpayedNeutered
         || criteria.Traits.Count > 0 || criteria.Sort != PetSortOrder.Newest
-        || (criteria.Status is not null && criteria.Status != PetStatus.NeedsFoster);
+        || (criteria.Status is not null && criteria.Status != PetStatus.NeedsFoster && criteria.Status != PetStatus.Adopted);
 }
 @section Scripts {
     <script src="~/js/address-cascade.js" asp-append-version="true"></script>
@@ -32,6 +33,10 @@
             </p>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Browse active or archived pets">
+                <a asp-action="Index" class="btn @(criteria.Status != PetStatus.Adopted ? "btn-primary" : "btn-outline-secondary")">Active pets</a>
+                <a asp-action="Index" asp-route-Status="@PetStatus.Adopted" class="btn @(criteria.Status == PetStatus.Adopted ? "btn-primary" : "btn-outline-secondary")">Adopted archive</a>
+            </div>
             <form asp-action="Index" method="get" class="d-inline-flex align-items-center gap-1" id="browse-sort-form">
                 @foreach (var kv in criteria.ToRouteValues(1))
                 {

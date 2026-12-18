@@ -228,6 +228,11 @@ public class PetCatalogService(ApplicationDbContext db, IPhilippineAddressDirect
         {
             query = query.Where(p => p.Status == status);
         }
+        else if (!criteria.SavedOnly)
+        {
+            // Adopted and reunited pets move to the Adopted Archive instead of cluttering active Browse Pets.
+            query = Open(query);
+        }
 
         if (criteria.SpayedNeutered)
         {

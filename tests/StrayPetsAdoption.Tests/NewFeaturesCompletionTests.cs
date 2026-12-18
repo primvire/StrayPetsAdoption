@@ -156,5 +156,31 @@ public class NewFeaturesCompletionTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task Adopted_pets_leave_active_browse_and_move_to_adopted_archive()
+    {
+        var rescuer = await _database.AddUserAsync(UserRole.Rescuer);
+        var adopter = await _database.AddUserAsync(UserRole.Adopter);
+        var openPet = await _database.AddPetAsync(rescuer, "OpenCat");
+        var adoptedPet = await _database.AddPetAsync(rescuer, "AdoptedCat");
+
+        await using (var db = _database.CreateContext())
+        {
+            await _database.Applications(db).ApplyAsync(adoptedPet.Id, adopter.Id, Samples.Application);
+            var appId = await _database.GetApplicationIdAsync(adoptedPet.Id, adopter.Id);
+            Assert.Equal(ApplicationChangeResult.Success, await _database.Reviews(db).ApproveAsync(appId, rescuer.Id));
+        }
+
+        await using var readDb = _database.CreateContext();
+        var catalog = new Web.Services.Pets.PetCatalogService(readDb);
+
+        var activeIds = (await catalog.SearchAsync(new Web.Services.Pets.PetSearchCriteria())).Items.Select(p => p.Id).ToList();
+        Assert.Contains(openPet.Id, activeIds);
+        Assert.DoesNotContain(adoptedPet.Id, activeIds);
+
+        var archivedIds = (await catalog.SearchAsync(new Web.Services.Pets.PetSearchCriteria { Status = PetStatus.Adopted })).Items.Select(p => p.Id).ToList();
+        Assert.Equal([adoptedPet.Id], archivedIds);
+    }
+
     public void Dispose() => _database.Dispose();
 }

@@ -47,6 +47,9 @@ public interface IAdoptionNotifier
 
     /// <summary>Tells a member that an administrator issued a formal warning on their account.</summary>
     Task<bool> UserWarnedAsync(string userId, string reason);
+
+    /// <summary>Tells the adopter when their Happy Tail story is approved or hidden.</summary>
+    Task<bool> HappyTailReviewedAsync(int storyId);
 }
 
 public class AdoptionNotifier(
@@ -63,6 +66,8 @@ public class AdoptionNotifier(
         conversationId is null ? FallbackFollowUpPath : ChatPath(conversationId.Value);
 
     public static string ChatPath(int conversationId) => $"/messages/{conversationId}";
+
+    public static string HappyTailPath(int storyId) => $"/happy-tails/{storyId}";
 
     private AdoptionEmailComposer Composer => new(site.Value.BaseUrl);
 
@@ -300,6 +305,23 @@ public class AdoptionNotifier(
             await emailSender.SendAsync(Composer.UserWarned(user, reason));
             return true;
         }, $"Account warning email for user {userId}");
+
+    public Task<bool> HappyTailReviewedAsync(int storyId) =>
+        TryNotifyAsync(async () =>
+        {
+            var story = await db.HappyTailStories
+                .AsNoTracking()
+                .Include(s => s.SubmittedBy)
+                .Include(s => s.Pet)
+                .SingleOrDefaultAsync(s => s.Id == storyId);
+            if (story?.SubmittedBy is null || story.ReviewedAt is null || story.SubmittedBy.IsSuspended || string.IsNullOrWhiteSpace(story.SubmittedBy.Email))
+            {
+                return false;
+            }
+
+            await emailSender.SendAsync(Composer.HappyTailReviewed(story, story.SubmittedBy));
+            return true;
+        }, $"Happy Tail review email for story {storyId}");
 
     private async Task<bool> TryNotifyAsync(Func<Task<bool>> send, string description)
     {
