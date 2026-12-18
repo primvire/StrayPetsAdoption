@@ -371,6 +371,33 @@ public class AdoptionEmailComposer(string baseUrl)
             [("Edit your Happy Tail", $"{_baseUrl}/happy-tails/share/{story.AdoptionApplicationId}")]);
     }
 
+    /// <summary>To all verified rescuers and shelters: an urgent stray rescue alert was submitted.</summary>
+    public EmailMessage RescueAlertSubmitted(RescueAlert alert, ApplicationUser responder)
+    {
+        var location = string.IsNullOrWhiteSpace(alert.Barangay)
+            ? $"{alert.City} — {alert.Landmark}"
+            : $"{alert.City}, {alert.Barangay} — {alert.Landmark}";
+        var details = new StringBuilder()
+            .AppendLine($"Location: {location}")
+            .AppendLine($"Details: {alert.Description}");
+        if (!string.IsNullOrWhiteSpace(alert.ReporterName))
+        {
+            details.AppendLine($"Reporter: {alert.ReporterName}");
+        }
+        if (!string.IsNullOrWhiteSpace(alert.GuardianContact))
+        {
+            details.AppendLine($"Adult/Guardian contact: {alert.GuardianContact}");
+        }
+
+        return BuildNotice(
+            responder,
+            $"[URGENT] Stray {alert.Species} needs help in {alert.City} — {alert.ConditionSummary}",
+            $"A stray {alert.Species.ToLowerInvariant()} in {alert.City} ({alert.Urgency} urgency) needs immediate help: {alert.ConditionSummary}.",
+            "Rescue Alert Details",
+            details.ToString().TrimEnd(),
+            [("View & Claim Rescue Alert", $"{_baseUrl}/rescue-alerts")]);
+    }
+
     private static EmailMessage BuildNotice(
         ApplicationUser recipient,
         string subject,

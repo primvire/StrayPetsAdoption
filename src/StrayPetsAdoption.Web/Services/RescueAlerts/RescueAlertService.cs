@@ -2,11 +2,15 @@ using Microsoft.EntityFrameworkCore;
 using StrayPetsAdoption.Web.Data;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.Notifications;
 using StrayPetsAdoption.Web.Services.Photos;
 
 namespace StrayPetsAdoption.Web.Services.RescueAlerts;
 
-public class RescueAlertService(ApplicationDbContext db, IPhotoStorage photos) : IRescueAlertService
+public class RescueAlertService(
+    ApplicationDbContext db,
+    IPhotoStorage photos,
+    IAdoptionNotifier? notifier = null) : IRescueAlertService
 {
     public async Task<RescueAlertCreateResult> CreateAsync(
         CreateRescueAlertInput input,
@@ -68,6 +72,11 @@ public class RescueAlertService(ApplicationDbContext db, IPhotoStorage photos) :
 
         db.RescueAlerts.Add(alert);
         await db.SaveChangesAsync(cancellationToken);
+
+        if (notifier is not null)
+        {
+            await notifier.RescueAlertSubmittedAsync(alert.Id);
+        }
 
         return RescueAlertCreateResult.Ok(alert);
     }

@@ -50,6 +50,9 @@ public interface IAdoptionNotifier
 
     /// <summary>Tells the adopter when their Happy Tail story is approved or hidden.</summary>
     Task<bool> HappyTailReviewedAsync(int storyId);
+
+    /// <summary>Tells all verified rescuers and shelters when a new stray rescue alert is submitted.</summary>
+    Task<bool> RescueAlertSubmittedAsync(int alertId);
 }
 
 public class AdoptionNotifier(
@@ -322,6 +325,44 @@ public class AdoptionNotifier(
             await emailSender.SendAsync(Composer.HappyTailReviewed(story, story.SubmittedBy));
             return true;
         }, $"Happy Tail review email for story {storyId}");
+
+    public Task<bool> RescueAlertSubmittedAsync(int alertId) =>
+        TryNotifyAsync(async () =>
+        {
+            var alert = await db.RescueAlerts
+                .AsNoTracking()
+                .SingleOrDefaultAsync(a => a.Id == alertId);
+            if (alert is null)
+            {
+                return false;
+            }
+
+            var candidates = await db.Users
+                .AsNoTracking()
+                .Where(u => (u.Role == UserRole.Rescuer || u.Role == UserRole.Shelter)
+                    && !u.IsSuspended
+                    && u.Email != null && u.Email != "")
+                .ToListAsync();
+
+            var responders = candidates.Where(u => u.IsVerified).ToList();
+            if (responders.Count == 0)
+            {
+                return false;
+            }
+
+            var anySent = false;
+            foreach (var responder in responders)
+            {
+                var sent = await TryNotifyAsync(async () =>
+                {
+                    await emailSender.SendAsync(Composer.RescueAlertSubmitted(alert, responder));
+                    return true;
+                }, $"Urgent rescue alert email #{alertId} to {responder.Email}");
+                anySent |= sent;
+            }
+
+            return anySent;
+        }, $"Urgent rescue alert email for alert {alertId}");
 
     private async Task<bool> TryNotifyAsync(Func<Task<bool>> send, string description)
     {

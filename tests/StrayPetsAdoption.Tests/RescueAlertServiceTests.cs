@@ -1,6 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using StrayPetsAdoption.Tests.Infrastructure;
 using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.Email;
+using StrayPetsAdoption.Web.Services.Notifications;
 using StrayPetsAdoption.Web.Services.RescueAlerts;
 
 namespace StrayPetsAdoption.Tests;
@@ -176,6 +180,55 @@ public class RescueAlertServiceTests : IDisposable
 
             var active = await service.ListActiveAsync(10);
             Assert.DoesNotContain(active, a => a.Id == stale.Id);
+        }
+    }
+
+    [Fact]
+    public async Task Creating_rescue_alert_emails_all_verified_rescuers_and_shelters_only()
+    {
+        var verifiedRescuer = await _database.AddUserAsync(UserRole.Rescuer, verified: true, suspended: false);
+        var verifiedShelter = await _database.AddUserAsync(UserRole.Shelter, verified: true, suspended: false);
+        await using (var setupDb = _database.CreateContext())
+        {
+            var shelterEntity = await setupDb.Users.SingleAsync(u => u.Id == verifiedShelter.Id);
+            shelterEntity.TrySubmitShelterCertificate("Paws Shelter", "cert.pdf");
+            shelterEntity.TryReviewShelter(_database.Admin.Id, rejectionReason: null, _database.Clock.GetUtcNow());
+            await setupDb.SaveChangesAsync();
+        }
+        var unverifiedRescuer = await _database.AddUserAsync(UserRole.Rescuer, verified: false, suspended: false);
+        var suspendedRescuer = await _database.AddUserAsync(UserRole.Rescuer, verified: true, suspended: true);
+        var verifiedAdopter = await _database.AddUserAsync(UserRole.Adopter, verified: true, suspended: false);
+
+        var sender = new CapturingEmailSender();
+        await using var db = _database.CreateContext();
+        var notifier = new AdoptionNotifier(
+            db,
+            sender,
+            Options.Create(new SiteOptions { BaseUrl = "https://furever.example" }),
+            NullLogger<AdoptionNotifier>.Instance);
+        var service = new RescueAlertService(db, new NoPhotoStorage(), notifier);
+
+        var result = await service.CreateAsync(
+            new CreateRescueAlertInput("Cat", RescueAlertUrgency.Critical, "Bleeding kitten", "Needs vet care", "Quezon City", "Commonwealth", "Near market", "Alex", "09171234567", null),
+            null);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(2, sender.Messages.Count);
+        Assert.Contains(sender.Messages, m => m.To == verifiedRescuer.Email && m.Subject.Contains("[URGENT]", StringComparison.Ordinal));
+        Assert.Contains(sender.Messages, m => m.To == verifiedShelter.Email && m.Body.Contains("Needs vet care", StringComparison.Ordinal));
+        Assert.DoesNotContain(sender.Messages, m => m.To == unverifiedRescuer.Email);
+        Assert.DoesNotContain(sender.Messages, m => m.To == suspendedRescuer.Email);
+        Assert.DoesNotContain(sender.Messages, m => m.To == verifiedAdopter.Email);
+    }
+
+    private sealed class CapturingEmailSender : IEmailSender
+    {
+        public List<EmailMessage> Messages { get; } = [];
+
+        public Task SendAsync(EmailMessage message)
+        {
+            Messages.Add(message);
+            return Task.CompletedTask;
         }
     }
 
