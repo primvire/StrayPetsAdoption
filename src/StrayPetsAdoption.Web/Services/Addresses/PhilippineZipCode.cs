@@ -41,9 +41,18 @@ public static class PhilippineZipCode
         return builder.Length == 0 ? null : builder.ToString();
     }
 
-    /// <summary>True for exactly four ASCII digits once normalized.</summary>
+    /// <summary>
+    /// The lowest and highest codes PHLPost assigns. The locator's own table runs from 1011 to 9811; these bounds,
+    /// kept from the first PHLPost check, only turn away codes such as 0000 or 9999 that no post office uses.
+    /// </summary>
+    public const int MinValue = 400;
+    public const int MaxValue = 9899;
+
+    /// <summary>True for exactly four ASCII digits once normalized, within the range PHLPost assigns.</summary>
     public static bool IsValid(string? value) =>
-        Normalize(value) is { Length: Length } normalized && normalized.All(char.IsAsciiDigit);
+        Normalize(value) is { Length: Length } normalized
+        && normalized.All(char.IsAsciiDigit)
+        && int.Parse(normalized, System.Globalization.CultureInfo.InvariantCulture) is >= MinValue and <= MaxValue;
 
     /// <summary>The normalized code, or null when the value is empty or not a valid ZIP code.</summary>
     public static string? NormalizeOrNull(string? value) => IsValid(value) ? Normalize(value) : null;

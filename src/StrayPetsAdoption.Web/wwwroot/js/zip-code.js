@@ -5,6 +5,9 @@
     "use strict";
 
     const LENGTH = 4;
+    // The range PHLPost assigns, as PhilippineZipCode.MinValue/MaxValue on the server (0000 and 9999 are not codes).
+    const MIN_VALUE = 400;
+    const MAX_VALUE = 9899;
 
     /** Spaces removed and full-width digits (０-９) made ASCII; "" when nothing is left. */
     function normalizeZip(value) {
@@ -13,13 +16,16 @@
             .replace(/\s+/g, "");
     }
 
-    /** Four ASCII digits once normalized, as PHLPost ZIP codes are. */
+    /** Four ASCII digits once normalized, within the range PHLPost assigns. */
     function isValidZip(value) {
-        return new RegExp(`^[0-9]{${LENGTH}}$`).test(normalizeZip(value));
+        const normalized = normalizeZip(value);
+        if (!new RegExp(`^[0-9]{${LENGTH}}$`).test(normalized)) return false;
+        const number = Number(normalized);
+        return number >= MIN_VALUE && number <= MAX_VALUE;
     }
 
     if (typeof module !== "undefined" && module.exports) {
-        module.exports = { normalizeZip, isValidZip, LENGTH };
+        module.exports = { normalizeZip, isValidZip, LENGTH, MIN_VALUE, MAX_VALUE };
     }
 
     if (typeof document === "undefined") return;

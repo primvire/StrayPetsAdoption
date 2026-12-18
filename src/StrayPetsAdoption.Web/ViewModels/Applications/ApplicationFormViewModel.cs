@@ -7,7 +7,7 @@ using StrayPetsAdoption.Web.Services.Applications;
 
 namespace StrayPetsAdoption.Web.ViewModels.Applications;
 
-public class ApplicationFormViewModel : IValidatableObject
+public class ApplicationFormViewModel
 {
     /// <summary>Edit only; set by the controller.</summary>
     [ValidateNever]
@@ -122,12 +122,4 @@ public class ApplicationFormViewModel : IValidatableObject
     {
         SaveToProfile = SaveToProfile,
     };
-
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (!string.IsNullOrWhiteSpace(PostalCode) && !PhlPostZipCodes.IsValidForRegion(PostalCode, Region, out var zipError))
-        {
-            yield return new ValidationResult(zipError!, [nameof(PostalCode)]);
-        }
-    }
 }

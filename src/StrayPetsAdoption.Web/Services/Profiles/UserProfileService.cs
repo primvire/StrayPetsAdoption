@@ -39,10 +39,9 @@ public class UserProfileService(ApplicationDbContext db, IPhotoStorage photos, I
         var street = Clean(address.StreetAddress, 200);
         // Normalized (spaces removed, digits made ASCII) before it is checked and stored.
         var postalCode = PhilippineZipCode.Normalize(address.PostalCode);
-        string? zipError = AddressMessages.PostalCode;
-        if (postalCode is not null && (!PhilippineZipCode.IsValid(postalCode) || !PhlPostZipCodes.IsValidForRegion(postalCode, place.Region, out zipError)))
+        if (postalCode is not null && !PhilippineZipCode.IsValid(postalCode))
         {
-            return new ProfileSaveResult(zipError!);
+            return new ProfileSaveResult(AddressMessages.PostalCode);
         }
 
         if (place.Barangay is null && (street is not null || postalCode is not null))

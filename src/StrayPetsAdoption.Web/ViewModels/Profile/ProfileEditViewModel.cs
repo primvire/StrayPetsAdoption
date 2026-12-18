@@ -9,7 +9,7 @@ using StrayPetsAdoption.Web.Validation;
 
 namespace StrayPetsAdoption.Web.ViewModels.Profile;
 
-public class ProfileEditViewModel : IValidatableObject
+public class ProfileEditViewModel
 {
     [StringLength(ProfileLimits.Bio), Display(Name = "About me")]
     public string? Bio { get; set; }
@@ -134,12 +134,4 @@ public class ProfileEditViewModel : IValidatableObject
             PhilippineZipCode.Normalize(PostalCode) ?? string.Empty),
         ContactNumber = ContactNumber,
     };
-
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (!string.IsNullOrWhiteSpace(PostalCode) && !PhlPostZipCodes.IsValidForRegion(PostalCode, Region, out var zipError))
-        {
-            yield return new ValidationResult(zipError!, [nameof(PostalCode)]);
-        }
-    }
 }

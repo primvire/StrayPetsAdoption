@@ -42,21 +42,25 @@ public class NewFeaturesCompletionTests : IDisposable
         Assert.Equal(adultDob, saved.DateOfBirth);
     }
 
+    // The format rule is the same everywhere (PhilippineZipCode): four digits in the range PHLPost assigns. Whether
+    // the code fits the city is a hint (IPostalCodeHintService), never a rejection: see PostalCodeHintTests.
     [Theory]
-    [InlineData("4114", "Region IV-A (CALABARZON)", true)]
-    [InlineData("1100", "National Capital Region (NCR)", true)]
-    [InlineData("8000", "Region IV-A (CALABARZON)", false)]
-    [InlineData("0000", "Region IV-A (CALABARZON)", false)]
-    [InlineData("9999", "National Capital Region (NCR)", false)]
-    public void PhlPost_zip_validation_checks_region_ranges(string zip, string region, bool expected)
+    [InlineData("4114", true)]
+    [InlineData("1100", true)]
+    [InlineData("8000", true)]
+    [InlineData("0000", false)]
+    [InlineData("9999", false)]
+    public void PhlPost_zip_validation_checks_format_and_range(string zip, bool expected)
     {
-        Assert.Equal(expected, PhlPostZipCodes.IsValidForRegion(zip, region, out _));
+        Assert.Equal(expected, PhilippineZipCode.IsValid(zip));
     }
 
     [Fact]
     public void PhlPost_suggests_city_zip_and_profile_and_application_forms_enforce_11_digit_mobile()
     {
-        Assert.Equal("4114", PhlPostZipCodes.Suggest("Region IV-A (CALABARZON)", "City of Dasmariñas").SuggestedZip);
+        var hints = PhlPostPostalCodeCatalog.Load(
+            Path.Combine(AppContext.BaseDirectory, "Data", "Psgc", "phlpost-zip.json"), TestDatabase.Addresses);
+        Assert.Equal("4114", hints.ForPlace("Region IV-A (CALABARZON)", "Cavite", "City of Dasmariñas")?.ZipCode);
 
         var badProfile = new ProfileEditViewModel { ContactNumber = "0917123456" };
         Assert.False(Validator.TryValidateObject(badProfile, new ValidationContext(badProfile), [], validateAllProperties: true));
