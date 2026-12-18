@@ -10,12 +10,17 @@
         { urls: "stun:stun.cloudflare.com:3478" },
         { urls: "stun:global.stun.twilio.com:3478" },
         {
-            urls: "turn:standard.relay.metered.ca:80",
+            urls: "turn:global.relay.metered.ca:80",
             username: "openrelayproject",
             credential: "openrelayproject",
         },
         {
-            urls: "turn:standard.relay.metered.ca:443",
+            urls: "turn:global.relay.metered.ca:443",
+            username: "openrelayproject",
+            credential: "openrelayproject",
+        },
+        {
+            urls: "turn:standard.relay.metered.ca:80",
             username: "openrelayproject",
             credential: "openrelayproject",
         },
@@ -31,6 +36,7 @@
     const WS_RECONNECT_MS = 5000;
     const DISCONNECT_GRACE_MS = 10000;
     const CONNECT_TIMEOUT_MS = 30000;
+    const RING_TIMEOUT_MS = 35000;
 
     /** Formats elapsed seconds as MM:SS. */
     function formatDuration(totalSeconds) {
@@ -116,6 +122,7 @@
     let durationTimer = null;
     let disconnectTimer = null;
     let connectTimeoutTimer = null;
+    let ringTimeoutTimer = null;
     let elapsedSeconds = 0;
 
     function setError(msg) {
@@ -132,6 +139,17 @@
     function clearRecoveryTimers() {
         if (disconnectTimer) { clearTimeout(disconnectTimer); disconnectTimer = null; }
         if (connectTimeoutTimer) { clearTimeout(connectTimeoutTimer); connectTimeoutTimer = null; }
+        if (ringTimeoutTimer) { clearTimeout(ringTimeoutTimer); ringTimeoutTimer = null; }
+    }
+
+    // Unlock audio/video playback inside the user's click gesture so remote media plays on mobile/desktop callers.
+    function primePlaybackElements() {
+        if (remoteAudio) {
+            remoteAudio.play().catch(() => {});
+        }
+        if (remoteVideo && callType === "video") {
+            remoteVideo.play().catch(() => {});
+        }
     }
 
     function startDurationTimer() {
@@ -181,7 +199,10 @@
 
     async function sendSignal(type, payload = null, explicitCallType = null, keepalive = false) {
         const msg = { type, callType: explicitCallType || callType, payload: payload ? JSON.stringify(payload) : null };
-        if (!keepalive && socket && socket.readyState === WebSocket.OPEN) {
+        // Use WebSocket only for high-frequency ICE candidates; send critical call control & SDP signals
+        // via HTTP POST so we get confirmed server delivery even on half-open mobile WebSockets.
+        const useWs = !keepalive && type === "webrtc-ice" && socket && socket.readyState === WebSocket.OPEN;
+        if (useWs) {
             try {
                 socket.send(JSON.stringify(msg));
                 return true;
@@ -414,6 +435,7 @@
                     setStatus("Reconnecting…");
                     disconnectTimer = setTimeout(() => {
                         if (pc && (pc.iceConnectionState === "disconnected" || pc.connectionState === "disconnected")) {
+                            sendSignal("call-end", null);
                             cleanupCall("Call disconnected.");
                         }
                     }, DISCONNECT_GRACE_MS);
@@ -425,8 +447,12 @@
                     pc.restartIce();
                     pc.createOffer({ iceRestart: true })
                         .then(offer => pc.setLocalDescription(offer).then(() => sendSignal("webrtc-offer", offer)))
-                        .catch(() => cleanupCall("Could not connect media. Please check your internet connection and try again."));
+                        .catch(() => {
+                            sendSignal("call-end", null);
+                            cleanupCall("Could not connect media. Please check your internet connection and try again.");
+                        });
                 } else {
+                    sendSignal("call-end", null);
                     cleanupCall("Could not connect media. Please check your internet connection and try again.");
                 }
             }
@@ -436,6 +462,7 @@
             if (pc.connectionState === "connected") {
                 markConnected();
             } else if (pc.connectionState === "failed") {
+                sendSignal("call-end", null);
                 cleanupCall("Call connection failed. Please try again.");
             }
         });
@@ -443,6 +470,7 @@
         clearRecoveryTimers();
         connectTimeoutTimer = setTimeout(() => {
             if (callState === "connecting") {
+                sendSignal("call-end", null);
                 cleanupCall("Connection timed out. Please make sure both devices have a stable internet connection.");
             }
         }, CONNECT_TIMEOUT_MS);
@@ -498,6 +526,7 @@
         setError("");
         callType = normalizeCallType(type);
         isCaller = true;
+        primePlaybackElements();
         try {
             await acquireMedia(callType);
         } catch (err) {
@@ -508,6 +537,13 @@
         setStatus(callType === "video" ? "Calling (video)…" : "Calling (voice)…");
         updateCallUi();
         scheduleNextPoll();
+        clearRecoveryTimers();
+        ringTimeoutTimer = setTimeout(() => {
+            if (callState === "calling") {
+                sendSignal("call-end", null);
+                cleanupCall("No answer.");
+            }
+        }, RING_TIMEOUT_MS);
         const sent = await sendSignal("call-invite", null, callType);
         if (!sent) {
             cleanupCall("Could not reach the server to start the call. Please refresh and try again.");
@@ -516,7 +552,9 @@
 
     async function acceptIncomingCall() {
         setError("");
+        clearRecoveryTimers();
         isCaller = false;
+        primePlaybackElements();
         try {
             await acquireMedia(callType);
         } catch (err) {
@@ -547,9 +585,13 @@
         try {
             switch (sig.type) {
                 case "call-invite":
-                    if (callState !== "idle") {
+                    if (callState === "active" || callState === "connecting") {
                         await sendSignal("call-reject", { reason: "Busy" });
                         return;
+                    }
+                    // If an older unanswered ring/call was lingering, replace it cleanly.
+                    if (callState !== "idle") {
+                        cleanupCall("");
                     }
                     callType = normalizeCallType(sig.callType);
                     callState = nextCallState(callState, "invite-received");
@@ -559,6 +601,12 @@
                     setError("");
                     updateCallUi();
                     scheduleNextPoll();
+                    clearRecoveryTimers();
+                    ringTimeoutTimer = setTimeout(() => {
+                        if (callState === "ringing") {
+                            cleanupCall("");
+                        }
+                    }, RING_TIMEOUT_MS);
                     break;
 
                 case "call-accept":
