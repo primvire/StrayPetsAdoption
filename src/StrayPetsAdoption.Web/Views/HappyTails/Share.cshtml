@@ -3,68 +3,128 @@
 @model HappyTailFormViewModel
 @{
     ViewData["Title"] = Model.IsEdit ? $"Edit Happy Tail: {Model.PetName}" : $"Share a Happy Tail: {Model.PetName}";
+    var breadcrumbs = new (string Label, string? Url)[]
+    {
+        ("Home", Url.Action("Index", "Home")),
+        ("My applications", Url.Action("Index", "AdoptionApplications")),
+        (Model.IsEdit ? "Edit Happy Tail" : "Share a Happy Tail", null),
+    };
 }
-<h1>@(Model.IsEdit ? "Edit" : "Share") your Happy Tail about @Model.PetName</h1>
-<p class="text-muted">
-    Tell other adopters how @Model.PetName is doing. An administrator checks every story before it appears in
-    <a asp-action="Index">Happy Tails</a>; only your first name is shown, never your address or contact details.
-</p>
-
-@if (Model.Status is { } status)
-{
-    <div class="alert @(status == HappyTailStatus.Hidden ? "alert-warning" : "alert-light border")" role="status">
-        Status: <span class="badge @HappyTailDisplay.BadgeClass(status)">@HappyTailDisplay.Label(status)</span>
-        @if (status == HappyTailStatus.Hidden && Model.ModerationNote is not null)
-        {
-            <div class="mt-2"><strong>Note from the administrator:</strong> <span style="white-space: pre-line">@Model.ModerationNote</span></div>
-        }
-        <div class="small mt-1">Saving changes sends the story for review again@(status == HappyTailStatus.Published ? "; it is hidden until it is approved" : "").</div>
-    </div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/happy-tails.css" asp-append-version="true" />
 }
 
-<form asp-action="Share" method="post" enctype="multipart/form-data" class="col-lg-8">
-    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+<div class="ht-story-article">
+    <partial name="_Breadcrumb" model="breadcrumbs" />
 
-    <div class="mb-3">
-        <label asp-for="Title" class="form-label"></label>
-        <input asp-for="Title" class="form-control" maxlength="@HappyTailStory.MaxTitleLength" placeholder="From street kitten to sofa queen" />
-        <span asp-validation-for="Title" class="text-danger"></span>
-    </div>
-    <div class="mb-3">
-        <label asp-for="StoryBody" class="form-label"></label>
-        <textarea asp-for="StoryBody" class="form-control" rows="8" maxlength="@HappyTailStory.MaxBodyLength"
-                  placeholder="How were the first days? What does @Model.PetName love now? What would you tell someone thinking about adopting?"></textarea>
-        <div class="form-text">@HappyTailStory.MinBodyLength to @HappyTailStory.MaxBodyLength characters. Please leave out addresses and phone numbers.</div>
-        <span asp-validation-for="StoryBody" class="text-danger"></span>
-    </div>
-    <div class="mb-3 col-sm-6">
-        <label asp-for="AdoptedDate" class="form-label"></label>
-        <input asp-for="AdoptedDate" type="date" class="form-control" min="@Model.EarliestDate.ToString("yyyy-MM-dd")" max="@Model.Today.ToString("yyyy-MM-dd")" />
-        <span asp-validation-for="AdoptedDate" class="text-danger"></span>
-    </div>
-    <div class="row g-3 mb-3">
-        <div class="col-sm-6">
-            <p class="form-label mb-1">Before</p>
-            @if (Model.BeforePhotoUrl is not null)
+    <h1 class="display-6 fw-bold mb-2">@(Model.IsEdit ? "Edit" : "Share") your Happy Tail about @Model.PetName</h1>
+    <p class="text-muted mb-4">
+        Tell other adopters how @Model.PetName is settling in. An administrator reviews every story before it appears in
+        <a asp-action="Index">Happy Tails</a>; only your first name is shown, never your address or contact details.
+    </p>
+
+    @if (Model.Status is { } status)
+    {
+        <div class="alert @(status == HappyTailStatus.Hidden ? "alert-warning" : "alert-light border") rounded-4 mb-4" role="status">
+            Status: <span class="badge @HappyTailDisplay.BadgeClass(status)">@HappyTailDisplay.Label(status)</span>
+            @if (status == HappyTailStatus.Hidden && Model.ModerationNote is not null)
             {
-                <img src="@Model.BeforePhotoUrl" alt="@Model.PetName at the rescue" class="img-fluid rounded object-fit-cover w-100" style="max-height: 220px" />
+                <div class="mt-2"><strong>Note from the administrator:</strong> <span style="white-space: pre-line">@Model.ModerationNote</span></div>
             }
+            <div class="small mt-1">Saving changes sends the story for review again@(status == HappyTailStatus.Published ? "; it is hidden until it is approved" : "").</div>
         </div>
-        <div class="col-sm-6">
-            <label asp-for="Photo" class="form-label"></label>
-            @if (Model.CurrentPhotoUrl is not null)
-            {
-                <img src="@Model.CurrentPhotoUrl" alt="@Model.PetName now" class="img-fluid rounded object-fit-cover w-100 mb-2" style="max-height: 220px" />
-            }
-            <input asp-for="Photo" class="form-control" accept="image/jpeg,image/png,image/webp" />
-            <div class="form-text">@(Model.CurrentPhotoUrl is null ? "Required." : "Optional: choose a photo only to replace the current one.") JPEG, PNG or WebP, up to 5 MB. Location data is removed.</div>
-            <span asp-validation-for="Photo" class="text-danger"></span>
+    }
+
+    <form asp-action="Share" method="post" enctype="multipart/form-data" class="card border-0 shadow-sm rounded-4 p-4">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+        <div class="mb-3">
+            <label asp-for="Title" class="form-label fw-semibold"></label>
+            <input asp-for="Title" class="form-control" maxlength="@HappyTailStory.MaxTitleLength"
+                   data-char-count="ht-title-count" placeholder="From street cat to sofa royalty" />
+            <div class="d-flex justify-content-between form-text">
+                <span>A short headline for @Model.PetName's story.</span>
+                <span><span id="ht-title-count">@Model.Title.Length</span>/@HappyTailStory.MaxTitleLength</span>
+            </div>
+            <span asp-validation-for="Title" class="text-danger"></span>
         </div>
-    </div>
-    <button type="submit" class="btn btn-primary">@(Model.IsEdit ? "Save and send for review" : "Send for review")</button>
-    <a asp-controller="AdoptionApplications" asp-action="Index" class="btn btn-link">Cancel</a>
-</form>
+
+        <div class="mb-3">
+            <label asp-for="StoryBody" class="form-label fw-semibold"></label>
+            <textarea asp-for="StoryBody" class="form-control" rows="7" maxlength="@HappyTailStory.MaxBodyLength"
+                      data-char-count="ht-body-count"
+                      placeholder="How were the first days? What does @Model.PetName love now? What would you tell someone thinking about adopting?"></textarea>
+            <div class="d-flex justify-content-between form-text">
+                <span>@HappyTailStory.MinBodyLength to @HappyTailStory.MaxBodyLength characters. Please leave out addresses and phone numbers.</span>
+                <span><span id="ht-body-count">@Model.StoryBody.Length</span>/@HappyTailStory.MaxBodyLength</span>
+            </div>
+            <span asp-validation-for="StoryBody" class="text-danger"></span>
+        </div>
+
+        <div class="mb-4 col-sm-6">
+            <label asp-for="AdoptedDate" class="form-label fw-semibold"></label>
+            <input asp-for="AdoptedDate" type="date" class="form-control" min="@Model.EarliestDate.ToString("yyyy-MM-dd")" max="@Model.Today.ToString("yyyy-MM-dd")" />
+            <span asp-validation-for="AdoptedDate" class="text-danger"></span>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="ht-compare-card">
+                    <div class="position-relative">
+                        @if (Model.BeforePhotoUrl is not null)
+                        {
+                            <img src="@Model.BeforePhotoUrl" alt="@Model.PetName at the rescue" style="height: 240px" />
+                        }
+                        <span class="ht-photo-pill ht-photo-pill--before">Before</span>
+                    </div>
+                    <div class="px-3 py-2 small text-muted bg-light"><strong>Before:</strong> At the rescue</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="ht-compare-card d-flex flex-column">
+                    <div class="position-relative flex-grow-1 bg-light d-flex align-items-center justify-content-center" style="min-height: 240px">
+                        <img id="ht-after-preview"
+                             src="@(Model.CurrentPhotoUrl ?? string.Empty)"
+                             alt="@Model.PetName now"
+                             style="height: 240px; @(Model.CurrentPhotoUrl is null ? "display:none" : "")" />
+                        @if (Model.CurrentPhotoUrl is null)
+                        {
+                            <span id="ht-after-placeholder" class="small text-muted px-3 text-center">Choose a recent photo of @Model.PetName in their new home</span>
+                        }
+                        <span class="ht-photo-pill ht-photo-pill--after">After</span>
+                    </div>
+                    <div class="p-3 bg-light">
+                        <label asp-for="Photo" class="form-label small fw-semibold mb-1"></label>
+                        <input asp-for="Photo" id="ht-photo-input" class="form-control form-control-sm" accept="image/jpeg,image/png,image/webp" />
+                        <div class="form-text mb-0">@(Model.CurrentPhotoUrl is null ? "Required." : "Optional: choose a photo only to replace the current one.") JPEG, PNG or WebP, up to 5 MB.</div>
+                        <span asp-validation-for="Photo" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-butter rounded-pill px-4 fw-semibold">@(Model.IsEdit ? "Save and send for review" : "Send for review")</button>
+            <a asp-controller="AdoptionApplications" asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
+        </div>
+    </form>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const input = document.getElementById("ht-photo-input");
+            const preview = document.getElementById("ht-after-preview");
+            const placeholder = document.getElementById("ht-after-placeholder");
+            if (!input || !preview) return;
+            input.addEventListener("change", () => {
+                const file = input.files?.[0];
+                if (!file) return;
+                preview.src = URL.createObjectURL(file);
+                preview.style.display = "block";
+                if (placeholder) placeholder.hidden = true;
+            });
+        })();
+    </script>
 }

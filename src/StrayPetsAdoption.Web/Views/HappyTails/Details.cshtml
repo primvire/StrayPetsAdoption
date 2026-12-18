@@ -1,12 +1,22 @@
 @using StrayPetsAdoption.Web.Services.HappyTails
+@using StrayPetsAdoption.Web.ViewModels.Feed
 @model StrayPetsAdoption.Web.ViewModels.HappyTails.HappyTailDetailsViewModel
 @{
     var story = Model.Story;
     ViewData["Title"] = story.Title;
+    var breadcrumbs = new (string Label, string? Url)[]
+    {
+        ("Home", Url.Action("Index", "Home")),
+        ("Happy Tails", Url.Action("Index", "HappyTails")),
+        (story.Title, null),
+    };
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/happy-tails.css" asp-append-version="true" />
 }
 @section Meta {
     <meta property="og:type" content="article" />
-    <meta property="og:site_name" content="Stray Pets Adoption" />
+    <meta property="og:site_name" content="FurEver" />
     <meta property="og:title" content="@story.Title" />
     <meta property="og:description" content="@Model.Summary" />
     <meta property="og:url" content="@Model.ShareUrl" />
@@ -16,52 +26,100 @@
     }
     <meta name="description" content="@Model.Summary" />
 }
-<p><a asp-action="Index">&larr; All Happy Tails</a></p>
-<article>
-    <h1>@story.Title</h1>
-    <div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
-        <span class="badge bg-success">&#10003; Verified Adoption</span>
-        <span class="badge text-bg-light border">@PhilippineTime.TimeInForeverHome(story.AdoptedDate, Model.Today) in forever home</span>
-        @if (story.IsFeatured)
-        {
-            <span class="badge text-bg-warning">&#9733; Story of the Week</span>
-        }
-        <button type="button" class="btn btn-sm btn-outline-primary" data-copy-link="@Model.ShareUrl">Copy story link</button>
-        <span class="small text-success" data-copy-status role="status"></span>
+
+<article class="ht-story-article">
+    <partial name="_Breadcrumb" model="breadcrumbs" />
+
+    <header class="mb-4">
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+            @if (story.IsFeatured)
+            {
+                <span class="ht-spotlight-badge">&#9733; Story of the Week</span>
+            }
+            <span class="badge rounded-pill bg-success">&#10003; Verified Adoption</span>
+            <span class="badge rounded-pill text-bg-light border">@PhilippineTime.TimeInForeverHome(story.AdoptedDate, Model.Today) in forever home</span>
+        </div>
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+            <div>
+                <h1 class="display-6 fw-bold mb-1">@story.Title</h1>
+                <p class="text-muted mb-0">
+                    @FeedDisplay.Icon("paw", cssClass: "icon icon-sm") <strong>@story.PetName</strong> · @FeedDisplay.Icon("pin", cssClass: "icon icon-sm") @story.Location · Adopted @story.AdoptedDate.ToString("MMMM d, yyyy")
+                </p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" data-copy-link="@Model.ShareUrl">
+                    @FeedDisplay.Icon("share", cssClass: "icon icon-sm") Copy story link
+                </button>
+                <span class="small text-success fw-semibold" data-copy-status role="status"></span>
+            </div>
+        </div>
+    </header>
+
+    <div class="row g-3 mb-4">
+        <figure class="col-md-6 mb-0">
+            <div class="ht-compare-card">
+                <div class="position-relative">
+                    @if (story.BeforePhotoUrl is not null)
+                    {
+                        <img src="@story.BeforePhotoUrl" alt="@story.PetName at the rescue" />
+                    }
+                    <span class="ht-photo-pill ht-photo-pill--before">Before</span>
+                </div>
+                <figcaption class="px-3 py-2 small text-muted bg-light">
+                    <strong>Before:</strong> At the rescue
+                </figcaption>
+            </div>
+        </figure>
+        <figure class="col-md-6 mb-0">
+            <div class="ht-compare-card">
+                <div class="position-relative">
+                    @if (story.AfterPhotoUrl is not null)
+                    {
+                        <img src="@story.AfterPhotoUrl" alt="@story.PetName in their forever home" />
+                    }
+                    <span class="ht-photo-pill ht-photo-pill--after">After</span>
+                </div>
+                <figcaption class="px-3 py-2 small text-muted bg-light">
+                    <strong>After:</strong> Home since @story.AdoptedDate.ToString("MMMM d, yyyy")
+                </figcaption>
+            </div>
+        </figure>
     </div>
 
-    <div class="row g-3 mb-3">
-        <figure class="col-sm-6 mb-0">
-            @if (story.BeforePhotoUrl is not null)
-            {
-                <img src="@story.BeforePhotoUrl" class="img-fluid rounded w-100 object-fit-cover" style="max-height: 400px" alt="@story.PetName at the rescue" />
-            }
-            <figcaption class="text-muted small mt-1">Before: at the rescue</figcaption>
-        </figure>
-        <figure class="col-sm-6 mb-0">
-            @if (story.AfterPhotoUrl is not null)
-            {
-                <img src="@story.AfterPhotoUrl" class="img-fluid rounded w-100 object-fit-cover" style="max-height: 400px" alt="@story.PetName in their forever home" />
-            }
-            <figcaption class="text-muted small mt-1">After: home since @story.AdoptedDate.ToString("MMMM d, yyyy")</figcaption>
-        </figure>
-    </div>
+    <section class="ht-story-body-card mb-4" aria-label="Adoption story">
+        <p class="mb-0" style="white-space: pre-line">@story.StoryBody</p>
+    </section>
 
-    <p style="white-space: pre-line">@story.StoryBody</p>
-    <p class="text-muted">
-        Shared by @story.AdopterFirstName, who adopted @story.PetName from @story.Location.
-        Rescued by
-        @if (story.RescuerId is not null)
-        {
-            <a asp-controller="Profile" asp-action="Details" asp-route-id="@story.RescuerId">@story.RescuerName</a>
-        }
-        else
-        {
-            @story.RescuerName
-        }.
-    </p>
+    <section class="card border-0 bg-light rounded-4 p-3 px-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
+            <div>
+                Shared by <strong class="text-body">@story.AdopterFirstName</strong>, who adopted <strong class="text-body">@story.PetName</strong> from @story.Location.
+            </div>
+            <div>
+                Rescued by
+                @if (story.RescuerId is not null)
+                {
+                    <a asp-controller="Profile" asp-action="Details" asp-route-id="@story.RescuerId" class="fw-semibold">@story.RescuerName</a>
+                }
+                else
+                {
+                    <strong class="text-body">@story.RescuerName</strong>
+                }
+            </div>
+        </div>
+    </section>
+
+    <section class="ht-cta-banner d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+            <h2 class="h5 fw-bold mb-1">Inspired by @story.PetName's journey?</h2>
+            <p class="small text-muted mb-0">There are more rescued dogs and cats waiting to meet their forever family.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="Pets" asp-action="Index" class="btn btn-butter rounded-pill px-4 fw-semibold">Find your own pet</a>
+            <a asp-action="Index" class="btn btn-outline-primary rounded-pill px-3">&larr; All Happy Tails</a>
+        </div>
+    </section>
 </article>
-<p><a asp-controller="Pets" asp-action="Index" class="btn btn-primary">Find your own pet to adopt</a></p>
 
 @section Scripts {
     <script src="~/js/copy-link.js" asp-append-version="true"></script>

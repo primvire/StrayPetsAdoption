@@ -1,32 +1,42 @@
 @using StrayPetsAdoption.Web.Services.HappyTails
+@using StrayPetsAdoption.Web.ViewModels.Feed
 @model (HappyTailCard Story, DateOnly Today)
 @{
     var story = Model.Story;
 }
-<div class="card h-100 shadow-sm">
-    <div class="row g-0">
-        <div class="col-6 position-relative">
+<article class="card ht-card h-100">
+    <div class="ht-split-photos">
+        <div class="ht-photo-pane">
             @if (story.BeforePhotoUrl is not null)
             {
-                <img src="@story.BeforePhotoUrl" class="w-100 object-fit-cover rounded-top-start" height="160" alt="@story.PetName at the rescue" loading="lazy" />
+                <img src="@story.BeforePhotoUrl" alt="@story.PetName at the rescue" loading="lazy" />
             }
-            <span class="badge text-bg-dark position-absolute bottom-0 start-0 m-1">Before</span>
+            <span class="ht-photo-pill ht-photo-pill--before">Before</span>
         </div>
-        <div class="col-6 position-relative">
+        <div class="ht-photo-pane">
             @if (story.AfterPhotoUrl is not null)
             {
-                <img src="@story.AfterPhotoUrl" class="w-100 object-fit-cover rounded-top-end" height="160" alt="@story.PetName in their forever home" loading="lazy" />
+                <img src="@story.AfterPhotoUrl" alt="@story.PetName in their forever home" loading="lazy" />
             }
-            <span class="badge text-bg-success position-absolute bottom-0 start-0 m-1">After</span>
+            <span class="ht-photo-pill ht-photo-pill--after">After</span>
         </div>
     </div>
-    <div class="card-body">
-        <h3 class="card-title h5"><a asp-controller="HappyTails" asp-action="Details" asp-route-id="@story.Id" class="stretched-link">@story.Title</a></h3>
-        <div class="mb-2">
-            <span class="badge bg-success">&#10003; Verified Adoption</span>
-            <span class="badge text-bg-light border">@PhilippineTime.TimeInForeverHome(story.AdoptedDate, Model.Today) in forever home</span>
+    <div class="card-body d-flex flex-column">
+        <div class="d-flex flex-wrap gap-1 mb-2">
+            @if (story.IsFeatured)
+            {
+                <span class="badge rounded-pill text-bg-warning">&#9733; Featured</span>
+            }
+            <span class="badge rounded-pill bg-success">&#10003; Verified Adoption</span>
+            <span class="badge rounded-pill text-bg-light border">@PhilippineTime.TimeInForeverHome(story.AdoptedDate, Model.Today)</span>
         </div>
-        <p class="card-text small text-muted mb-1">@story.PetName · @story.Location</p>
-        <p class="card-text text-truncate mb-0">@story.StoryBody</p>
+        <h3 class="card-title h5 fw-bold mb-1">
+            <a asp-controller="HappyTails" asp-action="Details" asp-route-id="@story.Id" class="stretched-link text-decoration-none text-reset">@story.Title</a>
+        </h3>
+        <p class="small text-muted mb-2">
+            @FeedDisplay.Icon("paw", cssClass: "icon icon-xs") <strong>@story.PetName</strong> · @FeedDisplay.Icon("pin", cssClass: "icon icon-xs") @story.Location
+        </p>
+        <p class="ht-card-excerpt mb-3 flex-grow-1">@story.StoryBody</p>
+        <div class="small fw-semibold text-primary">Read story &rarr;</div>
     </div>
-</div>
+</article>
