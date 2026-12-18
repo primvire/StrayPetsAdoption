@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -22,6 +22,7 @@
   <!-- The PSGC address list, read at startup. -->
   <ItemGroup>
     <None Update="Data/Psgc/psgc.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Data/Psgc/phlpost-zip.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="wwwroot/images/furever-email-avatar.png" LogicalName="StrayPetsAdoption.Web.EmailAvatar.png" />
   </ItemGroup>
 

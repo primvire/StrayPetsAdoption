@@ -107,6 +107,11 @@ builder.Services.AddScoped<IAdoptionNotifier, AdoptionNotifier>();
 // About 600 KB of PSGC data, read once and shared.
 builder.Services.AddSingleton<IPhilippineAddressDirectory>(PhilippineAddressDirectory.Load(
     Path.Combine(AppContext.BaseDirectory, "Data", "Psgc", "psgc.json")));
+
+// ZIP code hints from a local copy of the PHLPost ZIP Code Locator; nothing is fetched at run time.
+builder.Services.AddSingleton<IPostalCodeHintService>(services => PhlPostPostalCodeCatalog.Load(
+    Path.Combine(AppContext.BaseDirectory, "Data", "Psgc", "phlpost-zip.json"),
+    services.GetRequiredService<IPhilippineAddressDirectory>()));
 builder.Services.AddScoped<IApplicationReviewService, ApplicationReviewService>();
 
 builder.Services.AddScoped<IVerificationSubmissionService, VerificationSubmissionService>();
