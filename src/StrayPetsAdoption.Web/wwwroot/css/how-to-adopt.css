@@ -1,0 +1,35 @@
+/* How to Adopt: interactive steps, readiness meter and the dog and cat mascots.
+
+   Theme rules for this page (audited against theme.css):
+   - Colours come only from theme.css tokens (--blue, --blue-deep, --blue-ink, --sky, --sky-soft, --butter,
+     --butter-deep, --green, --green-soft, --ink, --ink-muted, --line, --paper, --cream). No literal colours except
+     white, no gradients.
+   - Flat and stroke-only: surfaces are outlined with a 1.5px stroke and 12-16px corners. No box-shadow, no
+     drop-shadow filter, no tilted or skewed layers. (The home page's .offset-card uses an offset shadow, so this
+     page does not reuse it.)
+   - Typography is the site's IBM Plex Sans; headings keep theme.css sizes. Nothing here changes header fonts.
+   - Motion is decorative only. Everything animated here is switched off under prefers-reduced-motion: reduce, at
+     the end of this file, and the page reads the same without JavaScript. */
+
+.hta {
+  /* Page-level aliases, so the mascot and stepper rules read by role. */
+  --hta-stroke: var(--ink);
+  --hta-stroke-width: 1.5px;
+  --hta-radius: 14px;
+  --hta-dog: var(--butter);
+  --hta-dog-dark: var(--butter-deep);
+  --hta-cat: var(--sky);
+  --hta-cat-dark: var(--blue);
+  --hta-accent: var(--blue-deep);
+  --hta-done: var(--green);
+}
+
+/* ---- Reduced motion: no animation or transition anywhere on the page. */
+@media (prefers-reduced-motion: reduce) {
+  .hta *,
+  .hta *::before,
+  .hta *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
