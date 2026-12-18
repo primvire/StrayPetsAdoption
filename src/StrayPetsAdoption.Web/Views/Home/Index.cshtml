@@ -54,6 +54,43 @@
     </div>
 </section>
 
+<section class="my-4" aria-label="Quick community actions">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="offset-card h-100 d-flex flex-column justify-content-between gap-2">
+                <div>
+                    <span class="badge bg-danger mb-2">Emergency Help</span>
+                    <h2 class="h5 mb-1">Seen a stray in need?</h2>
+                    <p class="mb-0 text-muted">
+                        Report an injured, sick, or abandoned dog or cat right away — <strong>no account or valid ID needed</strong>.
+                    </p>
+                </div>
+                <div class="pt-1">
+                    <a asp-controller="RescueAlerts" asp-action="Create" class="btn btn-danger rounded-pill px-4">
+                        Report a stray &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="offset-card h-100 d-flex flex-column justify-content-between gap-2">
+                <div>
+                    <span class="badge bg-primary mb-2">Mini Game</span>
+                    <h2 class="h5 mb-1">Play FurEver Paw Match</h2>
+                    <p class="mb-0 text-muted">
+                        Flip 3D cards to match rescued cats and dogs, beat your best score, and meet real adoptable pets.
+                    </p>
+                </div>
+                <div class="pt-1">
+                    <a asp-controller="Home" asp-action="Play" class="btn btn-butter rounded-pill px-4">
+                        Play Paw Match &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
 <section class="how" aria-labelledby="how-title">
     <h2 class="section-title text-center" id="how-title">How it works</h2>
     <ol class="how-steps">
