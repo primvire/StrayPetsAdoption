@@ -22,6 +22,9 @@
   --hta-cat-dark: var(--blue);
   --hta-accent: var(--blue-deep);
   --hta-done: var(--green);
+  /* Mascot sizing: the stage column on wide screens, and the drawing's cap when it sits above the steps. */
+  --hta-stage-col: clamp(24rem, 38vw, 32rem);
+  --hta-mascots-max: 30rem;
 }
 
 /* ---- Layout */
@@ -40,14 +43,17 @@
 
 .hta-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 @media (min-width: 992px) {
-  .hta-layout { grid-template-columns: minmax(0, 1fr) 22rem; gap: 2rem; }
+  .hta-layout { grid-template-columns: minmax(0, 1fr) var(--hta-stage-col); gap: 2rem; }
   /* The mascots stay beside the steps and checklist as the page scrolls. */
   .hta-aside { position: sticky; top: calc(var(--topbar-h) + 1rem); }
 }
-/* On narrow screens the mascots come first, above the steps they react to, at a smaller size. */
+/* On narrow screens the mascots come first, above the steps they react to, as wide as the stage allows. */
 @media (max-width: 991.98px) {
   .hta-aside { order: -1; }
-  .hta-mascots { max-width: 18rem; margin: 0 auto; }
+  .hta-mascots { max-width: var(--hta-mascots-max); margin: 0 auto; }
+}
+@media (max-width: 575.98px) {
+  .hta-stage { padding: .75rem .5rem .25rem; }
 }
 
 .hta-section { margin-bottom: 2.5rem; }
@@ -220,6 +226,9 @@
 .hta-bubble.is-new { animation: hta-pop .35s ease both; }
 
 /* ---- The mascots: flat token fills with an ink stroke. */
+/* The drawing always fills the stage's width (it scales with the viewBox), so it can't overflow at any size; the
+   viewBox is cropped close to the figures so they, not empty space, take up that width. overflow: visible lets
+   hops and the heart travel past the viewBox into the stage's padding. */
 .hta-mascots { display: block; width: 100%; height: auto; overflow: visible; }
 .hta-mascots * { stroke: var(--hta-stroke); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .hta-ground { stroke: var(--line); stroke-width: 2; }
