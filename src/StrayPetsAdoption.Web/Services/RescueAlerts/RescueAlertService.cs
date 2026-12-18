@@ -27,6 +27,17 @@ public class RescueAlertService(ApplicationDbContext db, IPhotoStorage photos) :
             return RescueAlertCreateResult.Fail("Please fill in the pet's condition, description, city, and landmark.");
         }
 
+        // Prevent accidental or spam duplicate submissions for the same city & condition within 30 minutes.
+        var recentCutoff = DateTimeOffset.UtcNow.AddMinutes(-30);
+        var recentSameCity = await db.RescueAlerts
+            .AsNoTracking()
+            .Where(a => a.Status == RescueAlertStatus.Open && a.City == city && a.ConditionSummary == condition)
+            .ToListAsync(cancellationToken);
+        if (recentSameCity.Any(a => a.CreatedAt >= recentCutoff))
+        {
+            return RescueAlertCreateResult.Fail("A similar rescue alert for this location was already submitted recently.");
+        }
+
         string? photoUrl = null;
         if (input.Photo is not null && input.Photo.Length > 0)
         {
@@ -96,6 +107,7 @@ public class RescueAlertService(ApplicationDbContext db, IPhotoStorage photos) :
 
     public async Task<IReadOnlyList<RescueAlert>> ListActiveAsync(int limit = 10, CancellationToken cancellationToken = default)
     {
+        var staleCutoff = DateTimeOffset.UtcNow.AddHours(-72);
         var items = await db.RescueAlerts
             .AsNoTracking()
             .Where(a => a.Status == RescueAlertStatus.Open || a.Status == RescueAlertStatus.InProgress)
@@ -103,6 +115,7 @@ public class RescueAlertService(ApplicationDbContext db, IPhotoStorage photos) :
             .ToListAsync(cancellationToken);
 
         return items
+            .Where(a => a.Status == RescueAlertStatus.InProgress || a.CreatedAt >= staleCutoff)
             .OrderBy(a => StatusSortOrder(a.Status))
             .ThenByDescending(a => a.Urgency)
             .ThenByDescending(a => a.CreatedAt)

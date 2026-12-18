@@ -5,6 +5,7 @@
 <h1>Apply to adopt @Model.PetName</h1>
 <form asp-action="Create" method="post" class="col-md-7">
     <partial name="_ApplicationFormFields" model="Model" />
+    <p class="small text-muted">By applying, you confirm you are 18+ and will be present in person for any meet-and-greet or handover.</p>
     <button type="submit" class="btn btn-primary">Submit application</button>
     <a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId" class="btn btn-link">Cancel</a>
 </form>

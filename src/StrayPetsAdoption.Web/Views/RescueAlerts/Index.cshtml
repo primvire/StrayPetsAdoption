@@ -23,9 +23,13 @@
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <div>
         <h1 class="h2 mb-1">Rescue Alerts</h1>
-        <p class="text-muted mb-0">Community reports of stray animals needing immediate help.</p>
+        <p class="text-muted mb-0">Community reports of stray animals needing immediate help. Unclaimed open alerts older than 72 hours expire automatically from Browse.</p>
     </div>
     <a asp-action="Create" class="btn btn-outline-danger rounded-pill">+ Report a stray</a>
+</div>
+
+<div class="alert alert-info py-2 small mb-3" role="note">
+    <strong>Responder tip:</strong> Always click <strong>Claim / Respond</strong> before traveling to the scene so another rescuer does not duplicate the trip.
 </div>
 
 @if (!Model.IsVerifiedResponder)
@@ -122,6 +126,11 @@ else
                                     <input type="text" name="notes" class="form-control form-control-sm" style="max-width: 240px;" placeholder="Optional rescue note..." />
                                     <button type="submit" name="status" value="@RescueAlertStatus.Rescued" class="btn btn-sm btn-success rounded-pill px-3">Mark Rescued</button>
                                     <button type="submit" name="status" value="@RescueAlertStatus.Closed" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Close</button>
+                                </form>
+                                <form asp-action="Resolve" asp-route-id="@alert.Id" method="post" class="d-inline mt-2">
+                                    <input type="hidden" name="status" value="@RescueAlertStatus.Closed" />
+                                    <input type="hidden" name="notes" value="Flagged as false or duplicate report." />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">False / Duplicate</button>
                                 </form>
                             }
                         </div>

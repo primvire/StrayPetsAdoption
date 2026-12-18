@@ -148,5 +148,36 @@ public class RescueAlertServiceTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task Duplicate_alert_within_30_minutes_is_rejected_and_stale_open_alerts_expire()
+    {
+        await using (var db = _database.CreateContext())
+        {
+            var service = new RescueAlertService(db, new NoPhotoStorage());
+            var input = new CreateRescueAlertInput("Cat", RescueAlertUrgency.Urgent, "Injured cat", "Limping", "Makati", null, "Ayala Ave", null, null, null);
+            Assert.True((await service.CreateAsync(input, null)).Succeeded);
+
+            var duplicate = await service.CreateAsync(input, null);
+            Assert.False(duplicate.Succeeded);
+
+            var stale = new StrayPetsAdoption.Web.Models.Entities.RescueAlert
+            {
+                Species = "Dog",
+                Urgency = RescueAlertUrgency.Low,
+                Status = RescueAlertStatus.Open,
+                ConditionSummary = "Old stray alert",
+                Description = "Older than 72 hours",
+                City = "Pasay",
+                Landmark = "EDSA",
+                CreatedAt = DateTimeOffset.UtcNow.AddHours(-73),
+            };
+            db.RescueAlerts.Add(stale);
+            await db.SaveChangesAsync();
+
+            var active = await service.ListActiveAsync(10);
+            Assert.DoesNotContain(active, a => a.Id == stale.Id);
+        }
+    }
+
     public void Dispose() => _database.Dispose();
 }

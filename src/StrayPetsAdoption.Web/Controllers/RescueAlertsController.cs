@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using StrayPetsAdoption.Web.Hosting;
 using StrayPetsAdoption.Web.Identity;
 using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Enums;
@@ -22,6 +24,7 @@ public class RescueAlertsController(IRescueAlertService alerts) : Controller
     [AllowAnonymous]
     [HttpPost("/report-stray")]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting(AuthRateLimiting.PolicyName)]
     public async Task<IActionResult> Create(ReportStrayViewModel model, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
