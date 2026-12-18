@@ -252,7 +252,7 @@
 
     function startHttpPolling() {
         if (!pollTimer && !pollingInFlight) {
-            scheduleNextPoll();
+            pollTimer = setTimeout(runHttpPoll, 50);
         }
     }
 
@@ -326,13 +326,25 @@
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             throw new Error("Your browser does not support voice/video calls on this connection (HTTPS required).");
         }
-        const constraints = type === "video"
-            ? { audio: true, video: { facingMode: "user", width: { ideal: 960, max: 1280 }, height: { ideal: 720, max: 1280 } } }
-            : { audio: true, video: false };
-        localStream = await navigator.mediaDevices.getUserMedia(constraints);
-        if (localVideo && type === "video") {
-            localVideo.srcObject = localStream;
-            localVideo.play().catch(() => {});
+        if (type === "video") {
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({
+                    audio: true,
+                    video: { facingMode: "user", width: { ideal: 960 }, height: { ideal: 720 } },
+                });
+            } catch (err) {
+                if (err && (err.name === "OverconstrainedError" || err.name === "ConstraintNotSatisfiedError")) {
+                    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+                } else {
+                    throw err;
+                }
+            }
+            if (localVideo) {
+                localVideo.srcObject = localStream;
+                localVideo.play().catch(() => {});
+            }
+        } else {
+            localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
         }
     }
 
@@ -346,10 +358,13 @@
         }
     }
 
+    let iceRestarted = false;
+
     function createPeerConnection() {
+        iceRestarted = false;
         pc = new RTCPeerConnection({
             iceServers: ICE_SERVERS,
-            iceCandidatePoolSize: 4,
+            iceCandidatePoolSize: 2,
         });
         remoteStream = new MediaStream();
         if (remoteVideo) {
@@ -404,7 +419,16 @@
                     }, DISCONNECT_GRACE_MS);
                 }
             } else if (state === "failed") {
-                cleanupCall("Could not connect media. Please check your internet connection and try again.");
+                if (!iceRestarted && isCaller && typeof pc.restartIce === "function") {
+                    iceRestarted = true;
+                    setStatus("Retrying connection…");
+                    pc.restartIce();
+                    pc.createOffer({ iceRestart: true })
+                        .then(offer => pc.setLocalDescription(offer).then(() => sendSignal("webrtc-offer", offer)))
+                        .catch(() => cleanupCall("Could not connect media. Please check your internet connection and try again."));
+                } else {
+                    cleanupCall("Could not connect media. Please check your internet connection and try again.");
+                }
             }
         });
         pc.addEventListener("connectionstatechange", () => {
@@ -544,17 +568,24 @@
                     updateCallUi();
                     scheduleNextPoll();
                     createPeerConnection();
-                    const offer = await pc.createOffer();
+                    const offer = await pc.createOffer({
+                        offerToReceiveAudio: true,
+                        offerToReceiveVideo: callType === "video",
+                    });
                     await pc.setLocalDescription(offer);
                     await sendSignal("webrtc-offer", offer);
                     break;
 
                 case "call-reject":
-                    cleanupCall(payload?.reason === "Busy" ? "The other member is already on a call." : "Call declined.");
+                    if (callState !== "idle") {
+                        cleanupCall(payload?.reason === "Busy" ? "The other member is already on a call." : "Call declined.");
+                    }
                     break;
 
                 case "call-end":
-                    cleanupCall("Call ended.");
+                    if (callState !== "idle") {
+                        cleanupCall("Call ended.");
+                    }
                     break;
 
                 case "webrtc-offer":

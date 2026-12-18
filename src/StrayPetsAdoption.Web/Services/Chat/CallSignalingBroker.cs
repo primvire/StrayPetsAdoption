@@ -85,13 +85,21 @@ public sealed class CallSignalingBroker(TimeProvider timeProvider) : ICallSignal
             return null;
         }
 
-        if (type is "call-invite" or "call-accept")
+        if (type is "call-invite")
+        {
+            // Clear any leftover signals from an earlier call so a fresh call starts cleanly.
+            _queues.TryRemove((conversationId, senderId), out _);
+            _queues.TryRemove((conversationId, recipientId), out _);
+            _activeCalls[conversationId] = true;
+        }
+        else if (type is "call-accept")
         {
             _activeCalls[conversationId] = true;
         }
         else if (type is "call-reject" or "call-end")
         {
             _activeCalls.TryRemove(conversationId, out _);
+            _queues.TryRemove((conversationId, senderId), out _);
         }
 
         var normalizedCallType = callType is "voice" or "video" ? callType : null;
@@ -128,6 +136,12 @@ public sealed class CallSignalingBroker(TimeProvider timeProvider) : ICallSignal
 
     public IReadOnlyList<CallSignalEnvelope> DrainSignals(int conversationId, string userId, long afterSequence)
     {
+        // On fresh page load (afterSequence == 0), don't replay signals from an already-ended call.
+        if (afterSequence == 0 && !_activeCalls.ContainsKey(conversationId))
+        {
+            return [];
+        }
+
         var key = (conversationId, userId);
         if (!_queues.TryGetValue(key, out var queue))
         {
