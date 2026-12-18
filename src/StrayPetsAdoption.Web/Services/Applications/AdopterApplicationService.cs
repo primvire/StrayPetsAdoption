@@ -20,6 +20,12 @@ public class AdopterApplicationService(
 
     public async Task<ApplyResult> ApplyAsync(int petId, string adopterId, ApplicationDetails details)
     {
+        // The ZIP code is checked here too, not only by the form: nothing reaches the database unnormalized.
+        if (PhilippineZipCode.NormalizeOrNull(details.Address.PostalCode) is not { } postalCode)
+        {
+            return ApplyResult.InvalidPostalCode;
+        }
+
         // The address is checked against the PSGC list and stored with its official spelling.
         var place = addresses.Resolve(
             details.Address.Region, details.Address.Province, details.Address.CityOrMunicipality, details.Address.Barangay);
@@ -51,7 +57,7 @@ public class AdopterApplicationService(
                 CityOrMunicipality = city,
                 Barangay = barangay,
                 StreetAddress = details.Address.StreetAddress,
-                PostalCode = details.Address.PostalCode,
+                PostalCode = postalCode,
             };
             db.AdoptionApplications.Add(application);
             pet!.SyncStatusWithApplications(hasPendingApplications: true);
@@ -127,6 +133,12 @@ public class AdopterApplicationService(
 
     public async Task<ApplicationChangeResult> UpdateAsync(int applicationId, string adopterId, ApplicationDetails details)
     {
+        // Checked and normalized here as in ApplyAsync, so an edit stores a ZIP code exactly as an application does.
+        if (PhilippineZipCode.NormalizeOrNull(details.Address.PostalCode) is not { } postalCode)
+        {
+            return ApplicationChangeResult.InvalidPostalCode;
+        }
+
         var place = addresses.Resolve(
             details.Address.Region, details.Address.Province, details.Address.CityOrMunicipality, details.Address.Barangay);
         if (place is not var (region, province, city, barangay))
@@ -152,7 +164,7 @@ public class AdopterApplicationService(
             city,
             barangay,
             details.Address.StreetAddress,
-            details.Address.PostalCode))
+            postalCode))
         {
             return ApplicationChangeResult.NotPending;
         }

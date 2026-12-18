@@ -38,7 +38,7 @@ public class AddressSyncTests : IDisposable
     [InlineData("CALABARZON", "Laguna", "Dasmariñas", "", "", "", "do not belong together")]
     [InlineData("CALABARZON", "", "Dasmariñas", "", "", "", "do not belong together")]
     [InlineData("CALABARZON", "Cavite", "Imus", "", "1 Main St", "", "Choose your barangay")]
-    [InlineData("CALABARZON", "Cavite", "Imus", "Alapan I-A", "1 Main St", "41", "4-digit postal code")]
+    [InlineData("CALABARZON", "Cavite", "Imus", "Alapan I-A", "1 Main St", "41", "4-digit ZIP code")]
     public async Task Invalid_profile_addresses_are_refused(
         string region, string province, string city, string barangay, string street, string postal, string error)
     {

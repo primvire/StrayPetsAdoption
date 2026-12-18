@@ -7,7 +7,7 @@ using StrayPetsAdoption.Web.Services.Applications;
 
 namespace StrayPetsAdoption.Web.ViewModels.Applications;
 
-public class ApplicationFormViewModel : IValidatableObject
+public class ApplicationFormViewModel : IPostalCodeHintForm
 {
     /// <summary>Edit only; set by the controller.</summary>
     [ValidateNever]
@@ -49,8 +49,20 @@ public class ApplicationFormViewModel : IValidatableObject
     [Required, StringLength(200), Display(Name = "House number, street, subdivision")]
     public string StreetAddress { get; set; } = string.Empty;
 
-    [Required, RegularExpression(AddressMessages.PostalCodePattern, ErrorMessage = AddressMessages.PostalCode), Display(Name = "Postal code")]
+    [Required(ErrorMessage = PhilippineZipCode.Message), PhilippineZipCode, Display(Name = "ZIP code")]
     public string PostalCode { get; set; } = string.Empty;
+
+    /// <inheritdoc cref="IPostalCodeHintForm.PostalCodeFromHint"/>
+    public bool PostalCodeFromHint { get; set; }
+
+    // The ZIP code is required here, so the hint may fill it as soon as a city is chosen.
+    string? IPostalCodeHintForm.PostalCode
+    {
+        get => PostalCode;
+        set => PostalCode = value ?? string.Empty;
+    }
+
+    bool IPostalCodeHintForm.PostalCodeHintNeedsBarangay => false;
 
     [Display(Name = "Save this address to my profile")]
     public bool SaveToProfile { get; set; }
@@ -100,16 +112,8 @@ public class ApplicationFormViewModel : IValidatableObject
         LivingSituation.Trim(),
         string.IsNullOrWhiteSpace(OtherPets) ? null : OtherPets.Trim(),
         ContactNumber.Trim(),
-        new PhilippineAddress(Region.Trim(), Province.Trim(), CityOrMunicipality.Trim(), Barangay.Trim(), StreetAddress.Trim(), PostalCode.Trim()))
+        new PhilippineAddress(Region.Trim(), Province.Trim(), CityOrMunicipality.Trim(), Barangay.Trim(), StreetAddress.Trim(), PhilippineZipCode.Normalize(PostalCode) ?? string.Empty))
     {
         SaveToProfile = SaveToProfile,
     };
-
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (!string.IsNullOrWhiteSpace(PostalCode) && !PhlPostZipCodes.IsValidForRegion(PostalCode, Region, out var zipError))
-        {
-            yield return new ValidationResult(zipError!, [nameof(PostalCode)]);
-        }
-    }
 }

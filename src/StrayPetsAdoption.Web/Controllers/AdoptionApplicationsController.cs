@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Applications;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.ViewModels.Applications;
@@ -13,7 +14,8 @@ namespace StrayPetsAdoption.Web.Controllers;
 [Authorize(Roles = AppRoles.Adopter)]
 public class AdoptionApplicationsController(
     IAdopterApplicationService applications,
-    IPetCatalogService catalog) : Controller
+    IPetCatalogService catalog,
+    Services.Addresses.IPostalCodeHintService? postalCodes = null) : Controller
 {
     private string AdopterId => User.GetUserId()!;
 
@@ -42,6 +44,10 @@ public class AdoptionApplicationsController(
 
         var model = new ApplicationFormViewModel { PetId = petId };
         model.Prefill(await applications.GetPrefillAsync(AdopterId));
+        if (postalCodes is not null)
+        {
+            model.ApplyPostalCodeHint(postalCodes); // only an empty ZIP code; the applicant sees it before submitting
+        }
         return await FormAsync(model);
     }
 
@@ -57,6 +63,12 @@ public class AdoptionApplicationsController(
         if (result == ApplyResult.InvalidAddress)
         {
             ModelState.AddModelError(nameof(model.Barangay), Services.Addresses.AddressMessages.Mismatch);
+            return await FormAsync(model);
+        }
+
+        if (result == ApplyResult.InvalidPostalCode)
+        {
+            ModelState.AddModelError(nameof(model.PostalCode), Services.Addresses.PhilippineZipCode.Message);
             return await FormAsync(model);
         }
 
@@ -86,6 +98,10 @@ public class AdoptionApplicationsController(
 
         var model = new ApplicationFormViewModel();
         model.CopyFrom(application);
+        if (postalCodes is not null)
+        {
+            model.ApplyPostalCodeHint(postalCodes); // as on apply: only an empty ZIP code, never the saved one
+        }
         return View(model);
     }
 
@@ -117,6 +133,12 @@ public class AdoptionApplicationsController(
         if (result == ApplicationChangeResult.InvalidAddress)
         {
             ModelState.AddModelError(nameof(model.Barangay), Services.Addresses.AddressMessages.Mismatch);
+            return View(model);
+        }
+
+        if (result == ApplicationChangeResult.InvalidPostalCode)
+        {
+            ModelState.AddModelError(nameof(model.PostalCode), Services.Addresses.PhilippineZipCode.Message);
             return View(model);
         }
 

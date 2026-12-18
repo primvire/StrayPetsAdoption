@@ -9,7 +9,7 @@ using StrayPetsAdoption.Web.Validation;
 
 namespace StrayPetsAdoption.Web.ViewModels.Profile;
 
-public class ProfileEditViewModel : IValidatableObject
+public class ProfileEditViewModel : IPostalCodeHintForm
 {
     [StringLength(ProfileLimits.Bio), Display(Name = "About me")]
     public string? Bio { get; set; }
@@ -45,8 +45,14 @@ public class ProfileEditViewModel : IValidatableObject
     [StringLength(200), Display(Name = "House number, street, subdivision")]
     public string? StreetAddress { get; set; }
 
-    [RegularExpression(AddressMessages.PostalCodePattern, ErrorMessage = AddressMessages.PostalCode), Display(Name = "Postal code")]
+    [PhilippineZipCode, Display(Name = "ZIP code")]
     public string? PostalCode { get; set; }
+
+    /// <inheritdoc cref="IPostalCodeHintForm.PostalCodeFromHint"/>
+    public bool PostalCodeFromHint { get; set; }
+
+    // The profile saves a ZIP code only with a barangay (UserProfileService), so the hint waits for one.
+    bool IPostalCodeHintForm.PostalCodeHintNeedsBarangay => true;
 
     [StringLength(PhilippineMobileNumber.Length, MinimumLength = PhilippineMobileNumber.Length, ErrorMessage = PhilippineMobileNumber.InvalidMessage), Display(Name = "Contact number")]
     [RegularExpression(PhilippineMobileNumber.Pattern, ErrorMessage = PhilippineMobileNumber.InvalidMessage)]
@@ -112,15 +118,7 @@ public class ProfileEditViewModel : IValidatableObject
             CityOrMunicipality?.Trim() ?? string.Empty,
             Barangay?.Trim() ?? string.Empty,
             StreetAddress?.Trim() ?? string.Empty,
-            PostalCode?.Trim() ?? string.Empty),
+            PhilippineZipCode.Normalize(PostalCode) ?? string.Empty),
         ContactNumber = ContactNumber,
     };
-
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (!string.IsNullOrWhiteSpace(PostalCode) && !PhlPostZipCodes.IsValidForRegion(PostalCode, Region, out var zipError))
-        {
-            yield return new ValidationResult(zipError!, [nameof(PostalCode)]);
-        }
-    }
 }

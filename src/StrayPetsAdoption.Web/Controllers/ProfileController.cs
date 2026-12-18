@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using StrayPetsAdoption.Web.Hosting;
 using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Moderation;
 using StrayPetsAdoption.Web.Services.Photos;
 using StrayPetsAdoption.Web.Services.Profiles;
@@ -21,7 +22,8 @@ public class ProfileController(
     IVerificationSubmissionService verification,
     IUserProfileService profiles,
     IAccountReportService? reports = null,
-    IUserReviewService? reviews = null) : Controller
+    IUserReviewService? reviews = null,
+    Services.Addresses.IPostalCodeHintService? postalCodes = null) : Controller
 {
     // Above the 10 MB document limit, so a slightly large file gets a message instead of a dropped request.
     private const int MaxRequestBytes = 15 * 1024 * 1024;
@@ -70,7 +72,13 @@ public class ProfileController(
             return NotFound();
         }
 
-        return View(ProfileEditViewModel.From(user, profile));
+        var model = ProfileEditViewModel.From(user, profile);
+        if (postalCodes is not null)
+        {
+            model.ApplyPostalCodeHint(postalCodes); // only an empty ZIP code; the member sees it before saving
+        }
+
+        return View(model);
     }
 
     [HttpPost("/profile/edit"), RequestSizeLimit(MaxAvatarRequestBytes)]
