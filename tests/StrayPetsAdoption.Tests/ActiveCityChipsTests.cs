@@ -36,7 +36,7 @@ public class ActiveCityChipsTests : IDisposable
             Province = "Cavite",
             CityOrMunicipality = "City of Dasmariñas",
         };
-        cavitePet.TryApproveListing(_database.Admin.Id, _database.Clock.GetUtcNow());
+        // A listing made directly (not through the listing service) is approved, like those from before review.
 
         // Excluded: pending approval, adopted, archived, admin-removed, suspended owner.
         var pending = await _database.AddPetAsync(rescuer, "PendingOnly", approved: false);
@@ -55,7 +55,7 @@ public class ActiveCityChipsTests : IDisposable
             await db.SaveChangesAsync();
         }
 
-        Assert.Equal(ListingApprovalStatus.Pending, pending.ApprovalStatus);
+        Assert.Equal(ListingStatus.PendingReview, pending.ListingStatus);
 
         await using var queryDb = _database.CreateContext();
         var cities = await new PetCatalogService(queryDb).ActiveCitiesAsync();

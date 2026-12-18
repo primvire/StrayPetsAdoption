@@ -3,6 +3,7 @@
     ViewData["Title"] = "Admin dashboard";
     var cards = new (string Label, int Count, string? Url, string Hint, bool Attention)[]
     {
+        ("Listings to review", Model.ListingsAwaitingReview, Url.Action("Review", "Listings")!, "New listings waiting for approval", Model.ListingsAwaitingReview > 0),
         ("Pending verifications", Model.PendingVerifications, Url.Action("Index", "Verifications")!, "IDs and shelter certificates to review", Model.PendingVerifications > 0),
         ("Pending applications", Model.PendingApplications, null, "Waiting for rescuers and shelters to decide", false),
         ("Suspended users", Model.SuspendedUsers, Url.Action("Index", "Users", new { suspendedOnly = true })!, "Accounts currently suspended", false),
@@ -10,7 +11,7 @@
     };
 }
 <h1>Admin dashboard</h1>
-<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-4">
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-5 g-3 mb-4">
     @foreach (var card in cards)
     {
         <div class="col">
@@ -39,19 +40,9 @@
     }
 </div>
 <p class="d-flex flex-wrap gap-2">
+    <a asp-controller="Listings" asp-action="Review" class="btn btn-outline-primary">Listing review queue</a>
     <a asp-controller="Verifications" asp-action="Index" class="btn btn-outline-primary">Verification queue</a>
     <a asp-controller="Users" asp-action="Index" class="btn btn-outline-primary">Users</a>
     <a asp-controller="Listings" asp-action="Index" class="btn btn-outline-primary">Listings</a>
     <a asp-controller="AuditLogs" asp-action="Index" class="btn btn-outline-primary">Audit log</a>
 </p>
-@if (Model.PendingListings > 0)
-{
-    <section class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3" role="status" aria-label="Pending listing approvals">
-        <div>
-            <strong>Pending listing approvals:</strong>
-            @Model.PendingListings @(Model.PendingListings == 1 ? "new listing is" : "new listings are") waiting for admin approval before becoming publicly visible.
-        </div>
-        <a asp-controller="Listings" asp-action="Index" asp-route-filter="@StrayPetsAdoption.Web.Services.Moderation.AdminListingFilter.PendingApproval"
-           class="btn btn-sm btn-warning">Review pending listings (@Model.PendingListings)</a>
-    </section>
-}

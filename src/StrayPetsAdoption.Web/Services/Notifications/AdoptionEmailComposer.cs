@@ -223,18 +223,18 @@ public class AdoptionEmailComposer(string baseUrl)
     {
         var summary = action switch
         {
-            ModerationAction.ListingApproved => $"Your listing for {pet.Name} (listing #{pet.Id}) was approved by an administrator and is now visible to adopters.",
-            ModerationAction.ListingRejected => $"Your listing for {pet.Name} (listing #{pet.Id}) was not approved yet. Please review the feedback, update your listing in My Pets, and save to resubmit.",
             ModerationAction.ListingRemoved => $"Your listing for {pet.Name} (listing #{pet.Id}) was removed from public view by an administrator.",
             ModerationAction.ListingRestored => $"Your listing for {pet.Name} (listing #{pet.Id}) was restored to public view by an administrator.",
+            ModerationAction.ListingApproved => $"Your listing for {pet.Name} (listing #{pet.Id}) was approved and is now posted publicly.",
+            ModerationAction.ListingRejected => $"Your listing for {pet.Name} (listing #{pet.Id}) was not approved. It stays private; you can edit it and send it for review again.",
             _ => $"Your listing for {pet.Name} (listing #{pet.Id}) was updated by an administrator.",
         };
         var subject = action switch
         {
-            ModerationAction.ListingApproved => $"Your listing for {pet.Name} was approved",
-            ModerationAction.ListingRejected => $"Your listing for {pet.Name} needs changes",
             ModerationAction.ListingRemoved => $"Your listing for {pet.Name} was removed",
             ModerationAction.ListingRestored => $"Your listing for {pet.Name} was restored",
+            ModerationAction.ListingApproved => $"Your listing for {pet.Name} is now posted",
+            ModerationAction.ListingRejected => $"Your listing for {pet.Name} was not approved",
             _ => $"Your listing for {pet.Name} was updated by an administrator",
         };
         var links = new List<(string Label, string Url)> { ("My pets", $"{_baseUrl}/MyPets") };
@@ -259,7 +259,7 @@ public class AdoptionEmailComposer(string baseUrl)
     public EmailMessage SavedSearchMatch(Pet pet, ApplicationUser subscriber, string alertName)
     {
         var summary = $"A newly listed pet matches your saved search alert \"{alertName}\": {pet.Name} in {pet.Location}.";
-        var details = $"{pet.Species} · {pet.Breed ?? "Mixed / unspecified"} · {PetDisplay.Age(pet.AgeMonths)} · {pet.Sex} · {pet.Size}";
+        var details = $"{pet.Species} · {pet.Breed ?? "Mixed / unspecified"} · {Services.Pets.PetAge.AgeText(pet)} · {pet.Sex} · {pet.Size}";
         var links = new (string Label, string Url)[]
         {
             ("View pet", $"{_baseUrl}/Pets/Details/{pet.Id}"),

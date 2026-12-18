@@ -124,7 +124,6 @@ public class BrowseSortAndTraitTests : IDisposable
         };
         pet.SetFosterNeeded(foster, hasPendingApplications: false);
         pet.AddPhoto($"/uploads/pets/{Guid.NewGuid():N}.jpg");
-        pet.TryApproveListing(_database.Admin.Id, _database.Clock.GetUtcNow());
 
         await using var db = _database.CreateContext();
         db.Pets.Add(pet);

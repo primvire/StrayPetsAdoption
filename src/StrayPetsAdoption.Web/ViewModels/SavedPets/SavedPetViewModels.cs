@@ -134,7 +134,7 @@ public static class SavedPetDisplay
 
         var lines = new List<string> { $"My saved pets open for adoption ({pets.Count}):", string.Empty };
         lines.AddRange(pets.Select((p, i) =>
-            $"{i + 1}. {p.Name} - {p.Species}, {PetDisplay.Age(p.AgeMonths)}, {p.Sex}, {p.Location}{Environment.NewLine}   {baseUrl.TrimEnd('/')}/Pets/Details/{p.Id}"));
+            $"{i + 1}. {p.Name} - {Services.Pets.PetAge.Describe(p)}, {p.Sex}, {p.Location}{Environment.NewLine}   {baseUrl.TrimEnd('/')}/Pets/Details/{p.Id}"));
         return string.Join(Environment.NewLine, lines);
     }
 }

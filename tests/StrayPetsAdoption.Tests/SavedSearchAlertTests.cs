@@ -64,7 +64,7 @@ public class SavedSearchAlertTests : IDisposable
     }
 
     [Fact]
-    public async Task Creating_matching_pet_notifies_active_matching_subscribers_once_and_skips_owner_paused_and_suspended()
+    public async Task Approving_matching_pet_notifies_active_matching_subscribers_once_and_skips_owner_paused_and_suspended()
     {
         var rescuer = await _database.AddUserAsync(UserRole.Rescuer);
         var subscriber = await _database.AddUserAsync(UserRole.Adopter);
@@ -95,14 +95,14 @@ public class SavedSearchAlertTests : IDisposable
             await setupDb.SaveChangesAsync();
         }
 
-        int petId;
         await using (var createDb = _database.CreateContext())
         {
             var pets = new PetManagementService(
                 createDb,
                 new StubPhotos(),
                 TestDatabase.Addresses,
-                _database.Notifier);
+                _database.Notifier,
+                _database.Clock);
 
             var details = new PetDetails(
                 "Tala",
@@ -126,26 +126,17 @@ public class SavedSearchAlertTests : IDisposable
 
             var saved = await pets.CreateAsync(rescuer.Id, details, [new FakeFile(fileName: "cat.jpg")]);
             Assert.NotNull(saved.PetId);
-            petId = saved.PetId!.Value;
 
-            // Pending listings are not public yet, so alerts must not fire before admin approval.
+            // Nobody hears about a listing until an administrator approves it.
             Assert.Empty(_database.Notifier.SavedSearchMatches);
-        }
+            Assert.Equal(0, await Alerts(createDb).NotifyMatchingAsync(saved.PetId!.Value));
 
-        await using (var approveDb = _database.CreateContext())
-        {
             var moderation = new Web.Services.Moderation.ListingModerationService(
-                approveDb,
-                new NoPhotoStorage(),
-                TestDatabase.Addresses,
-                _database.Notifier,
-                _database.Clock,
-                Alerts(approveDb));
-            Assert.Equal(Web.Services.Moderation.ModerationResult.Success,
-                await moderation.ApproveAsync(petId, _database.Admin.Id));
+                createDb, new StubPhotos(), TestDatabase.Addresses, _database.Notifier, _database.Clock, Alerts(createDb));
+            Assert.Equal(Web.Services.Moderation.ModerationResult.Success, await moderation.ApproveAsync(saved.PetId!.Value, _database.Admin.Id));
 
             var match = Assert.Single(_database.Notifier.SavedSearchMatches);
-            Assert.Equal((petId, subscriber.Id), (match.PetId, match.UserId));
+            Assert.Equal((saved.PetId!.Value, subscriber.Id), (match.PetId, match.UserId));
         }
 
         await using var checkDb = _database.CreateContext();

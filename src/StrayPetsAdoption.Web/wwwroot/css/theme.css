@@ -736,61 +736,55 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .social-label { display: inline-flex; align-items: center; gap: .4rem; }
 .social-label .icon { color: var(--blue-deep); }
 
+/* Choice pills on the listing form (Species, Age information): one choice at a time, in the same palette as the trait
+   pills below. Off: paper with a sky border. On: filled blue with white text. Flat: no shadows or lift, the same
+   weight in both states so nothing shifts, and a plain outline for keyboard focus. Species pills are buttons with
+   aria-pressed; Age information pills are radios (.btn-check). */
+.choice-pills { display: flex; flex-wrap: wrap; gap: .5rem; }
+.choice-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  min-width: 5.5rem;
+  padding: .4rem 1.1rem;
+  border: 1.5px solid var(--sky);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.choice-pill:hover { background: var(--sky-soft); border-color: var(--blue); }
+.choice-pill.is-selected,
+.btn-check:checked + .choice-pill { background: var(--blue); border-color: var(--blue); color: #fff; }
+.choice-pill.is-selected:hover,
+.btn-check:checked + .choice-pill:hover { background: var(--blue-deep); border-color: var(--blue-deep); }
+.choice-pill:focus-visible,
+.btn-check:focus-visible + .choice-pill { outline: 2px solid var(--blue-ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .choice-pill { transition: none; } }
+.pet-age-line { font-weight: 500; }
+
 /* Trait pills on the listing form: selected ones are filled blue with a tick. */
 .trait-picker { display: flex; flex-wrap: wrap; gap: .45rem; }
 .trait-picker .tag-toggle { padding: .35rem .9rem; background: var(--paper); border: 1.5px solid var(--sky); }
 .trait-picker .btn-check:checked + .tag-toggle { background: var(--blue); border-color: var(--blue); color: #fff; }
 .trait-picker .btn-check:checked + .tag-toggle::before { content: "✓ "; }
 
-/* Species segmented toggle pills (Dog / Cat) on listing forms. */
+/* Species toggle (Dog / Cat) on listing forms: the radios sit side by side as equal halves. Their look is the
+   flat .choice-pill style above, so Species and Age information match; this only lays them out. */
 .species-toggle {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: stretch;
+  grid-template-columns: repeat(var(--species-count, 2), minmax(0, 1fr));
+  gap: .5rem;
   width: 100%;
 }
 
-.species-option {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: .4rem;
-  min-height: calc(1.5em + 1.1rem + 2px);
-  padding: .55rem 1.1rem;
-  border: 1.5px solid transparent;
-  border-radius: 999px;
-  background-color: var(--sky);
-  color: #0b2447;
-  font-weight: 700;
-  line-height: 1.5;
-  cursor: pointer;
-  user-select: none;
-  transition: background-color .22s ease, border-color .22s ease, color .22s ease, transform .2s var(--lift-ease);
-}
-
-.species-option:hover { background-color: #9ec8ea; }
-.species-option:active { transform: scale(.98); }
-
-.species-check {
-  display: none;
-  flex: none;
-}
-
-.species-radio:checked + .species-option {
-  background-color: #1256c4;
-  color: var(--butter);
-}
-
-.species-radio:checked + .species-option:hover { background-color: #0e4ab0; }
-
-.species-radio:checked + .species-option .species-check { display: inline-block; }
-
-.species-radio:focus-visible + .species-option {
-  outline: 0;
-  box-shadow: 0 0 0 2px var(--cream), 0 0 0 4px var(--blue);
-  position: relative;
-  z-index: 1;
-}
+.species-toggle .species-option { width: 100%; }
 
 .species-toggle:has(.input-validation-error) .species-option { border-color: var(--red); }
 .pet-card-actions .btn { white-space: nowrap; padding-left: .5rem; padding-right: .5rem; }

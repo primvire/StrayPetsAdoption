@@ -3,7 +3,11 @@
     ViewData["Title"] = "Delete listing";
 }
 <h1>Delete @Model.Name?</h1>
-@if (Model.IsRemovedByAdmin)
+@if (Model.ListingStatus == StrayPetsAdoption.Web.Models.Enums.ListingStatus.Draft)
+{
+    <p>This draft was never posted, so it is deleted for good, with its photos.</p>
+}
+else if (Model.IsRemovedByAdmin)
 {
     <p class="alert alert-warning">This listing was removed by an administrator. Archiving it preserves its history and closes any remaining pending applications.</p>
 }
@@ -12,6 +16,6 @@ else
     <p>This removes the listing from the gallery. Listings with application history are archived instead of deleted.</p>
 }
 <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
-    <button type="submit" class="btn btn-danger">Delete</button>
+    <button type="submit" class="btn btn-danger">@(Model.ListingStatus == StrayPetsAdoption.Web.Models.Enums.ListingStatus.Draft ? "Delete draft" : "Delete")</button>
     <a asp-action="Index" class="btn btn-link">Cancel</a>
 </form>

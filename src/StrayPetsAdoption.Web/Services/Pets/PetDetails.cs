@@ -8,13 +8,17 @@ public record PetDetails(
     string Name,
     PetSpecies Species,
     string? Breed,
-    int AgeMonths,
+    int? AgeMonths,
     PetSex Sex,
     PetSize Size,
     string HealthStatus,
     string Story,
     string Location)
 {
+    public PetAgeGroup AgeGroup { get; init; }
+
+    public AgeInformation AgeInformation { get; init; } = AgeInformation.Known;
+
     public PersonalityTraits PersonalityTraits { get; init; }
 
     public bool IsSpayedNeutered { get; init; }
@@ -37,7 +41,9 @@ public record PetDetails(
         pet.Name = Name;
         pet.Species = Species;
         pet.Breed = Breed;
-        pet.AgeMonths = AgeMonths;
+        pet.AgeInformation = Enum.IsDefined(AgeInformation) ? AgeInformation : AgeInformation.Known;
+        pet.AgeMonths = PetAge.NeedsMonths(pet.AgeInformation) ? AgeMonths : null; // an unknown age has no months
+        pet.AgeGroup = PetAge.Fits(Species, AgeGroup) ? AgeGroup : PetAgeGroup.Unknown;
         pet.Sex = Sex;
         pet.Size = Size;
         pet.HealthStatus = HealthStatus;

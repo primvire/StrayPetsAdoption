@@ -1,22 +1,10 @@
 @using StrayPetsAdoption.Web.Models.Entities
-@using StrayPetsAdoption.Web.Models.Enums
 @model Pet
 @{
     ViewData["Title"] = $"Photos of {Model.Name}";
     var photos = Model.PhotosInGalleryOrder().ToList();
 }
 <h1>Photos of @Model.Name</h1>
-@if (Model.IsApprovalRejected)
-{
-    <div class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center gap-2" role="status">
-        <div>
-            <strong>Needs changes before publishing:</strong> @(Model.ListingRejectionReason ?? "Review the listing and resubmit for approval.")
-        </div>
-        <form asp-action="Resubmit" asp-route-id="@Model.Id" method="post" class="d-inline">
-            <button type="submit" class="btn btn-sm btn-warning">Resubmit for approval</button>
-        </form>
-    </div>
-}
 <p class="text-muted">The main photo appears in the gallery and in shared links. A listing keeps at least one photo and can have up to @Pet.MaxPhotos.</p>
 
 <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-4">

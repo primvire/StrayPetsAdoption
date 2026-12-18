@@ -4,6 +4,29 @@ using StrayPetsAdoption.E2E.Tests.Infrastructure;
 
 namespace StrayPetsAdoption.E2E.Tests.PageObjects;
 
+/// <summary>The listing form's Species toggle and age fields (Views/Shared/_PetFormBasics.cshtml, wwwroot/js/pet-form.js).</summary>
+public static class PetAgeFormHelper
+{
+    /// <summary>Clicks the species toggle, then fills a Known age in months with the life stage that fits it.</summary>
+    public static void ChooseSpeciesAndAge(BrowserSession session, string species, int ageMonths)
+    {
+        session.Click(By.CssSelector($"label[for='Species_{species}']"));
+        session.WaitUntil(d => d.FindElement(By.Id($"Species_{species}")).Selected, $"Expected the {species} toggle to be selected.");
+        session.Click(By.Id("AgeInformation-Known"));
+        session.SelectByText(By.Id("AgeGroup"), AgeGroupFor(species, ageMonths));
+        session.Type(By.Id("AgeMonths"), ageMonths.ToString());
+    }
+
+    /// <summary>The same stages as PetAge.GroupForMonths.</summary>
+    public static string AgeGroupFor(string species, int months) => months switch
+    {
+        < 12 => species switch { "Dog" => "Puppy", "Cat" => "Kitten", _ => "Baby" },
+        < 36 => "Young",
+        < 96 => "Adult",
+        _ => "Senior",
+    };
+}
+
 public static class AddressCascadeHelper
 {
     public static void SelectCascade(
@@ -87,9 +110,8 @@ public sealed class PetCreatePage(BrowserSession session)
         session.WaitVisible(By.Id("Name"));
 
         session.Type(By.Id("Name"), name);
-        session.Click(By.CssSelector($"label[for='Species_{species}']"));
+        PetAgeFormHelper.ChooseSpeciesAndAge(session, species, ageMonths);
         session.Type(By.Id("Breed"), breed);
-        session.Type(By.Id("AgeMonths"), ageMonths.ToString());
         session.SelectByText(By.Id("Sex"), sex);
         session.SelectByText(By.Id("Size"), size);
         session.Type(By.Id("HealthStatus"), healthStatus);

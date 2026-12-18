@@ -170,7 +170,7 @@
                             <div class="band-body">
                                 <a class="band-name stretched-link" asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id">@pet.Name</a>
                                 <span>@pet.Species@(pet.Breed is null ? "" : $", {pet.Breed}")</span>
-                                <span>@PetDisplay.Age(pet.AgeMonths)</span>
+                                <span>@StrayPetsAdoption.Web.Services.Pets.PetAge.AgeText(pet)</span>
                                 <span class="badge @PetDisplay.BadgeClass(pet.Status) mt-1">@PetDisplay.Name(pet.Status)</span>
                             </div>
                         </li>
