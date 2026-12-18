@@ -17,16 +17,18 @@ public class StatusTabsTests
         reunited.TryMarkReunited();
         var archived = MakePet("Archived");
         archived.Archive();
+        var draft = MakePet("Draft");
+        draft.StartAsDraft();
 
         var filtered = StatusTabs.Filter(
-            [open, pending, reunited, archived],
+            [open, pending, reunited, archived, draft],
             "CLOSED",
             StatusTabs.PetGroups,
             k => k is null ? "/MyPets" : $"/MyPets?status={k}",
             out var tabs);
 
         Assert.Equal([reunited], filtered);
-        Assert.Equal([("All", 4, false), ("Open", 2, false), ("Adopted / Reunited", 1, true), ("Archived", 1, false)],
+        Assert.Equal([("All", 5, false), ("Open", 2, false), ("Adopted / Reunited", 1, true), ("Archived", 1, false), ("Drafts & review", 1, false)],
             tabs.Select(t => (t.Label, t.Count, t.IsActive)).ToArray());
         Assert.Equal("/MyPets", tabs[0].Url);
         Assert.Equal("/MyPets?status=closed", tabs[2].Url);

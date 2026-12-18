@@ -75,6 +75,13 @@ public class DbInitializerTests : IDisposable
         Assert.All(pets, p => Assert.StartsWith("/uploads/pets/", p.PhotoUrl));
         Assert.Equal(5, _photos.ValidJpegs); // each placeholder decoded as a real image
 
+        // New listings need an administrator's approval; the demo ones are approved so there is something to browse.
+        Assert.All(pets, p => Assert.Equal(ListingStatus.Approved, p.ListingStatus));
+        Assert.Equal(5, await db.Pets.PubliclyVisible().CountAsync());
+        Assert.Equal(
+            [PetAgeGroup.Kitten, PetAgeGroup.Young, PetAgeGroup.Young, PetAgeGroup.Young, PetAgeGroup.Kitten],
+            pets.Select(p => p.AgeGroup));
+
         var application = await db.AdoptionApplications.SingleAsync();
         Assert.Equal((ApplicationStatus.Pending, "Tisoy", members[0].Id), (application.Status, pets.Single(p => p.Id == application.PetId).Name, application.AdopterId));
     }

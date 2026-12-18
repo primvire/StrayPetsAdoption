@@ -124,8 +124,11 @@
     const speciesSelect = document.getElementById("Species");
     const fivFelvField = document.querySelector("[data-fiv-felv-field]");
     if (speciesSelect && fivFelvField) {
+        // Species is a select on older forms and a hidden input behind the species pills (pet-form.js) on the listing forms.
         const syncFivFelv = () => {
-            const label = speciesSelect.options[speciesSelect.selectedIndex]?.text || "";
+            const label = speciesSelect.options
+                ? speciesSelect.options[speciesSelect.selectedIndex]?.text || ""
+                : speciesSelect.value || "";
             fivFelvField.hidden = !shouldShowFivFelv(label);
         };
         speciesSelect.addEventListener("change", syncFivFelv);

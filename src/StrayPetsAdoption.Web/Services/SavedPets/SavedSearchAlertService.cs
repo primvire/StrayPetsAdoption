@@ -121,7 +121,7 @@ public class SavedSearchAlertService(
     public async Task<int> NotifyMatchingAsync(int petId)
     {
         var pet = await db.Pets.AsNoTracking().SingleOrDefaultAsync(p => p.Id == petId);
-        if (pet is null || pet.IsArchived || pet.IsClosed)
+        if (pet is null || !pet.IsPosted || pet.IsArchived || pet.IsClosed)
         {
             return 0;
         }

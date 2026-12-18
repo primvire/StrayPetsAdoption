@@ -58,7 +58,7 @@ public class PetQuestionService(
         }
 
         var isOwner = viewerId is not null && pet.RescuerId == viewerId;
-        var isPublic = !pet.IsRemovedByAdmin && !pet.IsArchived && pet.Rescuer is { IsSuspended: false };
+        var isPublic = pet.IsPubliclyVisible();
         if (!isOwner && !isPublic)
         {
             return [];
@@ -86,7 +86,7 @@ public class PetQuestionService(
             .AsNoTracking()
             .Include(p => p.Rescuer)
             .SingleOrDefaultAsync(p => p.Id == petId);
-        if (pet is null || pet.IsArchived || pet.Rescuer is not { IsSuspended: false })
+        if (pet is null || !pet.IsPosted || pet.IsArchived || pet.Rescuer is not { IsSuspended: false })
         {
             return QuestionActionResult.NotFound;
         }

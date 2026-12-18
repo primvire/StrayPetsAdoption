@@ -27,6 +27,22 @@
         {
             <p class="alert alert-warning">Only you can see this listing.</p>
         }
+        else if (!pet.IsPosted)
+        {
+            <p class="alert alert-warning" id="listing-review-status">
+                <strong>@PetDisplay.Name(pet.ListingStatus).</strong>
+                @(pet.ListingStatus switch
+                {
+                    ListingStatus.Draft => "This draft is private. Send it for review from My pets when it is ready.",
+                    ListingStatus.PendingReview => "Only you can see this listing until an administrator approves it.",
+                    _ => "An administrator did not approve this listing, so it stays private. Edit it and send it for review again.",
+                })
+                @if (pet.ListingStatus == ListingStatus.Rejected && pet.RejectionReason is { } why)
+                {
+                    <br /><span>Reason: @why</span>
+                }
+            </p>
+        }
         @if (pet.Status == PetStatus.NeedsFoster)
         {
             <p class="alert alert-info">This pet is looking for a foster home, and can also be adopted.</p>
@@ -35,10 +51,11 @@
         {
             <p class="alert alert-primary">This pet went home to its owner.</p>
         }
+        <p class="pet-age-line lead mb-2" id="pet-age-summary">@StrayPetsAdoption.Web.Services.Pets.PetAge.Describe(pet)</p>
         <dl class="row facts">
             <dt class="col-sm-4">Species</dt><dd class="col-sm-8">@pet.Species</dd>
             <dt class="col-sm-4">Breed</dt><dd class="col-sm-8">@(pet.Breed ?? "Not specified")</dd>
-            <dt class="col-sm-4">Age</dt><dd class="col-sm-8">@PetDisplay.Age(pet.AgeMonths)</dd>
+            <dt class="col-sm-4">Age</dt><dd class="col-sm-8">@StrayPetsAdoption.Web.Services.Pets.PetAge.AgeText(pet)</dd>
             <dt class="col-sm-4">Sex</dt><dd class="col-sm-8">@pet.Sex</dd>
             <dt class="col-sm-4">Size</dt><dd class="col-sm-8">@pet.Size</dd>
             <dt class="col-sm-4">Health</dt><dd class="col-sm-8">@pet.HealthStatus</dd>
@@ -85,12 +102,15 @@
             }
             @if (Model.IsOwner)
             {
-                <a asp-controller="ApplicationReviews" asp-action="Index" asp-route-petId="@pet.Id" class="btn btn-outline-primary">Applications</a>
+                @if (pet.IsPosted)
+                {
+                    <a asp-controller="ApplicationReviews" asp-action="Index" asp-route-petId="@pet.Id" class="btn btn-outline-primary">Applications</a>
+                }
                 @if (!pet.IsArchived)
                 {
                     <a asp-controller="MyPets" asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-outline-primary">Edit</a>
                     <a asp-controller="MyPets" asp-action="Photos" asp-route-id="@pet.Id" class="btn btn-outline-primary">Photos</a>
-                    @if (!pet.IsClosed && !pet.IsRemovedByAdmin)
+                    @if (pet.IsPosted && !pet.IsClosed && !pet.IsRemovedByAdmin)
                     {
                         <form asp-controller="MyPets" asp-action="MarkReunited" asp-route-id="@pet.Id" asp-route-returnTo="Details" method="post" class="d-inline">
                             <button type="submit" class="btn btn-outline-success"
@@ -117,7 +137,7 @@
     var questionList = Model.Questions ?? [];
     var currentUserId = User.GetUserId();
     var isAdmin = User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Admin);
-    var canAsk = User.Identity?.IsAuthenticated == true && !Model.IsOwner && !isAdmin && !pet.IsClosed && !pet.IsRemovedByAdmin && !pet.IsArchived;
+    var canAsk = User.Identity?.IsAuthenticated == true && !Model.IsOwner && !isAdmin && pet.IsPosted && !pet.IsClosed && !pet.IsRemovedByAdmin && !pet.IsArchived;
 }
 <section id="questions" class="mt-5 pt-4 border-top" aria-labelledby="qa-heading">
     <h2 id="qa-heading" class="h4 mb-3">Questions &amp; Answers (@questionList.Count)</h2>

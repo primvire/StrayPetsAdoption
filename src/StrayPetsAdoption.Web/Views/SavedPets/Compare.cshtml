@@ -8,7 +8,7 @@
     {
         ("Status", i => SavedPetDisplay.Badge(i.Pet, i.MyApplication).Text),
         ("Species", i => i.Pet.Species.ToString()),
-        ("Age", i => PetDisplay.Age(i.Pet.AgeMonths)),
+        ("Age", i => StrayPetsAdoption.Web.Services.Pets.PetAge.AgeText(i.Pet)),
         ("Sex", i => i.Pet.Sex.ToString()),
         ("Size", i => i.Pet.Size.ToString()),
         ("Spayed/neutered", i => i.Pet.IsSpayedNeutered ? "Yes" : "No"),

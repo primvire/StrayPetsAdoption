@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using StrayPetsAdoption.Web.Models.Entities;
 using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Pets;
@@ -16,8 +17,16 @@ public class PetFormViewModel
     [StringLength(100)]
     public string? Breed { get; set; }
 
-    [Required, Range(0, PetSearchCriteria.MaxAge), Display(Name = "Age (months)")]
+    /// <summary>Required for a Known or Estimated age (see <see cref="ValidateListing"/>); cleared for an Unknown one.</summary>
+    [Range(0, PetSearchCriteria.MaxAge), Display(Name = "Age (months)")]
     public int? AgeMonths { get; set; }
+
+    /// <summary>Must fit <see cref="Species"/>: <see cref="PetAge.GroupsFor"/>.</summary>
+    [Required(ErrorMessage = "Choose an age group, or Unknown."), Display(Name = "Age group")]
+    public PetAgeGroup? AgeGroup { get; set; }
+
+    [Required(ErrorMessage = "Choose whether the age is known, estimated or unknown."), Display(Name = "Age information")]
+    public AgeInformation? AgeInformation { get; set; } = Models.Enums.AgeInformation.Known;
 
     [Required]
     public PetSex? Sex { get; set; }
@@ -66,6 +75,8 @@ public class PetFormViewModel
         Species = pet.Species;
         Breed = pet.Breed;
         AgeMonths = pet.AgeMonths;
+        AgeGroup = pet.AgeGroup;
+        AgeInformation = pet.AgeInformation;
         Sex = pet.Sex;
         Size = pet.Size;
         HealthStatus = pet.HealthStatus;
@@ -79,6 +90,49 @@ public class PetFormViewModel
         FivFelvStatus = pet.FivFelvStatus;
         MedicalNotes = pet.MedicalNotes;
         RowVersion = Convert.ToBase64String(pet.RowVersion);
+    }
+
+    /// <summary>
+    /// The checks that span fields, run after model binding. The age group must fit the species, and a Known or
+    /// Estimated age needs its months; an Unknown age drops any months typed. A draft may leave the health summary,
+    /// story, location and months empty (what is filled in is still checked); everything else is required as usual.
+    /// </summary>
+    public void ValidateListing(ModelStateDictionary modelState, bool isDraft)
+    {
+        if (isDraft)
+        {
+            RelaxIfEmpty(modelState, nameof(HealthStatus), HealthStatus);
+            RelaxIfEmpty(modelState, nameof(Story), Story);
+            RelaxIfEmpty(modelState, nameof(Region), Region);
+            RelaxIfEmpty(modelState, nameof(Province), Province);
+            RelaxIfEmpty(modelState, nameof(CityOrMunicipality), CityOrMunicipality);
+        }
+
+        if (Species is { } species && AgeGroup is { } group && !PetAge.Fits(species, group))
+        {
+            modelState.AddModelError(nameof(AgeGroup), PetAge.MismatchMessage(species));
+        }
+
+        if (AgeInformation == Models.Enums.AgeInformation.Unknown)
+        {
+            // Nothing to give: whatever was in the box is dropped, with any error it had.
+            AgeMonths = null;
+            modelState.Remove(nameof(AgeMonths));
+        }
+        else if (AgeInformation is { } information && AgeMonths is null && !isDraft
+            && modelState.GetValidationState(nameof(AgeMonths)) != ModelValidationState.Invalid)
+        {
+            modelState.AddModelError(nameof(AgeMonths), PetAge.MonthsRequiredMessage(information));
+        }
+    }
+
+    private static void RelaxIfEmpty(ModelStateDictionary modelState, string key, string? value)
+    {
+        // Empty means the only possible error is "required"; a too-long value keeps its error.
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            modelState.Remove(key);
+        }
     }
 
     /// <summary>A missing or altered value never matches, so the save is refused as a conflict.</summary>
@@ -99,16 +153,18 @@ public class PetFormViewModel
         Name.Trim(),
         Species!.Value,
         string.IsNullOrWhiteSpace(Breed) ? null : Breed.Trim(),
-        AgeMonths!.Value,
+        AgeInformation == Models.Enums.AgeInformation.Unknown ? null : AgeMonths,
         Sex!.Value,
         Size!.Value,
-        HealthStatus.Trim(),
-        Story.Trim(),
-        Services.Pets.PetLocation.Describe(CityOrMunicipality.Trim(), Province.Trim()))
+        HealthStatus?.Trim() ?? string.Empty,
+        Story?.Trim() ?? string.Empty,
+        Services.Pets.PetLocation.Describe(CityOrMunicipality?.Trim() ?? string.Empty, Province?.Trim() ?? string.Empty))
     {
-        Region = Region.Trim(),
-        Province = Province.Trim(),
-        CityOrMunicipality = CityOrMunicipality.Trim(),
+        AgeGroup = AgeGroup is { } group && Enum.IsDefined(group) ? group : PetAgeGroup.Unknown,
+        AgeInformation = AgeInformation is { } information && Enum.IsDefined(information) ? information : Models.Enums.AgeInformation.Known,
+        Region = Region?.Trim(),
+        Province = Province?.Trim(),
+        CityOrMunicipality = CityOrMunicipality?.Trim(),
         PersonalityTraits = Traits.Where(Enum.IsDefined).Aggregate(PersonalityTraits.None, (all, trait) => all | trait),
         IsSpayedNeutered = IsSpayedNeutered,
         VaccinationStatus = Defined(VaccinationStatus),

@@ -70,17 +70,22 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
     [HttpPost, RequestSizeLimit(MaxRequestBytes)]
     public async Task<IActionResult> Create(OwnerPetFormViewModel model)
     {
-        if (PetManagementService.PhotoCountError(model.Photos.Count, existing: 0) is { } countError)
+        var mode = model.SaveMode(isNew: true);
+        var isDraft = mode == ListingSaveMode.Draft;
+
+        // A draft may wait for its photos; a listing sent for review needs at least one.
+        if (PetManagementService.PhotoCountError(model.Photos.Count, existing: 0) is { } countError && !(isDraft && model.Photos.Count == 0))
         {
             ModelState.AddModelError(nameof(model.Photos), countError);
         }
 
+        model.ValidateListing(ModelState, isDraft);
         if (!ModelState.IsValid)
         {
             return View(model);
         }
 
-        var result = await pets.CreateAsync(RescuerId, model.ToDetails(), model.Photos, model.PrimaryPhotoIndex, model.FosterNeeded);
+        var result = await pets.CreateAsync(RescuerId, model.ToDetails(), model.Photos, model.PrimaryPhotoIndex, model.FosterNeeded, mode);
         if (result.IsUnverified)
         {
             return RedirectToVerification();
@@ -98,7 +103,7 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
             return View(model);
         }
 
-        return RedirectWithMessage("Pet listed.");
+        return RedirectWithMessage(SavedMessage(result));
     }
 
     [HttpGet]
@@ -120,6 +125,10 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
         return View(WithPhotos(model, pet));
     }
 
+    /// <summary>The save mode for an edit: approved listings keep their state whatever was posted.</summary>
+    private static ListingSaveMode EditMode(OwnerPetFormViewModel model, Pet pet) =>
+        pet.IsPosted ? ListingSaveMode.Keep : model.SaveMode(isNew: false);
+
     [HttpPost, RequestSizeLimit(MaxRequestBytes)]
     public async Task<IActionResult> Edit(int id, OwnerPetFormViewModel model)
     {
@@ -133,12 +142,20 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
             ModelState.AddModelError(nameof(model.Photos), countError);
         }
 
+        var mode = EditMode(model, pet);
+        var isDraft = mode == ListingSaveMode.Draft || (mode == ListingSaveMode.Keep && pet.ListingStatus == ListingStatus.Draft);
+        if (mode == ListingSaveMode.Submit && pet.Photos.Count + model.Photos.Count == 0)
+        {
+            ModelState.AddModelError(nameof(model.Photos), "Choose at least one photo before sending the listing for review.");
+        }
+
+        model.ValidateListing(ModelState, isDraft);
         if (!ModelState.IsValid)
         {
             return View(WithPhotos(model, pet));
         }
 
-        var result = await pets.UpdateAsync(id, RescuerId, model.ToDetails(), model.GetRowVersion(), model.FosterNeeded, model.Photos);
+        var result = await pets.UpdateAsync(id, RescuerId, model.ToDetails(), model.GetRowVersion(), model.FosterNeeded, model.Photos, mode);
         if (result.IsUnverified)
         {
             return RedirectToVerification();
@@ -169,13 +186,53 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
             return NotFound();
         }
 
-        return RedirectWithMessage(model.Photos.Count > 0 ? "Listing and photos updated." : "Listing updated.");
+        return RedirectWithMessage(mode == ListingSaveMode.Keep && result.MissingForReview.Count == 0
+            ? (model.Photos.Count > 0 ? "Listing and photos updated." : "Listing updated.")
+            : SavedMessage(result));
     }
+
+    /// <summary>Sends a draft or rejected listing for an administrator's review.</summary>
+    [HttpPost]
+    public async Task<IActionResult> Submit(int id)
+    {
+        var (result, missing) = await pets.SubmitForReviewAsync(id, RescuerId);
+        return result switch
+        {
+            PetSubmitResult.NotFound => NotFound(),
+            PetSubmitResult.Unverified => RedirectToVerification(),
+            PetSubmitResult.AlreadyPosted => RedirectWithMessage("This listing is already posted."),
+            PetSubmitResult.Incomplete => RedirectWithMessage($"Before this listing can be sent for review, add {JoinMissing(missing)}."),
+            _ => RedirectWithMessage(SubmittedMessage),
+        };
+    }
+
+    public const string DraftSavedMessage = "Draft saved. Only you can see it until you send it for review.";
+
+    public const string SubmittedMessage = "Listing sent for review. It will be posted publicly once an administrator approves it.";
+
+    private static string SavedMessage(PetSaveResult result) =>
+        result.MissingForReview.Count > 0
+            ? $"Saved as a draft. Before it can be sent for review, add {JoinMissing(result.MissingForReview)}."
+            : result.ListingStatus switch
+            {
+                ListingStatus.PendingReview => SubmittedMessage,
+                ListingStatus.Draft => DraftSavedMessage,
+                _ => "Listing updated.",
+            };
+
+    private static string JoinMissing(IReadOnlyList<string> missing) => missing.Count switch
+    {
+        0 => string.Empty,
+        1 => missing[0],
+        _ => $"{string.Join(", ", missing.Take(missing.Count - 1))} and {missing[^1]}",
+    };
 
     private static OwnerPetFormViewModel WithPhotos(OwnerPetFormViewModel model, Pet pet)
     {
         model.PetId = pet.Id;
         model.ExistingPhotos = pet.PhotosInGalleryOrder().ToList();
+        model.ListingStatus = pet.ListingStatus;
+        model.RejectionReason = pet.RejectionReason;
         return model;
     }
 

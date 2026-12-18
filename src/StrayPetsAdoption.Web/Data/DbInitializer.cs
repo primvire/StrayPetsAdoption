@@ -81,6 +81,15 @@ public static class DbInitializer
             "A black kitten found near a barangay hall. Endless energy and a loud purr.",
             PersonalityTraits.Energetic | PersonalityTraits.Vocal, spayed: false, VaccinationStatus.NotVaccinated);
 
+        // New listings wait for review; the demo ones are approved by the seeded administrator so the site has pets
+        // to browse. Done directly, like the application below, so seeding sends no email.
+        foreach (var listed in await db.Pets.Where(p => p.ListingStatus == ListingStatus.PendingReview).ToListAsync())
+        {
+            listed.TryApproveListing(adminId, now);
+        }
+
+        await db.SaveChangesAsync();
+
         // One pending application, added directly so seeding sends no email.
         db.AdoptionApplications.Add(new AdoptionApplication
         {
@@ -134,6 +143,8 @@ public static class DbInitializer
     {
         var details = new PetDetails(name, PetSpecies.Cat, "Puspin", ageMonths, sex, size, "Healthy, dewormed", story, string.Empty)
         {
+            AgeGroup = PetAge.GroupForMonths(PetSpecies.Cat, ageMonths),
+            AgeInformation = AgeInformation.Known,
             Region = place.Region,
             Province = place.Province,
             CityOrMunicipality = place.City,

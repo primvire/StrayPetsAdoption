@@ -44,6 +44,7 @@ public class PetsController(
         // Anonymous visitors see the action too; it sends them to log in first.
         var isOwner = userId is not null && pet.RescuerId == userId;
         var canApply = !isOwner
+            && pet.IsPosted
             && !pet.IsClosed
             && (userId is null || User.IsInRole(AppRoles.Adopter));
 

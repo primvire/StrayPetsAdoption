@@ -13,9 +13,10 @@ public static class StatusTabs
 
     public static IReadOnlyList<(string Key, string Label, Func<Pet, bool> Match)> PetGroups { get; } =
     [
-        ("open", "Open", p => !p.IsArchived && !p.IsClosed),
+        ("open", "Open", p => !p.IsArchived && p.IsPosted && !p.IsClosed),
         ("closed", "Adopted / Reunited", p => !p.IsArchived && p.IsClosed),
         ("archived", "Archived", p => p.IsArchived),
+        ("unposted", "Drafts & review", p => !p.IsArchived && !p.IsPosted),
     ];
 
     public static IReadOnlyList<(string Key, string Label, Func<AdoptionApplication, bool> Match)> ApplicationGroups { get; } =
