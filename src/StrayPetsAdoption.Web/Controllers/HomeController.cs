@@ -14,6 +14,7 @@ public class HomeController(IPetCatalogService catalog, ISavedPetService saved) 
     private const int LatestCount = 10;
     private const int SavedStripCount = 8;
 
+    [HttpGet("/")]
     public async Task<IActionResult> Index()
     {
         var latest = await catalog.LatestAsync(LatestCount);
@@ -29,24 +30,29 @@ public class HomeController(IPetCatalogService catalog, ISavedPetService saved) 
         return View(new HomeViewModel(latest, savedStrip, userId is null ? 0 : await saved.CountAsync(userId), hearts, activeCities, viewerLocation));
     }
 
+    [HttpGet("/privacy")]
     public IActionResult Privacy()
     {
         return View();
     }
 
+    [HttpGet("/terms")]
     public IActionResult Terms()
     {
         return View();
     }
 
+    [HttpGet("/how-to-adopt")]
     public IActionResult HowToAdopt() => View();
 
+    [HttpGet("/about")]
     public IActionResult About() => View();
 
     /// <summary>
     /// Unhandled errors (no <paramref name="id"/>) and error status codes, re-executed from any method. Antiforgery
     /// is skipped because a failed form post is re-executed here too.
     /// </summary>
+    [Route("/error/{id:int?}")]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     [IgnoreAntiforgeryToken]
     public IActionResult Error(int? id)

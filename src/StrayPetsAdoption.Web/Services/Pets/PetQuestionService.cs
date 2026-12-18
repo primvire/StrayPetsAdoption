@@ -33,6 +33,8 @@ public interface IPetQuestionService
 {
     Task<IReadOnlyList<PetQuestion>> ListForPetAsync(int petId, string? viewerId);
 
+    Task<ApplicationUser?> FindViewerAsync(string userId);
+
     Task<QuestionActionResult> AskAsync(int petId, string askerId, string? questionText);
 
     Task<QuestionActionResult> AnswerAsync(int petId, int questionId, string rescuerId, string? answerText);
@@ -68,11 +70,18 @@ public class PetQuestionService(
             .IncludingRemovedPets()
             .AsNoTracking()
             .Include(q => q.Asker)
+                .ThenInclude(u => u!.Profile)
             .Where(q => q.PetId == petId && q.Asker != null && !q.Asker.IsSuspended)
             .OrderByDescending(q => q.AskedAt)
             .ThenByDescending(q => q.Id)
             .ToListAsync();
     }
+
+    public Task<ApplicationUser?> FindViewerAsync(string userId) =>
+        db.Users
+            .AsNoTracking()
+            .Include(u => u.Profile)
+            .SingleOrDefaultAsync(u => u.Id == userId);
 
     public async Task<QuestionActionResult> AskAsync(int petId, string askerId, string? questionText)
     {

@@ -49,6 +49,7 @@
         ? new List<(string Label, string Href, string Current)>
         {
             ("Verifications", Url.Action("Index", "Verifications", new { area = "Admin" })!, Current("Verifications", targetArea: "Admin")),
+            ("Reports", Url.Action("Index", "Reports", new { area = "Admin" })!, Current("Reports", targetArea: "Admin")),
             ("Users", Url.Action("Index", "Users", new { area = "Admin" })!, Current("Users", targetArea: "Admin")),
             ("Listings", Url.Action("Index", "Listings", new { area = "Admin" })!, Current("Listings", targetArea: "Admin")),
             ("Audit log", Url.Action("Index", "AuditLogs", new { area = "Admin" })!, Current("AuditLogs", targetArea: "Admin")),

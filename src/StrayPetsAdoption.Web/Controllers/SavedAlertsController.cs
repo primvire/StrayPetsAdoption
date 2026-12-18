@@ -14,10 +14,10 @@ public class SavedAlertsController(ISavedSearchAlertService alerts) : Controller
 {
     private string UserId => User.GetUserId()!;
 
-    [HttpGet("/SavedAlerts")]
+    [HttpGet("/saved-alerts")]
     public async Task<IActionResult> Index() => View(await alerts.ListAsync(UserId));
 
-    [HttpPost("/SavedAlerts/Create")]
+    [HttpPost("/saved-alerts/create")]
     public async Task<IActionResult> Create(PetSearchCriteria criteria)
     {
         var result = await alerts.CreateAsync(UserId, criteria);
@@ -34,7 +34,7 @@ public class SavedAlertsController(ISavedSearchAlertService alerts) : Controller
         return RedirectToAction(nameof(PetsController.Index), "Pets", criteria.ToRouteValues(1));
     }
 
-    [HttpPost("/SavedAlerts/{id:int}/Toggle")]
+    [HttpPost("/saved-alerts/{id:int}/toggle")]
     public async Task<IActionResult> Toggle(int id, bool active)
     {
         if (!await alerts.SetActiveAsync(UserId, id, active))
@@ -46,7 +46,7 @@ public class SavedAlertsController(ISavedSearchAlertService alerts) : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost("/SavedAlerts/{id:int}/Delete")]
+    [HttpPost("/saved-alerts/{id:int}/delete")]
     public async Task<IActionResult> Delete(int id)
     {
         if (!await alerts.DeleteAsync(UserId, id))

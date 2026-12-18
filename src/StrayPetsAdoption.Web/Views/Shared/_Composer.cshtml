@@ -50,7 +50,7 @@ else if (!signedIn)
             <h2 class="h6 mb-1" id="composer-title">Found a stray?</h2>
             <p class="small text-muted mb-0">Rescuers and shelters can list pets once their ID is verified.</p>
         </div>
-        <a class="btn btn-butter btn-sm rounded-pill" href="/Account/Login?ReturnUrl=@Uri.EscapeDataString("/MyPets/Create")">List a pet</a>
+        <a class="btn btn-butter btn-sm rounded-pill" href="/login?ReturnUrl=@Uri.EscapeDataString("/my-pets/new")">List a pet</a>
     </section>
 }
 else if (User.IsInRole(AppRoles.Adopter))

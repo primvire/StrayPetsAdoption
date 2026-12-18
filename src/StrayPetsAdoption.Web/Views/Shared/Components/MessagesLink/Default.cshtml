@@ -1,5 +1,5 @@
 @model int
-<a class="icon-btn icon-btn-badge" href="/Messages" aria-label="Messages@(Model > 0 ? $", {Model} unread" : "")" title="Messages">
+<a class="icon-btn icon-btn-badge" href="/messages" aria-label="Messages@(Model > 0 ? $", {Model} unread" : "")" title="Messages">
     @StrayPetsAdoption.Web.ViewModels.Feed.FeedDisplay.Icon("message")
     @if (Model > 0)
     {

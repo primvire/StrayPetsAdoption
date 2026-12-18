@@ -36,8 +36,8 @@ public class FeedFiltersAndComposerTests : IDisposable
         var filters = await FiltersAsync(user: null, profile: null, path: "/Pets");
 
         Assert.Equal(["All pets", "Dogs", "Cats", "Urgent fosters", "Saved", "Near me"], filters.Select(f => f.Label));
-        Assert.StartsWith("/Account/Login?ReturnUrl=", Filter(filters, "Saved").Url);
-        Assert.StartsWith("/Account/Login?ReturnUrl=", Filter(filters, "Near me").Url);
+        Assert.StartsWith("/login?ReturnUrl=", Filter(filters, "Saved").Url);
+        Assert.StartsWith("/login?ReturnUrl=", Filter(filters, "Near me").Url);
         Assert.True(Filter(filters, "All pets").IsActive);
     }
 

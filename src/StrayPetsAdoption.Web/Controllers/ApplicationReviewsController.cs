@@ -12,7 +12,7 @@ public class ApplicationReviewsController(IApplicationReviewService reviews) : C
 {
     private string RescuerId => User.GetUserId()!;
 
-    [HttpGet]
+    [HttpGet("/reviews")]
     public async Task<IActionResult> Index(int petId, string? status = null)
     {
         var pet = await reviews.FindPetWithApplicationsAsync(petId, RescuerId);
@@ -25,18 +25,18 @@ public class ApplicationReviewsController(IApplicationReviewService reviews) : C
             pet.Applications,
             status,
             StatusTabs.ApplicationGroups,
-            key => Url?.Action(nameof(Index), new { petId, status = key }) ?? (key is null ? $"/ApplicationReviews?petId={petId}" : $"/ApplicationReviews?petId={petId}&status={key}"),
+            key => Url?.Action(nameof(Index), new { petId, status = key }) ?? (key is null ? $"/reviews?petId={petId}" : $"/reviews?petId={petId}&status={key}"),
             out var tabs);
         ViewData[StatusTabs.ViewDataKey] = tabs;
         ViewData[StatusTabs.FilteredAppsKey] = filtered;
         return View(pet);
     }
 
-    [HttpPost]
+    [HttpPost("/reviews/{id:int}/approve")]
     public async Task<IActionResult> Approve(int id, int petId) => Finish(
         await reviews.ApproveAsync(id, RescuerId), petId, "Application approved. The pet is now adopted.");
 
-    [HttpPost]
+    [HttpPost("/reviews/{id:int}/reject")]
     public async Task<IActionResult> Reject(int id, int petId) => Finish(
         await reviews.RejectAsync(id, RescuerId), petId, "Application rejected.");
 

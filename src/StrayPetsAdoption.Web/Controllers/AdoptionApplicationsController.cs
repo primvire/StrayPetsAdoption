@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StrayPetsAdoption.Web.Models.Common;
+using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Applications;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.ViewModels.Applications;
@@ -17,7 +18,7 @@ public class AdoptionApplicationsController(
 {
     private string AdopterId => User.GetUserId()!;
 
-    [HttpGet]
+    [HttpGet("/applications")]
     public async Task<IActionResult> Index(string? status = null)
     {
         var all = await applications.ListAsync(AdopterId);
@@ -25,13 +26,13 @@ public class AdoptionApplicationsController(
             all,
             status,
             StatusTabs.ApplicationGroups,
-            key => Url?.Action(nameof(Index), new { status = key }) ?? (key is null ? "/AdoptionApplications" : $"/AdoptionApplications?status={key}"),
+            key => Url?.Action(nameof(Index), new { status = key }) ?? (key is null ? "/applications" : $"/applications?status={key}"),
             out var tabs);
         ViewData[StatusTabs.ViewDataKey] = tabs;
         return View(filtered);
     }
 
-    [HttpGet]
+    [HttpGet("/applications/apply")]
     public async Task<IActionResult> Create(int petId)
     {
         var result = await applications.CheckAsync(petId, AdopterId);
@@ -49,7 +50,7 @@ public class AdoptionApplicationsController(
         return await FormAsync(model);
     }
 
-    [HttpPost]
+    [HttpPost("/applications/apply")]
     public async Task<IActionResult> Create(ApplicationFormViewModel model)
     {
         if (!ModelState.IsValid)
@@ -79,7 +80,69 @@ public class AdoptionApplicationsController(
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost]
+    [HttpGet("/applications/{id:int}/edit")]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var application = await applications.FindForEditAsync(id, AdopterId);
+        if (application is null)
+        {
+            return NotFound();
+        }
+
+        if (application.Status != ApplicationStatus.Pending)
+        {
+            TempData[TempDataKeys.StatusMessage] = "Only pending applications can be edited.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var model = new ApplicationFormViewModel();
+        model.CopyFrom(application);
+        return View(model);
+    }
+
+    [HttpPost("/applications/{id:int}/edit")]
+    public async Task<IActionResult> Edit(int id, ApplicationFormViewModel model)
+    {
+        var existing = await applications.FindForEditAsync(id, AdopterId);
+        if (existing is null)
+        {
+            return NotFound();
+        }
+
+        if (existing.Status != ApplicationStatus.Pending)
+        {
+            TempData[TempDataKeys.StatusMessage] = "Only pending applications can be edited.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        model.ApplicationId = existing.Id;
+        model.PetId = existing.PetId;
+        model.PetName = existing.Pet?.Name ?? string.Empty;
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var result = await applications.UpdateAsync(id, AdopterId, model.ToDetails());
+        if (result == ApplicationChangeResult.InvalidAddress)
+        {
+            ModelState.AddModelError(nameof(model.Barangay), Services.Addresses.AddressMessages.Mismatch);
+            return View(model);
+        }
+
+        if (result == ApplicationChangeResult.NotFound)
+        {
+            return NotFound();
+        }
+
+        TempData[TempDataKeys.StatusMessage] = result == ApplicationChangeResult.Success
+            ? "Your application was updated."
+            : "Only pending applications can be edited.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost("/applications/{id:int}/withdraw")]
     public async Task<IActionResult> Withdraw(int id)
     {
         var result = await applications.WithdrawAsync(id, AdopterId);

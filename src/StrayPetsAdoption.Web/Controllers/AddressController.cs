@@ -34,4 +34,7 @@ public class AddressController(IPhilippineAddressDirectory addresses, IPostalCod
 
     [HttpGet]
     public IActionResult Barangays(string id) => Json(addresses.Barangays(id));
+
+    [HttpGet]
+    public IActionResult ZipCode(string? region, string? city) => Json(PhlPostZipCodes.Suggest(region, city));
 }

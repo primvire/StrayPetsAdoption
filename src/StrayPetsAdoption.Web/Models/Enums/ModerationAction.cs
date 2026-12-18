@@ -13,4 +13,7 @@ public enum ModerationAction
     ShelterRejected = 9,
     ListingApproved = 10,
     ListingRejected = 11,
+    AccountReportReviewed = 12,
+    AccountReportDismissed = 13,
+    UserWarned = 14,
 }

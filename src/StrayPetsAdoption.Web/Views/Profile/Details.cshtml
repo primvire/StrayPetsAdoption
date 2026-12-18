@@ -8,6 +8,12 @@
 @{
     ViewData["Title"] = Model.DisplayName;
     var isOwn = ViewData[StrayPetsAdoption.Web.Controllers.ProfileController.IsOwnProfileKey] is true;
+    var canReport = ViewData[StrayPetsAdoption.Web.Controllers.ProfileController.CanReportProfileKey] is true;
+    var hasReported = ViewData[StrayPetsAdoption.Web.Controllers.ProfileController.HasReportedProfileKey] is true;
+    var reviewSummary = ViewData[StrayPetsAdoption.Web.Controllers.ProfileController.ProfileReviewsKey] as StrayPetsAdoption.Web.Services.Profiles.UserReviewSummary
+        ?? StrayPetsAdoption.Web.Services.Profiles.UserReviewSummary.Empty;
+    var currentUserId = StrayPetsAdoption.Web.Controllers.ClaimsPrincipalExtensions.GetUserId(User);
+    var isAdmin = User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Admin);
     var isRescuer = Model.Role is UserRole.Rescuer or UserRole.Shelter;
     // Member-supplied links: never passed referrer or page access, and marked as user content for search engines.
     const string linkRel = "nofollow noopener noreferrer ugc";
@@ -48,6 +54,23 @@
             <div class="profile-actions">
                 <a asp-action="Edit" class="btn btn-butter">Edit profile</a>
                 <a asp-action="Index" class="btn btn-outline-primary">Account and verification</a>
+            </div>
+        }
+        else if (canReport)
+        {
+            <div class="profile-actions">
+                @if (hasReported)
+                {
+                    <button type="button" class="btn btn-outline-secondary btn-sm" disabled title="Your report is currently under review by administrators.">
+                        @FeedDisplay.Icon("alert", cssClass: "icon icon-sm") Account reported
+                    </button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#report-account-modal">
+                        @FeedDisplay.Icon("alert", cssClass: "icon icon-sm") Report Account
+                    </button>
+                }
             </div>
         }
     </div>
@@ -102,5 +125,152 @@ else if (!hasDetails)
 {
     <div class="profile-pets">
         @await Component.InvokeAsync("RescuerPets", new { rescuerId = Model.UserId })
+    </div>
+}
+
+<section id="reviews" class="mt-4 pt-4 border-top" aria-labelledby="reviews-heading">
+    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
+        <h2 id="reviews-heading" class="h4 mb-0">Ratings &amp; Reviews (@reviewSummary.TotalCount)</h2>
+        @if (reviewSummary.TotalCount > 0)
+        {
+            <span class="fw-semibold text-warning-emphasis">
+                ★ @reviewSummary.AverageRating.ToString("0.0") <span class="text-muted fw-normal">/ 5.0</span>
+            </span>
+        }
+    </div>
+
+    @if (canReport)
+    {
+        var existingReview = reviewSummary.ViewerReview;
+        <form asp-action="Review" asp-route-id="@Model.UserId" method="post" class="card mb-4">
+            <div class="card-body">
+                <h3 class="h6 mb-2">@(existingReview is null ? $"Rate and review {Model.DisplayName}" : "Update your review")</h3>
+                <div class="row g-2 align-items-center mb-2">
+                    <div class="col-auto">
+                        <label for="review-rating" class="form-label mb-0 small fw-semibold">Rating</label>
+                    </div>
+                    <div class="col-auto">
+                        <select id="review-rating" name="Rating" class="form-select form-select-sm" required>
+                            @for (var stars = 5; stars >= 1; stars--)
+                            {
+                                var selected = (existingReview?.Rating ?? 5) == stars;
+                                <option value="@stars" selected="@selected">@(new string('★', stars))@(new string('☆', 5 - stars)) (@stars / 5)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <textarea id="review-comment" name="Comment" rows="2"
+                          minlength="@StrayPetsAdoption.Web.Models.Entities.UserReview.MinCommentLength"
+                          maxlength="@StrayPetsAdoption.Web.Models.Entities.UserReview.MaxCommentLength"
+                          data-char-count="review-char-count"
+                          class="form-control mb-2"
+                          placeholder="Share your experience communicating or adopting with @Model.DisplayName."
+                          required>@(existingReview?.Comment ?? string.Empty)</textarea>
+                <div class="d-flex justify-content-between align-items-center">
+                    <button type="submit" class="btn btn-primary btn-sm">@(existingReview is null ? "Post review" : "Update review")</button>
+                    <span class="small text-muted"><span id="review-char-count">@((existingReview?.Comment ?? string.Empty).Length)</span>/@StrayPetsAdoption.Web.Models.Entities.UserReview.MaxCommentLength</span>
+                </div>
+            </div>
+        </form>
+    }
+    else if (User.Identity?.IsAuthenticated != true)
+    {
+        <p class="text-muted">
+            <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@($"{Context.Request.Path}#reviews")">Log in</a> to rate and review @Model.DisplayName.
+        </p>
+    }
+
+    @if (reviewSummary.TotalCount == 0)
+    {
+        <p class="text-muted">No reviews yet.</p>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var review in reviewSummary.Reviews)
+            {
+                var canDeleteReview = isAdmin || review.ReviewerId == currentUserId;
+                <div class="card" data-review-id="@review.Id">
+                    <div class="card-body">
+                        <div class="d-flex align-items-start gap-3">
+                            <a asp-controller="Profile" asp-action="Details" asp-route-id="@review.ReviewerId" class="text-decoration-none flex-shrink-0" aria-label="@review.Reviewer?.DisplayName profile">
+                                <partial name="_Avatar" model="review.Reviewer" />
+                            </a>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                    <div class="small text-muted">
+                                        <strong><a asp-controller="Profile" asp-action="Details" asp-route-id="@review.ReviewerId">@review.Reviewer?.DisplayName</a></strong>
+                                        <partial name="_VerifiedBadge" model="@(review.Reviewer?.VerifiedBadge ?? string.Empty)" />
+                                        <span class="text-warning ms-1" aria-label="@review.Rating out of 5 stars">@(new string('★', review.Rating))@(new string('☆', 5 - review.Rating))</span>
+                                        · @((review.UpdatedAt ?? review.CreatedAt).LocalDateTime.ToString("MMM d, yyyy"))
+                                        @if (review.UpdatedAt is not null)
+                                        {
+                                            <span>(edited)</span>
+                                        }
+                                    </div>
+                                    @if (canDeleteReview)
+                                    {
+                                        <form asp-action="DeleteReview" asp-route-id="@Model.UserId" asp-route-reviewId="@review.Id" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-link text-danger p-0"
+                                                    data-confirm="Remove this review?" data-confirm-label="Remove">Remove</button>
+                                        </form>
+                                    }
+                                </div>
+                                <p class="mb-0" style="white-space: pre-line">@review.Comment</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+@if (canReport && !hasReported)
+{
+    <div class="modal fade" id="report-account-modal" tabindex="-1" aria-labelledby="report-account-title" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content bg-white">
+                <form asp-action="Report" asp-route-id="@Model.UserId" method="post">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="report-account-title">Report @Model.DisplayName</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-muted">
+                            Help keep FurEver safe. Reports are confidential and sent directly to our administrators for review.
+                        </p>
+                        <div class="mb-3">
+                            <label for="report-reason" class="form-label fw-semibold">Reason</label>
+                            <select id="report-reason" name="Reason" class="form-select" required>
+                                <option value="">Choose a reason...</option>
+                                @foreach (var reason in Enum.GetValues<AccountReportReason>())
+                                {
+                                    <option value="@reason">@StrayPetsAdoption.Web.Services.Moderation.AccountReportDisplay.ReasonLabel(reason)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-1">
+                            <label for="report-details" class="form-label fw-semibold">Details</label>
+                            <textarea id="report-details" name="Details" rows="4"
+                                      minlength="@StrayPetsAdoption.Web.Models.Entities.AccountReport.MinDetailsLength"
+                                      maxlength="@StrayPetsAdoption.Web.Models.Entities.AccountReport.MaxDetailsLength"
+                                      data-char-count="report-details-count"
+                                      class="form-control"
+                                      placeholder="Describe what happened so administrators can investigate (at least 10 characters)."
+                                      required></textarea>
+                            <div class="d-flex justify-content-between form-text">
+                                <span>Minimum @StrayPetsAdoption.Web.Models.Entities.AccountReport.MinDetailsLength characters.</span>
+                                <span><span id="report-details-count">0</span>/@StrayPetsAdoption.Web.Models.Entities.AccountReport.MaxDetailsLength</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger">Submit report</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 }

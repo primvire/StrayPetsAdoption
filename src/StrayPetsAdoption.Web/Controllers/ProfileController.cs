@@ -1,7 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using StrayPetsAdoption.Web.Hosting;
 using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.Moderation;
 using StrayPetsAdoption.Web.Services.Photos;
 using StrayPetsAdoption.Web.Services.Profiles;
 using StrayPetsAdoption.Web.Services.Verification;
@@ -17,6 +20,8 @@ namespace StrayPetsAdoption.Web.Controllers;
 public class ProfileController(
     IVerificationSubmissionService verification,
     IUserProfileService profiles,
+    IAccountReportService? reports = null,
+    IUserReviewService? reviews = null,
     Services.Addresses.IPostalCodeHintService? postalCodes = null) : Controller
 {
     // Above the 10 MB document limit, so a slightly large file gets a message instead of a dropped request.
@@ -24,12 +29,18 @@ public class ProfileController(
 
     public const string IsOwnProfileKey = "IsOwnProfile";
 
+    public const string CanReportProfileKey = "CanReportProfile";
+
+    public const string HasReportedProfileKey = "HasReportedProfile";
+
+    public const string ProfileReviewsKey = "ProfileReviews";
+
     // Above the 5 MB photo limit, for the same reason.
     private const int MaxAvatarRequestBytes = 10 * 1024 * 1024;
 
     private string UserId => User.GetUserId()!;
 
-    [HttpGet]
+    [HttpGet("/profile")]
     public async Task<IActionResult> Index()
     {
         var user = await verification.FindAsync(UserId);
@@ -38,21 +49,21 @@ public class ProfileController(
             : View(new ProfileViewModel(user, new ShelterFormViewModel { ShelterName = user.ShelterName ?? string.Empty }));
     }
 
-    [HttpPost, RequestSizeLimit(MaxRequestBytes)]
+    [HttpPost("/profile/submit-id"), RequestSizeLimit(MaxRequestBytes)]
     public async Task<IActionResult> SubmitValidId(ValidIdFormViewModel form) => Finish(
         ModelState.IsValid
             ? await verification.SubmitValidIdAsync(UserId, form.ValidId!)
             : InvalidForm(),
         "Your ID was submitted for review.");
 
-    [HttpPost, RequestSizeLimit(MaxRequestBytes)]
+    [HttpPost("/profile/submit-shelter"), RequestSizeLimit(MaxRequestBytes)]
     public async Task<IActionResult> SubmitShelter(ShelterFormViewModel form) => Finish(
         ModelState.IsValid
             ? await verification.SubmitShelterAsync(UserId, form.ShelterName.Trim(), form.ShelterCertificate!)
             : InvalidForm(),
         "Your shelter documents were submitted for review.");
 
-    [HttpGet]
+    [HttpGet("/profile/edit")]
     public async Task<IActionResult> Edit()
     {
         if (await profiles.FindForEditAsync(UserId) is not var (user, profile))
@@ -69,7 +80,7 @@ public class ProfileController(
         return View(model);
     }
 
-    [HttpPost, RequestSizeLimit(MaxAvatarRequestBytes)]
+    [HttpPost("/profile/edit"), RequestSizeLimit(MaxAvatarRequestBytes)]
     public async Task<IActionResult> Edit(ProfileEditViewModel model)
     {
         if (ModelState.IsValid)
@@ -95,7 +106,7 @@ public class ProfileController(
     }
 
     /// <summary>Public page; unknown, unconfirmed, suspended and administrator accounts are 404s.</summary>
-    [HttpGet, AllowAnonymous]
+    [HttpGet("/profile/{id}"), AllowAnonymous]
     public async Task<IActionResult> Details(string id)
     {
         var profile = await profiles.FindPublicAsync(id);
@@ -105,8 +116,81 @@ public class ProfileController(
         }
 
         // The navbar's name link lands here; the owner gets the way on to their settings.
-        ViewData[IsOwnProfileKey] = User.GetUserId() == id;
+        var viewerId = User.GetUserId();
+        var isOwn = viewerId == id;
+        var canReport = viewerId is not null && !isOwn && !User.IsInRole(AppRoles.Admin);
+        ViewData[IsOwnProfileKey] = isOwn;
+        ViewData[CanReportProfileKey] = canReport;
+        ViewData[HasReportedProfileKey] = canReport && reports is not null
+            && await reports.HasOpenReportAsync(viewerId!, id);
+        ViewData[ProfileReviewsKey] = reviews is null
+            ? UserReviewSummary.Empty
+            : await reviews.ListForUserAsync(id, viewerId);
         return View(profile);
+    }
+
+    [HttpPost("/profile/{id}/reviews"), EnableRateLimiting(AuthRateLimiting.ChatPolicyName)]
+    public async Task<IActionResult> Review(string id, UserReviewFormViewModel form)
+    {
+        if (reviews is null)
+        {
+            return NotFound();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            TempData[TempDataKeys.StatusMessage] = InvalidForm().Error;
+            return Redirect($"{Url.Action(nameof(Details), new { id })}#reviews");
+        }
+
+        var result = await reviews.SubmitOrUpdateAsync(UserId, id, form.Rating, form.Comment);
+        if (result.Status == UserReviewActionStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        TempData[TempDataKeys.StatusMessage] = result.Status == UserReviewActionStatus.Succeeded
+            ? (result.Updated ? "Your review was updated." : "Thank you! Your review has been posted.")
+            : result.Error ?? "Your review could not be posted.";
+        return Redirect($"{Url.Action(nameof(Details), new { id })}#reviews");
+    }
+
+    [HttpPost("/profile/{id}/reviews/{reviewId:int}/delete"), Authorize]
+    public async Task<IActionResult> DeleteReview(string id, int reviewId)
+    {
+        if (reviews is null || !await reviews.DeleteAsync(reviewId, UserId, User.IsInRole(AppRoles.Admin)))
+        {
+            return NotFound();
+        }
+
+        TempData[TempDataKeys.StatusMessage] = "Review removed.";
+        return Redirect($"{Url.Action(nameof(Details), new { id })}#reviews");
+    }
+
+    [HttpPost("/profile/report/{id}"), EnableRateLimiting(AuthRateLimiting.ChatPolicyName)]
+    public async Task<IActionResult> Report(string id, AccountReportFormViewModel form)
+    {
+        if (reports is null)
+        {
+            return NotFound();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            TempData[TempDataKeys.StatusMessage] = InvalidForm().Error;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var result = await reports.SubmitAsync(UserId, id, form.Reason!.Value, form.Details);
+        if (result.Status == AccountReportActionStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        TempData[TempDataKeys.StatusMessage] = result.Status == AccountReportActionStatus.Succeeded
+            ? "Thank you. Your report has been submitted and our administrators have been notified."
+            : result.Error ?? "Your report could not be submitted.";
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     private SubmissionResult InvalidForm() =>

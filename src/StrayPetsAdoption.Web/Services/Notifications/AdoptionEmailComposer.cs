@@ -18,7 +18,7 @@ public class AdoptionEmailComposer(string baseUrl)
     /// <summary>To the rescuer or shelter: a new application for one of their pets.</summary>
     public EmailMessage NewApplication(AdoptionApplication application, Pet pet, ApplicationUser rescuer, ApplicationUser adopter)
     {
-        var reviewUrl = $"{_baseUrl}/ApplicationReviews?petId={pet.Id}";
+        var reviewUrl = $"{_baseUrl}/reviews?petId={pet.Id}";
         var address = FullAddress(application);
         (string Label, string? Value)[] answers =
         [
@@ -103,7 +103,7 @@ public class AdoptionEmailComposer(string baseUrl)
     /// <param name="adoptedByAnother">The pet went to another applicant, rather than the rescuer declining this one.</param>
     public EmailMessage Rejected(Pet pet, ApplicationUser rescuer, ApplicationUser adopter, bool adoptedByAnother)
     {
-        var browseUrl = $"{_baseUrl}/Pets";
+        var browseUrl = $"{_baseUrl}/pets";
         var reason = adoptedByAnother
             ? $"{pet.Name} has been adopted by another applicant, so your application was closed."
             : $"{rescuer.DisplayName} has decided not to go ahead with your application for {pet.Name}.";
@@ -159,15 +159,15 @@ public class AdoptionEmailComposer(string baseUrl)
     public EmailMessage VerificationReviewed(ApplicationUser user, VerificationDocumentType type, bool approved, string? rejectionReason)
     {
         var docLabel = type == VerificationDocumentType.ValidId ? "valid ID" : "shelter certificate";
-        var profileUrl = $"{_baseUrl}/Profile";
+        var profileUrl = $"{_baseUrl}/profile";
 
         if (approved)
         {
             var isShelterUpgrade = type == VerificationDocumentType.ShelterCertificate;
             var canList = user.Role is UserRole.Rescuer or UserRole.Shelter;
             var nextUrl = isShelterUpgrade
-                ? $"{_baseUrl}/MyPets"
-                : canList ? $"{_baseUrl}/MyPets/Create" : $"{_baseUrl}/Pets";
+                ? $"{_baseUrl}/my-pets"
+                : canList ? $"{_baseUrl}/my-pets/new" : $"{_baseUrl}/pets";
             var nextLabel = isShelterUpgrade ? "Manage your pets" : canList ? "List a pet" : "Browse pets";
             var summary = isShelterUpgrade
                 ? "Your shelter verification was approved. Your account now carries the Verified Shelter badge."
@@ -215,7 +215,7 @@ public class AdoptionEmailComposer(string baseUrl)
             "An administrator reinstated your account. You can sign in again and your eligible listings are visible.",
             "Reason",
             reason,
-            [("Log in", $"{_baseUrl}/Account/Login")]);
+            [("Log in", $"{_baseUrl}/login")]);
     }
 
     /// <summary>To a listing owner: an administrator approved, rejected, edited, removed, or restored their pet listing.</summary>
@@ -237,14 +237,14 @@ public class AdoptionEmailComposer(string baseUrl)
             ModerationAction.ListingRejected => $"Your listing for {pet.Name} was not approved",
             _ => $"Your listing for {pet.Name} was updated by an administrator",
         };
-        var links = new List<(string Label, string Url)> { ("My pets", $"{_baseUrl}/MyPets") };
+        var links = new List<(string Label, string Url)> { ("My pets", $"{_baseUrl}/my-pets") };
         if (action == ModerationAction.ListingRejected)
         {
-            links.Add(("Edit and resubmit", $"{_baseUrl}/MyPets/Edit/{pet.Id}"));
+            links.Add(("Edit and resubmit", $"{_baseUrl}/my-pets/{pet.Id}/edit"));
         }
         else if (action != ModerationAction.ListingRemoved)
         {
-            links.Add(("View listing", $"{_baseUrl}/Pets/Details/{pet.Id}"));
+            links.Add(("View listing", $"{_baseUrl}/pets/{pet.Id}"));
         }
 
         var noteSuffix = action == ModerationAction.ListingEdited && !string.IsNullOrWhiteSpace(moderationNote)
@@ -262,8 +262,8 @@ public class AdoptionEmailComposer(string baseUrl)
         var details = $"{pet.Species} · {pet.Breed ?? "Mixed / unspecified"} · {Services.Pets.PetAge.AgeText(pet)} · {pet.Sex} · {pet.Size}";
         var links = new (string Label, string Url)[]
         {
-            ("View pet", $"{_baseUrl}/Pets/Details/{pet.Id}"),
-            ("Manage saved alerts", $"{_baseUrl}/SavedAlerts"),
+            ("View pet", $"{_baseUrl}/pets/{pet.Id}"),
+            ("Manage saved alerts", $"{_baseUrl}/saved-alerts"),
         };
 
         return BuildNotice(subscriber, $"New pet matching \"{alertName}\": {pet.Name}", summary, "Pet details", details, links);
@@ -275,7 +275,7 @@ public class AdoptionEmailComposer(string baseUrl)
         var summary = $"{asker.DisplayName} asked a question on {pet.Name}'s listing.";
         var links = new (string Label, string Url)[]
         {
-            ("Answer on listing", $"{_baseUrl}/Pets/Details/{pet.Id}#questions"),
+            ("Answer on listing", $"{_baseUrl}/pets/{pet.Id}#questions"),
         };
 
         return BuildNotice(rescuer, $"New question about {pet.Name}", summary, "Question", questionText, links);
@@ -287,7 +287,7 @@ public class AdoptionEmailComposer(string baseUrl)
         var summary = $"{rescuer.DisplayName} answered your question about {pet.Name}.";
         var links = new (string Label, string Url)[]
         {
-            ("View answer on listing", $"{_baseUrl}/Pets/Details/{pet.Id}#questions"),
+            ("View answer on listing", $"{_baseUrl}/pets/{pet.Id}#questions"),
         };
 
         return BuildNotice(
@@ -317,6 +317,35 @@ public class AdoptionEmailComposer(string baseUrl)
             note,
             links);
     }
+
+    /// <summary>To an administrator: a member reported another account for inappropriate behavior.</summary>
+    public EmailMessage AccountReported(AccountReport report, ApplicationUser reporter, ApplicationUser reportedUser, ApplicationUser admin)
+    {
+        var reasonLabel = Moderation.AccountReportDisplay.ReasonLabel(report.Reason);
+        var summary = $"{reporter.DisplayName} ({reporter.Email}) reported {reportedUser.DisplayName} ({reportedUser.Email}) for \"{reasonLabel}\".";
+        var links = new (string Label, string Url)[]
+        {
+            ("Review account reports", $"{_baseUrl}/admin/reports"),
+            ("Inspect reported account", $"{_baseUrl}/admin/users/details/{reportedUser.Id}"),
+        };
+
+        return BuildNotice(
+            admin,
+            $"New account report: {reportedUser.DisplayName}",
+            summary,
+            $"Report #{report.Id} details",
+            report.Details,
+            links);
+    }
+
+    /// <summary>To a member: an administrator issued a formal warning after reviewing a report.</summary>
+    public EmailMessage UserWarned(ApplicationUser user, string reason) => BuildNotice(
+        user,
+        "Account warning from FurEver administrators",
+        "An administrator reviewed a report about your account and issued a formal warning. Please follow our community guidelines to keep your account in good standing.",
+        "Warning details",
+        reason,
+        [("Terms of Service", $"{_baseUrl}/terms")]);
 
     private static EmailMessage BuildNotice(
         ApplicationUser recipient,

@@ -173,7 +173,7 @@ public class PetLocationAndRejectionTests : IDisposable
         Assert.Equal("Update on your application for Mingming <i>", email.Subject);
         Assert.Contains(wording, email.Body);
         Assert.Contains("Thank you for offering a home", email.Body);
-        Assert.Contains("https://site.example/Pets", email.Body);
+        Assert.Contains("https://site.example/pets", email.Body);
         Assert.Contains("Mingming &lt;i&gt;", email.HtmlBody);
         Assert.DoesNotContain("<i>", email.HtmlBody);
         Assert.DoesNotContain(rescuer, email.Body); // the rescuer's id never appears

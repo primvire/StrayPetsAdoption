@@ -17,10 +17,10 @@ public class AccountSettingsController(IAccountSettingsService settings) : Contr
 {
     private string UserId => User.GetUserId()!;
 
-    [HttpGet("/Profile/Password")]
+    [HttpGet("/profile/password")]
     public IActionResult ChangePassword() => View(new ChangePasswordViewModel());
 
-    [HttpPost("/Profile/Password"), EnableRateLimiting(AuthRateLimiting.PolicyName)]
+    [HttpPost("/profile/password"), EnableRateLimiting(AuthRateLimiting.PolicyName)]
     public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
     {
         if (!ModelState.IsValid)
@@ -45,7 +45,7 @@ public class AccountSettingsController(IAccountSettingsService settings) : Contr
             : RedirectToAction(nameof(ProfileController.Index), "Profile");
     }
 
-    [HttpGet("/Profile/Email")]
+    [HttpGet("/profile/email")]
     public async Task<IActionResult> ChangeEmail()
     {
         var user = await settings.FindAsync(UserId);
@@ -61,7 +61,7 @@ public class AccountSettingsController(IAccountSettingsService settings) : Contr
         });
     }
 
-    [HttpPost("/Profile/Email"), EnableRateLimiting(AuthRateLimiting.PolicyName)]
+    [HttpPost("/profile/email"), EnableRateLimiting(AuthRateLimiting.PolicyName)]
     public async Task<IActionResult> ChangeEmail(ChangeEmailViewModel model)
     {
         var user = await settings.FindAsync(UserId);
@@ -93,7 +93,7 @@ public class AccountSettingsController(IAccountSettingsService settings) : Contr
         return RedirectToAction(nameof(VerifyEmailChange));
     }
 
-    [HttpGet("/Profile/VerifyEmailChange")]
+    [HttpGet("/profile/verify-email-change")]
     public async Task<IActionResult> VerifyEmailChange()
     {
         var user = await settings.FindAsync(UserId);
@@ -105,7 +105,7 @@ public class AccountSettingsController(IAccountSettingsService settings) : Contr
         return View(new VerifyEmailChangeViewModel { PendingEmail = user.PendingEmail });
     }
 
-    [HttpPost("/Profile/VerifyEmailChange"), EnableRateLimiting(AuthRateLimiting.PolicyName)]
+    [HttpPost("/profile/verify-email-change"), EnableRateLimiting(AuthRateLimiting.PolicyName)]
     public async Task<IActionResult> VerifyEmailChange(VerifyEmailChangeViewModel model)
     {
         var user = await settings.FindAsync(UserId);
@@ -138,11 +138,11 @@ public class AccountSettingsController(IAccountSettingsService settings) : Contr
     }
 
     [Authorize(Roles = AppRoles.Members)]
-    [HttpGet("/Profile/Delete")]
+    [HttpGet("/profile/delete")]
     public IActionResult Delete() => View(new DeleteAccountViewModel());
 
     [Authorize(Roles = AppRoles.Members)]
-    [HttpPost("/Profile/Delete"), EnableRateLimiting(AuthRateLimiting.PolicyName)]
+    [HttpPost("/profile/delete"), EnableRateLimiting(AuthRateLimiting.PolicyName)]
     public async Task<IActionResult> Delete(DeleteAccountViewModel model)
     {
         if (!string.Equals(model.ConfirmationText?.Trim(), "DELETE", StringComparison.OrdinalIgnoreCase))
