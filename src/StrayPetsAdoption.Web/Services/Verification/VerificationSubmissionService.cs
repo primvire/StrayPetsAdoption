@@ -17,7 +17,7 @@ public class VerificationSubmissionService(
     {
         var user = await FindAsync(userId);
         return user is { CanSubmitValidId: true }
-            ? await SubmitAsync(user, file, VerificationDocumentType.ValidId, user.ValidIdFileName, user.TrySubmitValidId)
+            ? await SubmitAsync(user, file, VerificationDocumentType.ValidId, user.ValidIdFileName, fileName => user.TrySubmitValidId(fileName))
             : new SubmissionResult(NotAllowedMessage);
     }
 

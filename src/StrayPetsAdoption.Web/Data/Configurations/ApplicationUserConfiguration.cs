@@ -27,6 +27,7 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
 
         builder.Property(u => u.IdVerificationStatus).HasEnumNameConversion();
         builder.Property(u => u.ValidIdFileName).HasMaxLength(100);
+        builder.Property(u => u.IdSelfieFileName).HasMaxLength(100);
         builder.Property(u => u.IdRejectionReason).HasMaxLength(500);
 
         builder.Property(u => u.ShelterVerificationStatus).HasEnumNameConversion();
