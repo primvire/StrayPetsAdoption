@@ -11,6 +11,7 @@ public class StoragePaths
         Root = ResolveRoot(options.Value.Root, environment);
         Uploads = Path.Combine(Root, "uploads");
         PetPhotos = PhotoFolder(PhotoCategory.Pets);
+        ChatVideos = Path.Combine(Root, "ChatVideos");
         VerificationDocs = Path.Combine(Root, "VerificationDocs");
         DataProtectionKeys = Path.Combine(Root, "DataProtectionKeys");
     }
@@ -21,6 +22,8 @@ public class StoragePaths
     public string Uploads { get; }
 
     public string PetPhotos { get; }
+
+    public string ChatVideos { get; }
 
     /// <summary>The folder for a photo category: inside <see cref="Uploads"/> for public ones, beside it for chat.</summary>
     public string PhotoFolder(PhotoCategory category) => category == PhotoCategory.Chat
@@ -40,6 +43,7 @@ public class StoragePaths
             Directory.CreateDirectory(PhotoFolder(category));
         }
 
+        Directory.CreateDirectory(ChatVideos);
         Directory.CreateDirectory(VerificationDocs);
     }
 

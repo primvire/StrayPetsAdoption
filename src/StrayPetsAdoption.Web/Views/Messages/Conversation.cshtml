@@ -10,6 +10,9 @@
     var isAdmin = thread.Access == ChatAccess.AdminReadOnly;
     var updateList = Model.Updates ?? [];
 }
+@section Styles {
+    <link rel="stylesheet" href="~/css/chat-call.css" asp-append-version="true" />
+}
 <div id="chat" data-conversation-id="@thread.Conversation.Id" data-can-send="@(thread.CanSend ? "true" : "false")"
      data-last-id="@(Model.Messages.Count == 0 ? 0 : Model.Messages[^1].Id)" data-seen-up-to="@Model.SeenUpTo" data-admin="@(isAdmin ? "true" : "false")"
      data-viewing-older="@(Model.BeforeId is not null ? "true" : "false")">
@@ -40,12 +43,52 @@
                     <div class="small">With <a asp-controller="Profile" asp-action="Details" asp-route-id="@other.Id">@other.DisplayName</a> <partial name="_VerifiedBadge" model="@(other.VerifiedBadge ?? string.Empty)" /></div>
                 }
             </div>
-            <div class="d-flex gap-2 align-items-center">
+            <div class="d-flex gap-2 align-items-center flex-wrap">
+                @if (thread.CanSend)
+                {
+                    <button type="button" id="btn-voice-call" class="btn btn-sm btn-outline-success" title="Start voice call">Voice call</button>
+                    <button type="button" id="btn-video-call" class="btn btn-sm btn-success" title="Start video call">Video call</button>
+                }
                 <a href="#updates" class="btn btn-sm btn-outline-primary">Updates (@updateList.Count)</a>
                 <a asp-action="Index" class="btn btn-sm btn-outline-secondary">All messages</a>
             </div>
         </div>
     </div>
+
+    @if (thread.CanSend)
+    {
+        <div id="call-error" class="alert alert-warning py-2 small" role="alert" hidden></div>
+
+        <div id="call-incoming" class="call-incoming-banner" role="alert" hidden>
+            <div class="fw-semibold" id="call-incoming-text">Incoming call…</div>
+            <div class="d-flex gap-2">
+                <button type="button" id="btn-call-accept" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold">Accept</button>
+                <button type="button" id="btn-call-reject" class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold">Reject</button>
+            </div>
+        </div>
+
+        <section id="call-stage" class="call-stage" aria-label="Active call" hidden>
+            <div class="call-video-wrap">
+                <video id="call-remote-video" class="call-remote-video" autoplay playsinline></video>
+                <video id="call-local-video" class="call-local-video" autoplay playsinline muted></video>
+                <div id="call-voice-placeholder" class="call-voice-placeholder">
+                    <div class="call-voice-avatar">@StrayPetsAdoption.Web.ViewModels.Feed.FeedDisplay.Initials(other.DisplayName)</div>
+                    <div class="fw-semibold">@other.DisplayName</div>
+                </div>
+            </div>
+            <div class="call-controls">
+                <div class="call-status-pill">
+                    <span id="call-status-label">Calling…</span>
+                    <span id="call-timer" class="ms-2 fw-semibold"></span>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" id="btn-call-mute" class="btn btn-sm btn-outline-light rounded-pill px-3">Mute</button>
+                    <button type="button" id="btn-call-camera" class="btn btn-sm btn-outline-light rounded-pill px-3">Camera off</button>
+                    <button type="button" id="btn-call-end" class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold">End call</button>
+                </div>
+            </div>
+        </section>
+    }
 
     @if (isAdmin)
     {
@@ -96,9 +139,16 @@
                 <img alt="Photo to send" class="rounded border" style="max-height: 120px" />
                 <button type="button" class="btn btn-sm btn-link" id="photo-clear">Remove photo</button>
             </div>
+            <div id="video-preview" class="mb-2" hidden>
+                <video controls playsinline class="rounded border" style="max-height: 160px"></video>
+                <button type="button" class="btn btn-sm btn-link" id="video-clear">Remove video</button>
+            </div>
             <div class="d-flex flex-wrap gap-2 align-items-center">
                 <label class="btn btn-outline-secondary mb-0">
                     Add photo <input type="file" name="Photo" id="photo" accept="image/jpeg,image/png,image/webp" data-max-bytes="@StrayPetsAdoption.Web.Services.Photos.LocalPhotoStorage.MaxBytes" hidden />
+                </label>
+                <label class="btn btn-outline-secondary mb-0">
+                    Add video <input type="file" name="Video" id="video" accept="video/mp4,video/webm,video/quicktime" data-max-bytes="@StrayPetsAdoption.Web.Services.Photos.LocalChatVideoStorage.MaxBytes" hidden />
                 </label>
                 <button type="submit" class="btn btn-primary">Send</button>
                 <span class="small text-muted"><span id="count">0</span>/1000</span>
@@ -180,4 +230,5 @@
 
 @section Scripts {
     <script src="~/js/chat.js" asp-append-version="true"></script>
+    <script src="~/js/chat-call.js" asp-append-version="true"></script>
 }

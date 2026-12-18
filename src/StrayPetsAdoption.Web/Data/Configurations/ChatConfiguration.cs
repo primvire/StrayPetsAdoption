@@ -41,6 +41,7 @@ public class ChatMessageConfiguration : IEntityTypeConfiguration<ChatMessage>
         builder.ToTable("ChatMessages");
         builder.Property(m => m.Body).HasMaxLength(ChatMessage.MaxBodyLength);
         builder.Property(m => m.ImageUrl).HasMaxLength(300);
+        builder.Property(m => m.VideoUrl).HasMaxLength(300);
         builder.Property(m => m.ClientMessageId).HasMaxLength(ChatMessage.MaxClientMessageIdLength);
 
         builder.HasIndex(m => new { m.ConversationId, m.Id });

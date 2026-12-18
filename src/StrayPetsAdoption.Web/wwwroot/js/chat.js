@@ -9,12 +9,23 @@
     const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
     const ALLOWED_EXT = /\.(jpe?g|png|webp)$/i;
     const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
+    const ALLOWED_VIDEO_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
+    const ALLOWED_VIDEO_EXT = /\.(mp4|webm|mov)$/i;
+    const DEFAULT_MAX_VIDEO_BYTES = 25 * 1024 * 1024;
 
     function validateChatPhoto(file, maxBytes) {
         if (!file) return null;
         const typeOk = file.type ? ALLOWED_TYPES.has(file.type.toLowerCase()) : ALLOWED_EXT.test(file.name || "");
         if (!typeOk) return "The photo must be a .jpg, .jpeg, .png or .webp file.";
         if (file.size > (maxBytes || DEFAULT_MAX_BYTES)) return "The photo must be 5 MB or smaller.";
+        return null;
+    }
+
+    function validateChatVideo(file, maxBytes) {
+        if (!file) return null;
+        const typeOk = file.type ? ALLOWED_VIDEO_TYPES.has(file.type.toLowerCase()) : ALLOWED_VIDEO_EXT.test(file.name || "");
+        if (!typeOk) return "The video must be an MP4, WebM or MOV file.";
+        if (file.size > (maxBytes || DEFAULT_MAX_VIDEO_BYTES)) return "The video must be 25 MB or smaller.";
         return null;
     }
 
@@ -64,7 +75,7 @@
     }
 
     if (typeof module !== "undefined" && module.exports) {
-        module.exports = { linkify, isSafeHttps, newMessages, oldestShownId, shouldSend, validateChatPhoto, LINK_REL };
+        module.exports = { linkify, isSafeHttps, newMessages, oldestShownId, shouldSend, validateChatPhoto, validateChatVideo, LINK_REL };
         return;
     }
 
@@ -128,6 +139,16 @@
             img.style.maxHeight = "240px";
             link.appendChild(img);
             bubble.appendChild(link);
+        }
+        if (message.videoUrl) {
+            const video = document.createElement("video");
+            video.src = message.videoUrl;
+            video.controls = true;
+            video.playsInline = true;
+            video.preload = "metadata";
+            video.className = "rounded mb-1 d-block w-100";
+            video.style.maxHeight = "260px";
+            bubble.appendChild(video);
         }
         if (message.body) {
             const text = document.createElement("div");
@@ -278,11 +299,15 @@
     const body = document.getElementById("body");
     const photo = document.getElementById("photo");
     const preview = document.getElementById("photo-preview");
+    const videoInput = document.getElementById("video");
+    const videoPreview = document.getElementById("video-preview");
+    const videoClear = document.getElementById("video-clear");
     const count = document.getElementById("count");
     const error = document.getElementById("send-error");
     const clientId = document.getElementById("client-message-id");
     const submitBtn = form.querySelector("button[type='submit']");
     const maxPhotoBytes = Number(photo?.dataset.maxBytes) || DEFAULT_MAX_BYTES;
+    const maxVideoBytes = Number(videoInput?.dataset.maxBytes) || DEFAULT_MAX_VIDEO_BYTES;
     let pendingId = null;
     let sending = false;
 
@@ -303,13 +328,37 @@
 
     wirePhotoPreview(photo, preview, document.getElementById("photo-clear"), error, maxPhotoBytes);
 
+    if (videoInput && videoPreview) {
+        videoInput.addEventListener("change", () => {
+            const file = videoInput.files[0];
+            if (!file) { videoPreview.hidden = true; error.textContent = ""; return; }
+            error.textContent = validateChatVideo(file, maxVideoBytes) || "";
+            const vid = videoPreview.querySelector("video");
+            if (vid.src) URL.revokeObjectURL(vid.src);
+            vid.src = URL.createObjectURL(file);
+            videoPreview.hidden = false;
+        });
+        if (videoClear) {
+            videoClear.addEventListener("click", () => {
+                videoInput.value = "";
+                const vid = videoPreview.querySelector("video");
+                if (vid?.src) { URL.revokeObjectURL(vid.src); vid.removeAttribute("src"); }
+                videoPreview.hidden = true;
+                error.textContent = "";
+            });
+        }
+    }
+
     form.addEventListener("submit", async event => {
         event.preventDefault();
         if (sending) return;
         const selectedFile = photo.files[0];
-        if (!body.value.trim() && !selectedFile) { error.textContent = "Type a message or choose a photo."; return; }
+        const selectedVideo = videoInput?.files[0];
+        if (!body.value.trim() && !selectedFile && !selectedVideo) { error.textContent = "Type a message, or choose a photo or video."; return; }
         const photoErr = validateChatPhoto(selectedFile, maxPhotoBytes);
         if (photoErr) { error.textContent = photoErr; pendingId = null; return; }
+        const videoErr = validateChatVideo(selectedVideo, maxVideoBytes);
+        if (videoErr) { error.textContent = videoErr; pendingId = null; return; }
         sending = true;
         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Sending…"; }
         error.textContent = "";
@@ -318,7 +367,7 @@
         clientId.value = pendingId;
         try {
             const response = await fetch(form.action, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } });
-            if (response.status === 413) { error.textContent = "The photo must be 5 MB or smaller."; pendingId = null; return; }
+            if (response.status === 413) { error.textContent = "The attachment exceeds the maximum size limit."; pendingId = null; return; }
             if (response.status === 429) { error.textContent = "You're sending messages too quickly. Wait a moment."; return; }
             const data = await response.json().catch(() => ({}));
             if (!response.ok) { error.textContent = data.error || "The message could not be sent."; pendingId = null; return; }
@@ -326,6 +375,8 @@
             body.value = "";
             photo.value = "";
             preview.hidden = true;
+            if (videoInput) videoInput.value = "";
+            if (videoPreview) videoPreview.hidden = true;
             updateCount();
             pendingId = null;
             showSeen();

@@ -20,8 +20,8 @@ public interface IChatService
     /// <summary>Messages after <paramref name="afterId"/>, oldest first; null without access.</summary>
     Task<IReadOnlyList<ChatMessageView>?> GetMessagesAsync(int conversationId, string viewerId, bool viewerIsAdmin, long afterId = 0);
 
-    /// <summary>Text and/or a photo. A repeated <paramref name="clientMessageId"/> returns the stored message instead.</summary>
-    Task<ChatSendResult> SendAsync(int conversationId, string senderId, string? body, IFormFile? photo, string? clientMessageId);
+    /// <summary>Text, a photo, and/or a video. A repeated <paramref name="clientMessageId"/> returns the stored message instead.</summary>
+    Task<ChatSendResult> SendAsync(int conversationId, string senderId, string? body, IFormFile? photo, string? clientMessageId, IFormFile? video = null);
 
     /// <summary>Marks the other participant's messages as read. Administrators never mark anything.</summary>
     Task<int> MarkReadAsync(int conversationId, string viewerId);
@@ -39,13 +39,17 @@ public interface IChatService
 
     /// <summary>The file behind a chat photo if the viewer may see it; null otherwise.</summary>
     Task<string?> FindPhotoFileAsync(string fileName, string viewerId, bool viewerIsAdmin);
+
+    /// <summary>The file behind a chat video if the viewer may see it; null otherwise.</summary>
+    Task<string?> FindVideoFileAsync(string fileName, string viewerId, bool viewerIsAdmin);
 }
 
 public class ChatService(
     ApplicationDbContext db,
     IPhotoStorage photos,
     IAdoptionNotifier notifier,
-    TimeProvider timeProvider) : IChatService
+    TimeProvider timeProvider,
+    IChatVideoStorage? videos = null) : IChatService
 {
     public const int InboxPageSize = 20;
     public const int MessagePageSize = 200;
@@ -136,7 +140,7 @@ public class ChatService(
         return messages.Select(m => ChatMessageView.From(m, viewerId)).ToList();
     }
 
-    public async Task<ChatSendResult> SendAsync(int conversationId, string senderId, string? body, IFormFile? photo, string? clientMessageId)
+    public async Task<ChatSendResult> SendAsync(int conversationId, string senderId, string? body, IFormFile? photo, string? clientMessageId, IFormFile? video = null)
     {
         var thread = await OpenAsync(conversationId, senderId, viewerIsAdmin: false);
         if (thread is not { CanSend: true })
@@ -145,7 +149,7 @@ public class ChatService(
         }
 
         var text = string.IsNullOrWhiteSpace(body) ? null : body.Trim();
-        if (text is null && photo is null)
+        if (text is null && photo is null && video is null)
         {
             return ChatSendResult.Invalid("Type a message or choose a photo.");
         }
@@ -179,6 +183,25 @@ public class ChatService(
             imageUrl = upload.Url;
         }
 
+        string? videoUrl = null;
+        if (video is not null)
+        {
+            if (videos is null)
+            {
+                photos.Delete(imageUrl);
+                return ChatSendResult.Invalid("Video sharing is not configured.");
+            }
+
+            var videoUpload = await videos.SaveAsync(video);
+            if (videoUpload.Error is not null)
+            {
+                photos.Delete(imageUrl);
+                return ChatSendResult.Invalid(videoUpload.Error);
+            }
+
+            videoUrl = videoUpload.Url;
+        }
+
         var recipientId = thread.Conversation.OtherParticipantId(senderId);
 
         // Email only when this starts a fresh batch: the recipient had nothing unread here.
@@ -186,7 +209,7 @@ public class ChatService(
             m.ConversationId == conversationId && !m.IsRead && m.SenderId != null && m.SenderId != recipientId);
 
         var conversation = await db.AdoptionConversations.SingleAsync(c => c.Id == conversationId);
-        var message = conversation.Post(senderId, text, imageUrl, clientId, timeProvider.GetUtcNow());
+        var message = conversation.Post(senderId, text, imageUrl, clientId, timeProvider.GetUtcNow(), videoUrl);
         try
         {
             await db.SaveChangesAsync();
@@ -195,6 +218,7 @@ public class ChatService(
         {
             // Two copies of the same send arrived together; the first one won.
             photos.Delete(imageUrl);
+            videos?.Delete(videoUrl);
             db.ChangeTracker.Clear();
             var stored = await FindByClientIdAsync(conversationId, clientId);
             return new ChatSendResult(ChatSendStatus.Duplicate, stored is null ? null : ChatMessageView.From(stored, senderId));
@@ -202,6 +226,7 @@ public class ChatService(
         catch
         {
             photos.Delete(imageUrl);
+            videos?.Delete(videoUrl);
             throw;
         }
 
@@ -258,7 +283,7 @@ public class ChatService(
             PetName = c.Pet!.Name,
             c.Pet.PhotoUrl,
             Counterpart = c.AdopterId == userId ? c.Rescuer! : c.Adopter!,
-            Last = c.Messages.OrderByDescending(m => m.Id).Select(m => new { m.Body, m.ImageUrl }).FirstOrDefault(),
+            Last = c.Messages.OrderByDescending(m => m.Id).Select(m => new { m.Body, m.ImageUrl, m.VideoUrl }).FirstOrDefault(),
             c.LastMessageAt,
             Unread = c.Messages.Count(m => !m.IsRead && m.SenderId != null && m.SenderId != userId),
         });
@@ -273,7 +298,7 @@ public class ChatService(
 
         return new PagedResult<InboxItem>(
             page.Items.Select(r => new InboxItem(
-                r.Id, r.PetName, r.PhotoUrl, r.Counterpart.DisplayName, Preview(r.Last?.Body, r.Last?.ImageUrl), r.LastMessageAt, r.Unread)).ToList(),
+                r.Id, r.PetName, r.PhotoUrl, r.Counterpart.DisplayName, Preview(r.Last?.Body, r.Last?.ImageUrl, r.Last?.VideoUrl), r.LastMessageAt, r.Unread)).ToList(),
             page.TotalCount, page.PageNumber, page.TotalPages);
     }
 
@@ -296,15 +321,32 @@ public class ChatService(
         return photos.PrivateFilePath(url);
     }
 
+    public async Task<string?> FindVideoFileAsync(string fileName, string viewerId, bool viewerIsAdmin)
+    {
+        if (videos is null)
+        {
+            return null;
+        }
+
+        var url = LocalChatVideoStorage.ChatVideoPath + Path.GetFileName(fileName);
+        var conversationId = await db.ChatMessages.Where(m => m.VideoUrl == url).Select(m => (int?)m.ConversationId).FirstOrDefaultAsync();
+        if (conversationId is null || await OpenAsync(conversationId.Value, viewerId, viewerIsAdmin) is null)
+        {
+            return null;
+        }
+
+        return videos.PrivateFilePath(url);
+    }
+
     private Task<ChatMessage?> FindByClientIdAsync(int conversationId, string clientId) => db.ChatMessages
         .AsNoTracking()
         .SingleOrDefaultAsync(m => m.ConversationId == conversationId && m.ClientMessageId == clientId);
 
-    private static string? Preview(string? body, string? imageUrl)
+    private static string? Preview(string? body, string? imageUrl, string? videoUrl = null)
     {
         if (body is null)
         {
-            return imageUrl is null ? null : "Photo";
+            return imageUrl is not null ? "Photo" : videoUrl is not null ? "Video" : null;
         }
 
         var line = string.Join(' ', body.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));

@@ -15,10 +15,13 @@ namespace StrayPetsAdoption.Web.Controllers;
 /// </summary>
 [Authorize]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class MessagesController(IChatService chat, IAdoptionUpdateService? updates = null) : Controller
+public class MessagesController(
+    IChatService chat,
+    IAdoptionUpdateService? updates = null,
+    ICallSignalingBroker? calls = null) : Controller
 {
-    // Above the 5 MB photo limit, so a slightly larger file receives the photo-size error instead of HTTP 413.
-    private const int MaxSendBytes = 10 * 1024 * 1024;
+    // Above the 25 MB video limit, so a slightly larger file receives the video-size error instead of HTTP 413.
+    private const long MaxSendBytes = 30 * 1024 * 1024;
 
     private string UserId => User.GetUserId()!;
 
@@ -81,7 +84,7 @@ public class MessagesController(IChatService chat, IAdoptionUpdateService? updat
     public async Task<IActionResult> Send(int id, SendMessageForm form)
     {
         var result = ModelState.IsValid
-            ? await chat.SendAsync(id, UserId, form.Body, form.Photo, form.ClientMessageId)
+            ? await chat.SendAsync(id, UserId, form.Body, form.Photo, form.ClientMessageId, form.Video)
             : ChatSendResult.Invalid(ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage);
 
         if (WantsJson)
@@ -151,5 +154,75 @@ public class MessagesController(IChatService chat, IAdoptionUpdateService? updat
         return PhysicalFile(path, contentType);
     }
 
+    /// <summary>A chat video, only for the conversation's participants and administrators (supports range seeking).</summary>
+    [HttpGet("/messages/video/{fileName}")]
+    public async Task<IActionResult> Video(string fileName)
+    {
+        var path = await chat.FindVideoFileAsync(fileName, UserId, IsAdmin);
+        if (path is null || !System.IO.File.Exists(path))
+        {
+            return NotFound();
+        }
+
+        Response.Headers.XContentTypeOptions = "nosniff";
+        var contentType = Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".webm" => "video/webm",
+            ".mov" => "video/quicktime",
+            _ => "video/mp4",
+        };
+        return PhysicalFile(path, contentType, enableRangeProcessing: true);
+    }
+
+    /// <summary>HTTP fallback for sending a WebRTC call signal when WebSockets are unavailable.</summary>
+    [HttpPost("/messages/{id:int}/call/signal"), EnableRateLimiting(AuthRateLimiting.ChatPolicyName)]
+    public async Task<IActionResult> CallSignal(int id, [FromBody] CallSignalInput input)
+    {
+        if (calls is null || !calls.IsAllowedType(input.Type))
+        {
+            return BadRequest(new { error = "Invalid call signal." });
+        }
+
+        var thread = await chat.OpenAsync(id, UserId, viewerIsAdmin: false);
+        if (thread is not { CanSend: true })
+        {
+            return Forbid();
+        }
+
+        var senderName = thread.ViewerId == thread.Adopter.Id ? thread.Adopter.DisplayName : thread.Rescuer.DisplayName;
+        var envelope = await calls.PublishAsync(
+            id,
+            UserId,
+            senderName,
+            thread.Counterpart.Id,
+            input.Type,
+            input.CallType,
+            input.Payload,
+            HttpContext.RequestAborted);
+        return envelope is null
+            ? BadRequest(new { error = "Signal payload too large." })
+            : Json(new { sequence = envelope.Sequence });
+    }
+
+    /// <summary>HTTP fallback for receiving WebRTC call signals when WebSockets are unavailable.</summary>
+    [HttpGet("/messages/{id:int}/call/poll")]
+    public async Task<IActionResult> CallPoll(int id, long after = 0)
+    {
+        if (calls is null)
+        {
+            return Json(new { signals = Array.Empty<CallSignalEnvelope>() });
+        }
+
+        var thread = await chat.OpenAsync(id, UserId, viewerIsAdmin: false);
+        if (thread is not { CanSend: true })
+        {
+            return Forbid();
+        }
+
+        return Json(new { signals = calls.DrainSignals(id, UserId, after) });
+    }
+
     private bool WantsJson => Request.Headers.Accept.Any(a => a?.Contains("application/json") == true);
 }
+
+public record CallSignalInput(string Type, string? CallType = null, string? Payload = null);

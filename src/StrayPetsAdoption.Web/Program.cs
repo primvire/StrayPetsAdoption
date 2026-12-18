@@ -93,6 +93,8 @@ builder.Services.AddScoped<IAccountSettingsService, AccountSettingsService>();
 builder.Services.AddScoped<IUserProfileService, UserProfileService>();
 builder.Services.AddScoped<IUserReviewService, UserReviewService>();
 builder.Services.AddScoped<IChatService, ChatService>();
+builder.Services.AddSingleton<IChatVideoStorage, LocalChatVideoStorage>();
+builder.Services.AddSingleton<ICallSignalingBroker, CallSignalingBroker>();
 builder.Services.AddScoped<IAdoptionUpdateService, AdoptionUpdateService>();
 builder.Services.AddScoped<IHappyTailService, HappyTailService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
@@ -175,6 +177,34 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.UseRateLimiter();
+app.UseWebSockets();
+
+app.Map("/ws/call/{id:int}", async (int id, HttpContext context, IChatService chatService, ICallSignalingBroker broker) =>
+{
+    if (!context.WebSockets.IsWebSocketRequest)
+    {
+        context.Response.StatusCode = StatusCodes.Status400BadRequest;
+        return;
+    }
+
+    var userId = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    if (string.IsNullOrEmpty(userId))
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return;
+    }
+
+    var thread = await chatService.OpenAsync(id, userId, viewerIsAdmin: false);
+    if (thread is not { CanSend: true })
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+
+    var senderName = thread.ViewerId == thread.Adopter.Id ? thread.Adopter.DisplayName : thread.Rescuer.DisplayName;
+    using var socket = await context.WebSockets.AcceptWebSocketAsync();
+    await broker.HandleWebSocketAsync(id, userId, senderName, thread.Counterpart.Id, socket, context.RequestAborted);
+});
 
 app.MapStaticAssets();
 

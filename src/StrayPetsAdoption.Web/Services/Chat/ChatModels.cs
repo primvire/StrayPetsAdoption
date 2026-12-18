@@ -31,11 +31,11 @@ public record ChatThread(
 }
 
 /// <summary>One message as sent to the browser. Text is plain; the page encodes it.</summary>
-public record ChatMessageView(long Id, string? SenderId, bool Mine, bool IsSystem, string? Body, string? ImageUrl, DateTimeOffset SentAt, bool IsRead)
+public record ChatMessageView(long Id, string? SenderId, bool Mine, bool IsSystem, string? Body, string? ImageUrl, DateTimeOffset SentAt, bool IsRead, string? VideoUrl = null)
 {
     public static ChatMessageView From(ChatMessage message, string viewerId) => new(
         message.Id, message.SenderId, message.SenderId == viewerId, message.IsSystem, message.Body, message.ImageUrl,
-        message.SentAt, message.IsRead);
+        message.SentAt, message.IsRead, message.VideoUrl);
 }
 
 /// <summary>One chronological slice of a conversation's messages, oldest first, plus whether earlier history exists.</summary>

@@ -84,14 +84,14 @@ public class AdoptionConversation
     public string OtherParticipantId(string userId) => userId == AdopterId ? RescuerId : AdopterId;
 
     /// <summary>Adds a member's message and moves the conversation to the top of both inboxes.</summary>
-    public ChatMessage Post(string senderId, string? body, string? imageUrl, string? clientMessageId, DateTimeOffset now)
+    public ChatMessage Post(string senderId, string? body, string? imageUrl, string? clientMessageId, DateTimeOffset now, string? videoUrl = null)
     {
         if (!IsParticipant(senderId))
         {
             throw new InvalidOperationException("Only the adopter and the rescuer can post in this conversation.");
         }
 
-        var message = ChatMessage.From(senderId, body, imageUrl, clientMessageId, now);
+        var message = ChatMessage.From(senderId, body, imageUrl, clientMessageId, now, videoUrl);
         _messages.Add(message);
         LastMessageAt = now;
         return message;
@@ -120,6 +120,9 @@ public class ChatMessage
     /// <summary>A <c>/Messages/Photo/{file}</c> address, served to the conversation's participants and admins only.</summary>
     public string? ImageUrl { get; private set; }
 
+    /// <summary>A <c>/messages/video/{file}</c> address, served to the conversation's participants and admins only.</summary>
+    public string? VideoUrl { get; private set; }
+
     /// <summary>Chosen by the sender's browser; a retried send with the same value is stored once.</summary>
     public string? ClientMessageId { get; private set; }
 
@@ -135,12 +138,12 @@ public class ChatMessage
     internal static ChatMessage System(string body, DateTimeOffset now) =>
         new() { Body = body, SentAt = now, IsRead = true };
 
-    internal static ChatMessage From(string senderId, string? body, string? imageUrl, string? clientMessageId, DateTimeOffset now)
+    internal static ChatMessage From(string senderId, string? body, string? imageUrl, string? clientMessageId, DateTimeOffset now, string? videoUrl = null)
     {
         var text = string.IsNullOrWhiteSpace(body) ? null : body.Trim();
-        if (text is null && imageUrl is null)
+        if (text is null && imageUrl is null && videoUrl is null)
         {
-            throw new ArgumentException("A message needs text or a photo.");
+            throw new ArgumentException("A message needs text, a photo, or a video.");
         }
 
         if (text?.Length > MaxBodyLength)
@@ -153,6 +156,7 @@ public class ChatMessage
             SenderId = senderId,
             Body = text,
             ImageUrl = imageUrl,
+            VideoUrl = videoUrl,
             ClientMessageId = string.IsNullOrWhiteSpace(clientMessageId) ? null : clientMessageId,
             SentAt = now,
         };

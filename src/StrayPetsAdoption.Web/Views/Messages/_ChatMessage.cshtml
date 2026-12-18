@@ -12,6 +12,10 @@ else
             {
                 <a href="@Model.ImageUrl" target="_blank" rel="noopener"><img src="@Model.ImageUrl" alt="Photo in chat" class="img-fluid rounded mb-1" style="max-height: 240px" loading="lazy" /></a>
             }
+            @if (Model.VideoUrl is not null)
+            {
+                <video src="@Model.VideoUrl" controls playsinline preload="metadata" class="rounded mb-1 d-block w-100" style="max-height: 260px"></video>
+            }
             @if (Model.Body is not null)
             {
                 <div class="chat-text">@ChatText.ToHtml(Model.Body)</div>

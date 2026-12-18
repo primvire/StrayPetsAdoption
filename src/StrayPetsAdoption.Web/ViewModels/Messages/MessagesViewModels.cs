@@ -34,6 +34,8 @@ public class SendMessageForm
 
     public IFormFile? Photo { get; set; }
 
+    public IFormFile? Video { get; set; }
+
     [StringLength(ChatMessage.MaxClientMessageIdLength)]
     public string? ClientMessageId { get; set; }
 }
