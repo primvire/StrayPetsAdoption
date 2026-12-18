@@ -100,10 +100,10 @@ public sealed class NavBarComponent(BrowserSession session)
         else
         {
             OpenAccountMenu();
-            session.ClickAndWaitForReload(By.CssSelector("ul.account-menu form[action*='Logout'] button[type='submit']"));
+            session.ClickAndWaitForReload(By.CssSelector("ul.account-menu form[action*='logout' i] button[type='submit']"));
         }
 
-        session.WaitVisible(By.CssSelector("a[href*='/Account/Login']"));
+        session.WaitVisible(By.CssSelector("a[href*='/login']"));
     }
 
     public string GetAccountButtonLabel() =>

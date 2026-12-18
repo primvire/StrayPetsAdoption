@@ -45,6 +45,11 @@ public class RegisterViewModel : IValidatableObject
     [Required(ErrorMessage = "Upload a valid government ID."), Display(Name = "Valid government ID")]
     public IFormFile? ValidId { get; set; }
 
+    /// <summary>A photo of the member holding the same ID beside their face, so administrators can match the two.</summary>
+    [Required(ErrorMessage = AccountService.IdSelfieRequiredMessage), Display(Name = "Photo of you holding your ID")]
+    [VerificationUpload(VerificationDocumentType.IdSelfie)]
+    public IFormFile? IdSelfie { get; set; }
+
     [StringLength(150), Display(Name = "Shelter name")]
     public string? ShelterName { get; set; }
 
@@ -86,5 +91,5 @@ public class RegisterViewModel : IValidatableObject
 
     /// <summary>Call only when model validation has passed.</summary>
     public RegistrationRequest ToRequest() =>
-        new(GivenName, Surname, Suffix, Email, PhoneNumber, Password, Role!.Value, ValidId!, ShelterName, ShelterCertificate, AcceptTerms, DateOfBirth);
+        new(GivenName, Surname, Suffix, Email, PhoneNumber, Password, Role!.Value, ValidId!, ShelterName, ShelterCertificate, AcceptTerms, DateOfBirth, IdSelfie);
 }

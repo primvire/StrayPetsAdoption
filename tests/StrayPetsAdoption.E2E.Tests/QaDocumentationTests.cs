@@ -76,7 +76,7 @@ public sealed class QaDocumentationTests(QaDocumentationFixture fx, ITestOutputH
         output.WriteLine($"Using existing verified {member.Role} account: {member.Email} ({member.GivenName} {member.Surname})");
 
         fx.Browser.ClearSession();
-        fx.Browser.GoTo("/Account/Login");
+        fx.Browser.GoTo("/login");
         fx.Browser.WaitVisible(By.Id("Email"));
         fx.Pause(2500);
 
@@ -90,8 +90,8 @@ public sealed class QaDocumentationTests(QaDocumentationFixture fx, ITestOutputH
 
         fx.Browser.ClickAndWaitForReload(By.CssSelector("form button[type='submit']"));
         fx.Browser.WaitUntil(
-            d => !d.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase),
-            $"Expected redirect away from /Account/Login for {member.Email}");
+            d => !d.Url.Contains("/login", StringComparison.OrdinalIgnoreCase),
+            $"Expected redirect away from /login for {member.Email}");
         fx.Pause(3000);
 
         var nav = new NavBarComponent(fx.Browser);
@@ -116,7 +116,7 @@ public sealed class QaDocumentationTests(QaDocumentationFixture fx, ITestOutputH
         output.WriteLine($"Testing invalid password (single attempt) for existing account: {member.Email}");
 
         fx.Browser.ClearSession();
-        fx.Browser.GoTo("/Account/Login");
+        fx.Browser.GoTo("/login");
         fx.Browser.WaitVisible(By.Id("Email"));
         fx.Pause(2500);
 
@@ -133,7 +133,7 @@ public sealed class QaDocumentationTests(QaDocumentationFixture fx, ITestOutputH
         fx.Pause(3000);
 
         var errorMessage = alert.Text.Trim();
-        Assert.Contains("/Account/Login", fx.Browser.Driver.Url, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("/login", fx.Browser.Driver.Url, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("Invalid email or password.", errorMessage);
 
         var step2Shot = fx.SaveEvidenceScreenshot("TC-02_2_Invalid_Credentials_Error.png");
@@ -148,7 +148,7 @@ public sealed class QaDocumentationTests(QaDocumentationFixture fx, ITestOutputH
         output.WriteLine($"Logging in as Administrator: {fx.Settings.AdminEmail}");
 
         fx.Browser.ClearSession();
-        fx.Browser.GoTo("/Account/Login");
+        fx.Browser.GoTo("/login");
         fx.Browser.WaitVisible(By.Id("Email"));
         fx.Pause(2500);
 
@@ -163,7 +163,7 @@ public sealed class QaDocumentationTests(QaDocumentationFixture fx, ITestOutputH
         fx.Browser.ClickAndWaitForReload(By.CssSelector("form button[type='submit']"));
         fx.Browser.WaitUntil(
             d => d.Url.Contains("/Admin/Dashboard", StringComparison.OrdinalIgnoreCase)
-                || !d.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase),
+                || !d.Url.Contains("/login", StringComparison.OrdinalIgnoreCase),
             "Expected Administrator redirect after login.");
         fx.Pause(3000);
 

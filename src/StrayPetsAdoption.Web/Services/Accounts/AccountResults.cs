@@ -5,6 +5,7 @@ namespace StrayPetsAdoption.Web.Services.Accounts;
 /// <param name="ShelterName">Required, with the certificate, for shelters; ignored for everyone else.</param>
 /// <param name="AcceptedTerms">The member ticked the Terms of Service and Privacy Policy box.</param>
 /// <param name="Suffix">Jr., Sr., II and so on, or null.</param>
+/// <param name="IdSelfie">A photo of the member holding <paramref name="ValidId"/>; registration refuses a missing one.</param>
 public record RegistrationRequest(
     string GivenName,
     string Surname,
@@ -17,7 +18,8 @@ public record RegistrationRequest(
     string? ShelterName,
     IFormFile? ShelterCertificate,
     bool AcceptedTerms,
-    DateOnly? DateOfBirth = null);
+    DateOnly? DateOfBirth = null,
+    IFormFile? IdSelfie = null);
 
 public record RegistrationResult(IReadOnlyList<string> Errors, bool EmailSent)
 {

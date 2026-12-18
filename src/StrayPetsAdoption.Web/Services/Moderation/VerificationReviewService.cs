@@ -28,13 +28,19 @@ public class VerificationReviewService(
         db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == userId && u.Role != null);
 
     public async Task<StoredDocument?> OpenDocumentAsync(string userId, VerificationDocumentType type) =>
-        await FindAsync(userId) is { } user && FileNameOf(user, type) is { } fileName
+        await FindAsync(userId) is { } user && user.FileNameOf(type) is { } fileName
             ? documents.Open(fileName)
             : null;
 
     public async Task<ModerationResult> ReviewAsync(
         string userId, VerificationDocumentType type, string fileName, string adminId, string? rejectionReason)
     {
+        // The photo holding the ID has no decision of its own: it is decided with the ID.
+        if (type == VerificationDocumentType.IdSelfie)
+        {
+            return ModerationResult.NotAllowed;
+        }
+
         var user = await userManager.FindByIdAsync(userId);
         if (user?.Role is null)
         {
@@ -42,7 +48,7 @@ public class VerificationReviewService(
         }
 
         // Guards against approving a document that was replaced after the page was opened.
-        if (FileNameOf(user, type) != fileName)
+        if (user.FileNameOf(type) != fileName)
         {
             return ModerationResult.Conflict;
         }
@@ -84,9 +90,6 @@ public class VerificationReviewService(
         await notifier.VerificationReviewedAsync(user.Id, type, approved: rejectionReason is null, rejectionReason);
         return ModerationResult.Success;
     }
-
-    private static string? FileNameOf(ApplicationUser user, VerificationDocumentType type) =>
-        type == VerificationDocumentType.ValidId ? user.ValidIdFileName : user.ShelterCertificateFileName;
 
     private static ModerationAction ActionFor(VerificationDocumentType type, bool approved) => (type, approved) switch
     {

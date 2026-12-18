@@ -28,6 +28,9 @@ public sealed class BrowserSession : IDisposable
         }
 
         options.AddArgument("--window-size=1440,1000");
+        // Date inputs take keystrokes in the browser's locale order; pinning it keeps TypeDate predictable.
+        options.AddArgument("--lang=en-US");
+        options.AddUserProfilePreference("intl.accept_languages", "en-US");
         options.AddArgument("--no-sandbox");
         options.AddArgument("--disable-dev-shm-usage");
         options.AddArgument("--disable-gpu");
@@ -242,6 +245,15 @@ public sealed class BrowserSession : IDisposable
         ScrollIntoView(element);
         element.Clear();
         element.SendKeys(text);
+        SlowPause(Settings.StepDelayMs > 0 ? Math.Min(Settings.StepDelayMs, 250) : 0);
+    }
+
+    /// <summary>Types a date into an <c>input type="date"</c> (month, day, year: the en-US order the session uses).</summary>
+    public void TypeDate(By by, DateOnly date)
+    {
+        var element = WaitVisible(by);
+        ScrollIntoView(element);
+        element.SendKeys(date.ToString("MMddyyyy", System.Globalization.CultureInfo.InvariantCulture));
         SlowPause(Settings.StepDelayMs > 0 ? Math.Min(Settings.StepDelayMs, 250) : 0);
     }
 

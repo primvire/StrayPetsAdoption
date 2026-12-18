@@ -110,7 +110,7 @@ public class AccountSettingsTests : IDisposable
         await using (var setupDb = _database.CreateContext())
         {
             var r = await setupDb.Users.SingleAsync(u => u.Id == rescuer.Id);
-            Assert.True(r.TrySubmitValidId("rescuer-id.png"));
+            Assert.True(r.TrySubmitValidId("rescuer-id.png", "rescuer-selfie.png"));
             setupDb.UserProfiles.Add(new UserProfile { UserId = rescuer.Id, Bio = "Rescuer bio", AvatarUrl = "/uploads/avatars/r.png" });
             setupDb.SavedPets.Add(SavedPet.Create(rescuer.Id, otherPet.Id, _database.Clock.GetUtcNow()));
             setupDb.SavedSearchAlerts.Add(SavedSearchAlert.FromCriteria(rescuer.Id, new Web.Services.Pets.PetSearchCriteria { Search = "tabby" }, _database.Clock.GetUtcNow()));
@@ -133,6 +133,7 @@ public class AccountSettingsTests : IDisposable
 
         Assert.Contains("/uploads/avatars/r.png", photos.Deleted);
         Assert.Contains("rescuer-id.png", docs.Deleted);
+        Assert.Contains("rescuer-selfie.png", docs.Deleted);
         Assert.Single(_database.Notifier.Rejections);
 
         await using var checkDb = _database.CreateContext();

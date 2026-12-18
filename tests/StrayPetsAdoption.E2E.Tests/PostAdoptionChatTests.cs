@@ -65,7 +65,7 @@ public sealed class PostAdoptionChatWorkflowFixture : IDisposable
             account.Email,
             Password,
             account.Role,
-            Files.ValidIdPng);
+            Files.ValidIdPng, Files.IdSelfiePng);
 
         var otp = await Helper.TryReadOtpFromLogAsync(account.Email);
         if (otp is not null)
@@ -403,7 +403,7 @@ public sealed class PostAdoptionChatTests(PostAdoptionChatWorkflowFixture fixtur
         fixture.UtilitySession.ClearSession();
         fixture.UtilitySession.GoTo(fixture.UploadedChatPhotoUrl);
         fixture.UtilitySession.WaitUntil(
-            d => d.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase),
+            d => d.Url.Contains("/login", StringComparison.OrdinalIgnoreCase),
             "Expected signed-out access to chat photo to redirect to login.");
         var photoSignedOutShot = RetestRecorder.Capture(fixture.UtilitySession, 10, "CHT-10", "ChatPhotoSignedOutLogin");
 
@@ -411,7 +411,7 @@ public sealed class PostAdoptionChatTests(PostAdoptionChatWorkflowFixture fixtur
         fixture.UtilitySession.GoTo(fixture.UploadedChatPhotoUrl);
         Assert.Equal("Page not found", fixture.UtilitySession.WaitVisible(By.CssSelector("h1")).Text.Trim());
         RetestRecorder.RecordPassed(fixture.UtilitySession, 10, "CHT-10", "ChatPhotoOutsiderNotFound",
-            "Chat photo address redirected to /Account/Login when signed out and returned 'Page not found' for Adopter 2.",
+            "Chat photo address redirected to /login when signed out and returned 'Page not found' for Adopter 2.",
             photoSignedOutShot);
 
         // CHT-12: Open Messages with 2 conversations (Pet1 read, Pet2 newer & unread "Photo" from Rescuer2).

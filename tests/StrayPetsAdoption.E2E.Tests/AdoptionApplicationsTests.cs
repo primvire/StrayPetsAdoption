@@ -64,7 +64,7 @@ public sealed class AdoptionApplicationsFixture : IDisposable
             account.Email,
             Password,
             account.Role,
-            Files.ValidIdPng);
+            Files.ValidIdPng, Files.IdSelfiePng);
 
         var otp = await Helper.TryReadOtpFromLogAsync(account.Email);
         if (otp is not null)
@@ -181,10 +181,10 @@ public sealed class AdoptionApplicationsTests(AdoptionApplicationsFixture fx)
                 var anonDetails = new PetDetailsPage(anon);
                 anonDetails.Open(fx.Pet1Id);
                 anonDetails.ClickApplyToAdopt();
-                anon.WaitUntil(d => d.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase),
+                anon.WaitUntil(d => d.Url.Contains("/login", StringComparison.OrdinalIgnoreCase),
                     "APP-01: Signed-out Apply to adopt should redirect to Login.");
                 RetestRecorder.RecordPassed(anon, 4, "APP-01", "SignedOutApplyRedirectsLogin",
-                    "Signed-out Apply to adopt redirected to /Account/Login.");
+                    "Signed-out Apply to adopt redirected to /login.");
             }
 
             // APP-02: Rescuer 1 opens another owner's pet -> no Apply to adopt button.

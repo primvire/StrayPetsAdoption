@@ -56,6 +56,7 @@ public class RegistrationTermsTests : IDisposable
             ConfirmPassword = AccountTestHost.Password,
             Role = UserRole.Adopter,
             ValidId = new FakeFile(),
+            IdSelfie = new FakeFile(),
             AcceptTerms = ticked,
         };
 

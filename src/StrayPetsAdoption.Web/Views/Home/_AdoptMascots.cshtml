@@ -1,0 +1,51 @@
+@* Bantay the dog and Mingming the cat: flat, stroke-only shapes filled with theme tokens (how-to-adopt.css). Every
+   animated part has its own class so the CSS can move it; nothing here moves under prefers-reduced-motion.
+   Each animal is itself the button (role="button", focusable, Enter/Space) with no box around it: a transparent
+   hit area under the drawing catches taps between the shapes. The SVG is a group, not an img, so assistive
+   technology can reach the two buttons inside it; how-to-adopt.js handles petting. *@
+<svg class="hta-mascots" viewBox="8 24 304 182" role="group" aria-labelledby="hta-mascots-title" focusable="false">
+    <title id="hta-mascots-title">Bantay the dog and Mingming the cat, the FurEver mascots</title>
+
+    <line class="hta-ground" x1="8" y1="198" x2="312" y2="198" />
+
+    <g class="hta-heart" aria-hidden="true">
+        <path d="M160 40 c-6 -10 -20 -6 -18 5 c1 8 12 14 18 20 c6 -6 17 -12 18 -20 c2 -11 -12 -15 -18 -5 z" />
+    </g>
+
+    <g class="hta-dog hta-pet" data-pet="dog" role="button" tabindex="0" aria-label="Pet Bantay the dog">
+        <rect class="hta-hit" x="18" y="74" width="146" height="126" />
+        <path class="hta-dog-tail" d="M46 168 q-26 -8 -24 -40" />
+        <ellipse class="hta-dog-body" cx="84" cy="166" rx="44" ry="30" />
+        <rect class="hta-dog-paw hta-dog-paw-back" x="58" y="176" width="16" height="22" rx="8" />
+        <rect class="hta-dog-paw hta-dog-paw-front" x="104" y="170" width="16" height="28" rx="8" />
+        <g class="hta-dog-head">
+            <path class="hta-dog-ear hta-dog-ear-left" d="M92 88 q-24 2 -20 38 q16 -4 22 -24 z" />
+            <circle class="hta-dog-face" cx="114" cy="108" r="32" />
+            <path class="hta-dog-ear hta-dog-ear-right" d="M136 86 q22 -2 22 34 q-16 -2 -24 -20 z" />
+            <ellipse class="hta-dog-muzzle" cx="126" cy="122" rx="17" ry="12" />
+            <ellipse class="hta-dog-nose" cx="137" cy="116" rx="6" ry="4.5" />
+            <path class="hta-mouth" d="M126 126 q6 6 12 0" />
+            <ellipse class="hta-eye" cx="104" cy="102" rx="3.6" ry="4.2" />
+            <ellipse class="hta-eye" cx="124" cy="100" rx="3.6" ry="4.2" />
+            <path class="hta-dog-collar" d="M92 136 q22 12 44 0" />
+        </g>
+    </g>
+
+    <g class="hta-cat hta-pet" data-pet="cat" role="button" tabindex="0" aria-label="Pet Mingming the cat">
+        <rect class="hta-hit" x="184" y="54" width="120" height="146" />
+        <path class="hta-cat-tail" d="M262 182 q40 -4 30 -50 q-4 -14 -16 -8" />
+        <ellipse class="hta-cat-body" cx="234" cy="168" rx="34" ry="28" />
+        <rect class="hta-cat-paw hta-cat-paw-back" x="238" y="182" width="14" height="16" rx="7" />
+        <rect class="hta-cat-paw hta-cat-paw-front" x="208" y="180" width="14" height="18" rx="7" />
+        <g class="hta-cat-head">
+            <path class="hta-cat-ear hta-cat-ear-left" d="M190 98 L192 66 L214 86 Z" />
+            <path class="hta-cat-ear hta-cat-ear-right" d="M224 84 L244 64 L244 98 Z" />
+            <circle class="hta-cat-face" cx="216" cy="112" r="28" />
+            <ellipse class="hta-eye" cx="206" cy="108" rx="3" ry="4.4" />
+            <ellipse class="hta-eye" cx="226" cy="108" rx="3" ry="4.4" />
+            <path class="hta-cat-nose" d="M213 118 h6 l-3 4 z" />
+            <path class="hta-mouth" d="M210 125 q3 3 6 0 q3 3 6 0" />
+            <path class="hta-whisker" d="M200 120 h-18 M200 125 l-16 4 M232 120 h18 M232 125 l16 4" />
+        </g>
+    </g>
+</svg>

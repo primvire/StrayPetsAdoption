@@ -1,6 +1,23 @@
 namespace StrayPetsAdoption.Web.Services.Guides;
 
-public record GuideStep(string Title, string Text);
+/// <summary>What the How to Adopt mascots act out while a step is open. The page's CSS animates each pose.</summary>
+public enum MascotPose
+{
+    Wave,
+    Sniff,
+    Write,
+    Wait,
+    Chat,
+    Cheer,
+}
+
+/// <param name="Pose">How the dog and cat react while this step is open.</param>
+/// <param name="Cue">The short line the mascots say for this step.</param>
+public record GuideStep(string Title, string Text, MascotPose Pose = MascotPose.Wave, string Cue = "")
+{
+    /// <summary>The pose as the lower-case token the page's CSS and script use (data-pose="sniff").</summary>
+    public string PoseToken => Pose.ToString().ToLowerInvariant();
+}
 
 public record ReadinessItem(string Id, string Question, string WhyItMatters);
 
@@ -15,17 +32,23 @@ public static class AdoptionGuide
     public static IReadOnlyList<GuideStep> Steps { get; } =
     [
         new("Create an account and get verified",
-            "Register as an adopter, confirm your email with the 6-digit code, and upload a valid ID. An administrator checks it, usually within a few days."),
+            "Register as an adopter, confirm your email with the 6-digit code, and upload a valid ID. An administrator checks it, usually within a few days.",
+            MascotPose.Wave, "Hi! First, make an account and get your ID checked."),
         new("Find a pet",
-            "Browse pets by species, age, size, sex and location. Read each pet's story, health and personality, and look for the Verified badge on the rescuer or shelter."),
+            "Browse pets by species, age, size, sex and location. Read each pet's story, health and personality, and look for the Verified badge on the rescuer or shelter.",
+            MascotPose.Sniff, "Sniff around: filter by species, age, size and place."),
         new("Apply",
-            "Tell the rescuer about your home, the people and pets in it, and why you want to adopt. You can still apply for a Pending pet while earlier applications are reviewed, apply for multiple pets, and cancel while pending."),
+            "Tell the rescuer about your home, the people and pets in it, and why you want to adopt. You can still apply for a Pending pet while earlier applications are reviewed, apply for multiple pets, and cancel while pending.",
+            MascotPose.Write, "Tell the rescuer about your home. Honest answers help!"),
         new("Wait for the decision",
-            "The rescuer reviews applications and may contact you. You get an email when they decide, and can follow every application under My applications."),
+            "The rescuer reviews applications and may contact you. You get an email when they decide, and can follow every application under My applications.",
+            MascotPose.Wait, "We wait too. You'll get an email when they decide."),
         new("Arrange the handover in the chat",
-            "Once approved, a private chat opens with the rescuer. Agree on a day, time and safe public place, and ask about food, vaccinations and medicines."),
+            "Once approved, a private chat opens with the rescuer. Agree on a day, time and safe public place, and ask about food, vaccinations and medicines.",
+            MascotPose.Chat, "Plan the handover in the chat. Meet somewhere safe."),
         new("Bring them home",
-            "Give your new pet a quiet room for the first days, book a check-up with a vet, and keep the rescuer posted in the chat as your pet settles in."),
+            "Give your new pet a quiet room for the first days, book a check-up with a vet, and keep the rescuer posted in the chat as your pet settles in.",
+            MascotPose.Cheer, "Welcome home! A quiet room and a vet visit come first."),
     ];
 
     public static IReadOnlyList<ReadinessItem> Readiness { get; } =

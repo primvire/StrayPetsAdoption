@@ -430,6 +430,10 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.Property<string>("IdReviewedByAdminId")
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<string>("IdSelfieFileName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("IdVerificationStatus")
                         .IsRequired()
                         .HasMaxLength(32)

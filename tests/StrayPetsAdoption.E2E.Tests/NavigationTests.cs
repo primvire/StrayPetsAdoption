@@ -59,7 +59,7 @@ public sealed class NavigationWorkflowFixture : IDisposable
             account.Email,
             Password,
             account.Role,
-            Files.ValidIdPng);
+            Files.ValidIdPng, Files.IdSelfiePng);
 
         var otp = await Helper.TryReadOtpFromLogAsync(account.Email);
         if (otp is not null)
@@ -268,7 +268,7 @@ public sealed class NavigationTests(NavigationWorkflowFixture fixture)
         adminNav.CloseAccountMenuIfOpen();
         fixture.AdminSession.GoTo("/Profile");
         fixture.AdminSession.WaitUntil(
-            d => d.Url.Contains("/Account/AccessDenied", StringComparison.OrdinalIgnoreCase),
+            d => d.Url.Contains("/access-denied", StringComparison.OrdinalIgnoreCase),
             "Expected Admin visiting /Profile to get Access Denied (no member profile).");
         RetestRecorder.Record(9, "NAV-04", RetestRecorder.GetExpected("NAV-04"),
             "Admin account menu lists Verifications, Users, Listings, Audit log with no My profile/Account and verification; /Profile returns Access denied.",
@@ -319,7 +319,7 @@ public sealed class NavigationTests(NavigationWorkflowFixture fixture)
         Assert.Contains("My Applications", adopterDrawer);
         Assert.Contains("My profile", adopterDrawer);
         Assert.Contains("Account and verification", adopterDrawer);
-        Assert.NotEmpty(fixture.Adopter1Session.Driver.FindElements(By.CssSelector("#site-menu form[action*='Logout'] button[type='submit']")));
+        Assert.NotEmpty(fixture.Adopter1Session.Driver.FindElements(By.CssSelector("#site-menu form[action*='logout' i] button[type='submit']")));
         Assert.DoesNotContain("List a pet", adopterDrawer);
         Assert.DoesNotContain("My Pets", adopterDrawer);
         var adopterMobileShot = RetestRecorder.Capture(fixture.Adopter1Session, 9, "NAV-07", "PhoneMenuAdopter");

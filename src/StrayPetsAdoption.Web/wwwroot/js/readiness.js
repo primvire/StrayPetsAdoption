@@ -21,9 +21,12 @@
     const result = document.getElementById("readiness-result");
     const classes = { start: "alert-light", prepare: "alert-warning", almost: "alert-info", ready: "alert-success" };
     const update = () => {
-        const verdict = readiness(boxes.filter(b => b.checked).length, boxes.length);
+        const checked = boxes.filter(b => b.checked).length;
+        const verdict = readiness(checked, boxes.length);
         result.className = "alert " + classes[verdict.level];
         result.textContent = verdict.message;
+        // Other scripts on the page (the How to Adopt meter and mascots) follow along without re-counting.
+        form.dispatchEvent(new CustomEvent("readiness:change", { detail: { level: verdict.level, checked, total: boxes.length } }));
     };
     boxes.forEach(box => box.addEventListener("change", update));
     form.hidden = false;

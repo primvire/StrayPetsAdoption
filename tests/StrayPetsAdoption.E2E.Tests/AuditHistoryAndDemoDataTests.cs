@@ -93,7 +93,7 @@ public sealed class AuditHistoryAndDemoWorkflowFixture : IDisposable
             account.Email,
             Password,
             account.Role,
-            Files.ValidIdPng,
+            Files.ValidIdPng, Files.IdSelfiePng,
             account.ShelterName,
             certPath);
 
@@ -258,7 +258,7 @@ public sealed class AuditHistoryAndDemoDataTests(AuditHistoryAndDemoWorkflowFixt
         fixture.Adopter1Session.ClearSession();
         new LoginPage(fixture.Adopter1Session).LoginExpectingSuccess(fixture.Adopter1.Email, fixture.Password);
         fixture.Adopter1Session.GoTo("/Admin/AuditLogs");
-        fixture.Adopter1Session.WaitUntil(d => d.Url.Contains("/Account/AccessDenied", StringComparison.OrdinalIgnoreCase));
+        fixture.Adopter1Session.WaitUntil(d => d.Url.Contains("/access-denied", StringComparison.OrdinalIgnoreCase));
         Assert.Equal("Access denied", fixture.Adopter1Session.WaitVisible(By.CssSelector("h1")).Text.Trim());
         RetestRecorder.RecordPassed(fixture.Adopter1Session, 14, "ALG-04", "AdopterAccessDenied",
             "Adopter 1 opening /Admin/AuditLogs received 'Access denied'.");

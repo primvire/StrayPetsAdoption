@@ -62,7 +62,7 @@ public sealed class GuidesAndDashboardsWorkflowFixture : IDisposable
             account.Email,
             Password,
             account.Role,
-            Files.ValidIdPng);
+            Files.ValidIdPng, Files.IdSelfiePng);
 
         var otp = await Helper.TryReadOtpFromLogAsync(account.Email);
         if (otp is not null)
@@ -123,7 +123,7 @@ public sealed class GuidesAndDashboardsTests(GuidesAndDashboardsWorkflowFixture 
         guest.ClickAndWaitForReload(By.XPath("//footer//a[normalize-space()='How to adopt']"));
         Assert.Equal("How to adopt", guest.WaitVisible(By.CssSelector("h1")).Text.Trim());
 
-        var steps = guest.Driver.FindElements(By.CssSelector("ol.list-group-numbered > li"));
+        var steps = guest.Driver.FindElements(By.CssSelector("ol.hta-timeline > li"));
         Assert.Equal(6, steps.Count);
 
         var checkboxes = guest.Driver.FindElements(By.CssSelector("#readiness input[type='checkbox']"));

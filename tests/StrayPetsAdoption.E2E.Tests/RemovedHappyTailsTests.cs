@@ -46,7 +46,7 @@ public sealed class RemovedHappyTailsFixture : IDisposable
 
             var acc = new TestAccount(given, surname, null, fallbackEmail, role);
             using var setupSession = new BrowserSession(Settings);
-            new RegisterPage(setupSession).Register(acc.GivenName, acc.Surname, acc.Suffix, acc.Email, Password, acc.Role, Files.ValidIdPng);
+            new RegisterPage(setupSession).Register(acc.GivenName, acc.Surname, acc.Suffix, acc.Email, Password, acc.Role, Files.ValidIdPng, Files.IdSelfiePng);
             var otp = await Helper.TryReadOtpFromLogAsync(acc.Email);
             if (otp is not null)
             {

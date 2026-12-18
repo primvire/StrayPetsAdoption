@@ -117,7 +117,7 @@ public sealed class NewFeaturesFullQaTests : IDisposable
                 var modSession = new BrowserSession(_settings);
                 try
                 {
-                    new RegisterPage(modSession).Register("Carla", "Mendoza", null, modEmail, SharedPassword, "Rescuer", _files.ValidIdPng);
+                    new RegisterPage(modSession).Register("Carla", "Mendoza", null, modEmail, SharedPassword, "Rescuer", _files.ValidIdPng, _files.IdSelfiePng);
                     var otp = await _helper.TryReadOtpFromLogAsync(modEmail);
                     Assert.False(string.IsNullOrWhiteSpace(otp), "Expected registration OTP in app log.");
                     new VerifyEmailPage(modSession).Verify(modEmail, otp!);
@@ -724,7 +724,7 @@ public sealed class NewFeaturesFullQaTests : IDisposable
 
                 // Admin tries to open /SavedAlerts
                 _admin.GoTo("/SavedAlerts");
-                Assert.Contains("/Account/AccessDenied", _admin.Driver.Url, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("/access-denied", _admin.Driver.Url, StringComparison.OrdinalIgnoreCase);
                 shots.Add(Capture(_admin, "NF-14", "AdminSavedAlertsAccessDenied"));
 
                 // Clean up Adopter 1's test alert
@@ -819,7 +819,7 @@ public sealed class NewFeaturesFullQaTests : IDisposable
                 new PetDetailsPage(_utility).Open(basePetId);
                 var unauthReply = PostAntiforgeryRequestDetailed(_utility, $"/Pets/{basePetId}/Questions/{questionId}/Answer", new Dictionary<string, string> { ["answer"] = "Unauthorized reply" });
                 var unauthDelete = PostAntiforgeryRequest(_utility, $"/Pets/{basePetId}/Questions/{questionId}/Delete", new Dictionary<string, string>());
-                Assert.True(unauthReply.Status == 404 || unauthReply.Status == 403 || unauthReply.Url.Contains("/Account/AccessDenied", StringComparison.OrdinalIgnoreCase),
+                Assert.True(unauthReply.Status == 404 || unauthReply.Status == 403 || unauthReply.Url.Contains("/access-denied", StringComparison.OrdinalIgnoreCase),
                     $"Expected unauthorized Answer to be blocked (403/404/AccessDenied), got HTTP {unauthReply.Status} URL={unauthReply.Url}");
                 Assert.Equal(404, unauthDelete);
                 shots.Add(Capture(_utility, "NF-16", "UnauthUserCannotReplyOrDelete"));
@@ -922,7 +922,7 @@ public sealed class NewFeaturesFullQaTests : IDisposable
                 try
                 {
                     guest.GoTo(sharedUpdatePhotoPath);
-                    Assert.Contains("/Account/Login", guest.Driver.Url, StringComparison.OrdinalIgnoreCase);
+                    Assert.Contains("/login", guest.Driver.Url, StringComparison.OrdinalIgnoreCase);
                     shots.Add(Capture(guest, "NF-18", "GuestPhotoRedirectsLogin"));
                 }
                 finally
@@ -944,7 +944,7 @@ public sealed class NewFeaturesFullQaTests : IDisposable
         var p5Session = new BrowserSession(_settings);
         try
         {
-            new RegisterPage(p5Session).Register("Marco", "Lopez", null, p5InitialEmail, p5InitPass, "Adopter", _files.ValidIdPng);
+            new RegisterPage(p5Session).Register("Marco", "Lopez", null, p5InitialEmail, p5InitPass, "Adopter", _files.ValidIdPng, _files.IdSelfiePng);
             var p5SignupOtp = await _helper.TryReadOtpFromLogAsync(p5InitialEmail);
             Assert.False(string.IsNullOrWhiteSpace(p5SignupOtp), "Expected signup OTP for Phase 5 throwaway account.");
             new VerifyEmailPage(p5Session).Verify(p5InitialEmail, p5SignupOtp!);
@@ -1107,7 +1107,7 @@ public sealed class NewFeaturesFullQaTests : IDisposable
                 "Account Deletion (Phase 5 — Negative & Admin Guard)",
                 "Verify wrong confirmation text, wrong password, and Admin accessing /Profile/Delete are all blocked.",
                 "Throwaway member and Admin signed in.",
-                "1. On /Profile/Delete, type 'WRONG' instead of 'DELETE' -> verify 'Type DELETE to confirm.'.\n2. Type 'DELETE' with wrong password -> verify refusal and account remains active.\n3. As Admin, open /Profile/Delete -> verify redirect to /Account/AccessDenied.",
+                "1. On /Profile/Delete, type 'WRONG' instead of 'DELETE' -> verify 'Type DELETE to confirm.'.\n2. Type 'DELETE' with wrong password -> verify refusal and account remains active.\n3. As Admin, open /Profile/Delete -> verify redirect to /access-denied.",
                 "Wrong confirmation word and wrong password refused; Admin blocked with Access Denied.",
                 shots =>
                 {
@@ -1127,7 +1127,7 @@ public sealed class NewFeaturesFullQaTests : IDisposable
                     shots.Add(Capture(p5Session, "NF-24", "WrongPasswordDeleteRefused"));
 
                     _admin.GoTo("/Profile/Delete");
-                    Assert.Contains("/Account/AccessDenied", _admin.Driver.Url, StringComparison.OrdinalIgnoreCase);
+                    Assert.Contains("/access-denied", _admin.Driver.Url, StringComparison.OrdinalIgnoreCase);
                     shots.Add(Capture(_admin, "NF-24", "AdminDeleteAccessDenied"));
 
                     return Task.FromResult("Rejected 'WRONG' confirmation ('Type DELETE to confirm.'), rejected wrong password, and blocked Admin on /Profile/Delete with AccessDenied.");
@@ -1536,7 +1536,7 @@ public sealed class NewFeaturesFullQaTests : IDisposable
         }
 
         var email = $"nf.{_runId}.{role.ToLowerInvariant()}.{Guid.NewGuid().ToString("N")[..5]}@test.local";
-        new RegisterPage(session).Register(first, last, null, email, SharedPassword, role, _files.ValidIdPng);
+        new RegisterPage(session).Register(first, last, null, email, SharedPassword, role, _files.ValidIdPng, _files.IdSelfiePng);
         var otp = await _helper.TryReadOtpFromLogAsync(email);
         if (otp is not null)
         {

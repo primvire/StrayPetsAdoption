@@ -110,7 +110,7 @@ public sealed class SavedPetsWorkflowFixture : IDisposable
             account.Email,
             Password,
             account.Role,
-            Files.ValidIdPng);
+            Files.ValidIdPng, Files.IdSelfiePng);
 
         var otp = await Helper.TryReadOtpFromLogAsync(account.Email);
         if (otp is not null)
@@ -195,8 +195,8 @@ public sealed class SavedPetsTests(SavedPetsWorkflowFixture fixture)
         // SAV-01: Signed out, tap heart on a pet card -> login -> returns to same page.
         fixture.UtilitySession.ClearSession();
         fixture.UtilitySession.GoTo($"/Pets?Search={Uri.EscapeDataString(fixture.Cat1Name)}");
-        fixture.UtilitySession.ClickAndWaitForReload(By.CssSelector($"article.pet-card a.heart-btn[href*='/Account/Login']"));
-        fixture.UtilitySession.WaitUntil(d => d.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase));
+        fixture.UtilitySession.ClickAndWaitForReload(By.CssSelector($"article.pet-card a.heart-btn[href*='/login']"));
+        fixture.UtilitySession.WaitUntil(d => d.Url.Contains("/login", StringComparison.OrdinalIgnoreCase));
         var sav01LoginShot = RetestRecorder.Capture(fixture.UtilitySession, 12, "SAV-01", "HeartRedirectToLogin");
         fixture.UtilitySession.Type(By.Id("Email"), fixture.Adopter1.Email);
         fixture.UtilitySession.Type(By.Id("Password"), fixture.Password);
@@ -205,7 +205,7 @@ public sealed class SavedPetsTests(SavedPetsWorkflowFixture fixture)
             d => d.Url.Contains("/Pets", StringComparison.OrdinalIgnoreCase) && d.Url.Contains(Uri.EscapeDataString(fixture.Cat1Name), StringComparison.OrdinalIgnoreCase),
             "Expected login from ReturnUrl to return to the same Browse search page.");
         RetestRecorder.RecordPassed(fixture.UtilitySession, 12, "SAV-01", "ReturnedAfterLogin",
-            "Signed-out heart tap opened /Account/Login and logging in returned directly to the same Browse page.",
+            "Signed-out heart tap opened /login and logging in returned directly to the same Browse page.",
             sav01LoginShot);
         fixture.UtilitySession.ClearSession();
 

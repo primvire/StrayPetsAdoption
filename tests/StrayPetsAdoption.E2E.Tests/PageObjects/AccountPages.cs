@@ -5,10 +5,36 @@ namespace StrayPetsAdoption.E2E.Tests.PageObjects;
 
 public sealed class RegisterPage(BrowserSession session)
 {
+    public const string DefaultPhoneNumber = "09171234567";
+
+    /// <summary>An adult date of birth, so the 18+ rule passes.</summary>
+    public static readonly DateOnly DefaultDateOfBirth = new(1995, 5, 5);
+
     public void Open()
     {
-        session.GoTo("/Account/Register");
+        session.GoTo(AppRoutes.Register);
         session.WaitVisible(By.Id("GivenName"));
+    }
+
+    /// <summary>The telephone number and date of birth every registration needs.</summary>
+    public void FillContactAndAge(string phoneNumber = DefaultPhoneNumber, DateOnly? dateOfBirth = null)
+    {
+        session.Type(By.Id("PhoneNumber"), phoneNumber);
+        session.TypeDate(By.Id("DateOfBirth"), dateOfBirth ?? DefaultDateOfBirth);
+    }
+
+    /// <summary>The ID and the photo of the member holding it; a null path leaves that input empty.</summary>
+    public void AttachIdDocuments(string? validIdPath, string? idSelfiePath)
+    {
+        if (!string.IsNullOrEmpty(validIdPath))
+        {
+            session.UploadFile(By.Id("ValidId"), validIdPath);
+        }
+
+        if (!string.IsNullOrEmpty(idSelfiePath))
+        {
+            session.UploadFile(By.Id("IdSelfie"), idSelfiePath);
+        }
     }
 
     public void Register(
@@ -19,8 +45,11 @@ public sealed class RegisterPage(BrowserSession session)
         string password,
         string role,
         string validIdPath,
+        string idSelfiePath,
         string? shelterName = null,
-        string? shelterCertPath = null)
+        string? shelterCertPath = null,
+        string phoneNumber = DefaultPhoneNumber,
+        DateOnly? dateOfBirth = null)
     {
         Open();
         session.Type(By.Id("GivenName"), givenName);
@@ -33,8 +62,9 @@ public sealed class RegisterPage(BrowserSession session)
         session.Type(By.Id("Email"), email);
         session.Type(By.Id("Password"), password);
         session.Type(By.Id("ConfirmPassword"), password);
+        FillContactAndAge(phoneNumber, dateOfBirth);
         session.SelectByValue(By.Id("Role"), role);
-        session.UploadFile(By.Id("ValidId"), validIdPath);
+        AttachIdDocuments(validIdPath, idSelfiePath);
 
         if (role == "Shelter")
         {
@@ -57,7 +87,7 @@ public sealed class RegisterPage(BrowserSession session)
         }
 
         session.Click(By.CssSelector("form button[type='submit']"));
-        session.WaitUntil(d => d.Url.Contains("/Account/VerifyEmail", StringComparison.OrdinalIgnoreCase),
+        session.WaitUntil(d => d.Url.Contains("/verify-email", StringComparison.OrdinalIgnoreCase),
             $"Expected redirect to VerifyEmail after registering {email}");
     }
 }
@@ -66,15 +96,15 @@ public sealed class VerifyEmailPage(BrowserSession session)
 {
     public void Verify(string email, string code)
     {
-        if (!session.Driver.Url.Contains("/Account/VerifyEmail", StringComparison.OrdinalIgnoreCase))
+        if (!session.Driver.Url.Contains("/verify-email", StringComparison.OrdinalIgnoreCase))
         {
-            session.GoTo("/Account/VerifyEmail");
+            session.GoTo("/verify-email");
         }
 
         session.Type(By.Id("Email"), email);
         session.Type(By.Id("Code"), code);
         session.Click(By.CssSelector("button.btn-butter[type='submit']"));
-        session.WaitUntil(d => d.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase),
+        session.WaitUntil(d => d.Url.Contains("/login", StringComparison.OrdinalIgnoreCase),
             $"Expected redirect to Login after verifying email {email}");
     }
 }
@@ -83,38 +113,38 @@ public sealed class LoginPage(BrowserSession session)
 {
     public void Open()
     {
-        session.GoTo("/Account/Login");
+        session.GoTo("/login");
         session.WaitVisible(By.Id("Email"));
     }
 
     public void Login(string email, string password)
     {
-        session.GoTo("/Account/Login");
+        session.GoTo("/login");
         session.Type(By.Id("Email"), email);
         session.Type(By.Id("Password"), password);
         session.Click(By.CssSelector("form button[type='submit']"));
         session.WaitUntil(
-            d => !d.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase)
+            d => !d.Url.Contains("/login", StringComparison.OrdinalIgnoreCase)
                 || d.FindElements(By.CssSelector(".validation-summary-errors li, [role='alert']")).Any(e => e.Displayed && !string.IsNullOrWhiteSpace(e.Text)),
             $"Login did not complete for {email}");
     }
 
     public void LoginExpectingSuccess(string email, string password)
     {
-        session.GoTo("/Account/Login");
+        session.GoTo("/login");
         session.Type(By.Id("Email"), email);
         session.Type(By.Id("Password"), password);
         session.ClickAndWaitForReload(By.CssSelector("form button[type='submit']"));
         session.WaitUntil(
-            d => !d.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase),
+            d => !d.Url.Contains("/login", StringComparison.OrdinalIgnoreCase),
             $"Expected successful login redirect for {email}");
     }
 
     public string LoginExpectingError(string email, string password)
     {
-        if (!session.Driver.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase))
+        if (!session.Driver.Url.Contains("/login", StringComparison.OrdinalIgnoreCase))
         {
-            session.GoTo("/Account/Login");
+            session.GoTo("/login");
         }
 
         session.Type(By.Id("Email"), email);
@@ -126,8 +156,8 @@ public sealed class LoginPage(BrowserSession session)
 
     public ForgotPasswordPage ClickForgotPassword()
     {
-        session.GoTo("/Account/Login");
-        session.Click(By.CssSelector("a[href*='/Password/Forgot']"));
+        session.GoTo("/login");
+        session.Click(By.CssSelector("a[href*='/forgot-password']"));
         session.WaitVisible(By.Id("Email"));
         return new ForgotPasswordPage(session);
     }
@@ -137,13 +167,13 @@ public sealed class ForgotPasswordPage(BrowserSession session)
 {
     public void Open()
     {
-        session.GoTo("/Password/Forgot");
+        session.GoTo("/forgot-password");
         session.WaitVisible(By.Id("Email"));
     }
 
     public VerifyResetCodePage RequestCode(string email)
     {
-        if (!session.Driver.Url.Contains("/Password/Forgot", StringComparison.OrdinalIgnoreCase))
+        if (!session.Driver.Url.Contains("/forgot-password", StringComparison.OrdinalIgnoreCase))
         {
             Open();
         }
@@ -151,7 +181,7 @@ public sealed class ForgotPasswordPage(BrowserSession session)
         session.Type(By.Id("Email"), email);
         session.ClickAndWaitForReload(By.CssSelector("button.btn-butter[type='submit']"));
         session.WaitUntil(
-            d => d.Url.Contains("/Password/VerifyCode", StringComparison.OrdinalIgnoreCase),
+            d => d.Url.Contains("/verify-reset", StringComparison.OrdinalIgnoreCase),
             $"Expected redirect to VerifyCode after forgot-password request for {email}");
         return new VerifyResetCodePage(session);
     }
@@ -161,13 +191,13 @@ public sealed class VerifyResetCodePage(BrowserSession session)
 {
     public void Open()
     {
-        session.GoTo("/Password/VerifyCode");
+        session.GoTo("/verify-reset");
         session.WaitVisible(By.Id("Code"));
     }
 
     public ResetPasswordPage SubmitCodeExpectingSuccess(string email, string code)
     {
-        if (!session.Driver.Url.Contains("/Password/VerifyCode", StringComparison.OrdinalIgnoreCase))
+        if (!session.Driver.Url.Contains("/verify-reset", StringComparison.OrdinalIgnoreCase))
         {
             Open();
         }
@@ -176,14 +206,14 @@ public sealed class VerifyResetCodePage(BrowserSession session)
         session.Type(By.Id("Code"), code);
         session.ClickAndWaitForReload(By.CssSelector("button.btn-butter[type='submit']"));
         session.WaitUntil(
-            d => d.Url.Contains("/Password/Reset", StringComparison.OrdinalIgnoreCase),
-            $"Expected redirect to /Password/Reset after valid code for {email}");
+            d => d.Url.Contains("/reset-password", StringComparison.OrdinalIgnoreCase),
+            $"Expected redirect to /reset-password after valid code for {email}");
         return new ResetPasswordPage(session);
     }
 
     public string SubmitCodeExpectingError(string email, string code)
     {
-        if (!session.Driver.Url.Contains("/Password/VerifyCode", StringComparison.OrdinalIgnoreCase))
+        if (!session.Driver.Url.Contains("/verify-reset", StringComparison.OrdinalIgnoreCase))
         {
             Open();
         }
@@ -206,8 +236,8 @@ public sealed class VerifyResetCodePage(BrowserSession session)
     {
         session.ClickAndWaitForReload(By.XPath("//button[contains(normalize-space(), 'Resend code')]"));
         session.WaitUntil(
-            d => d.Url.Contains("/Password/VerifyCode", StringComparison.OrdinalIgnoreCase),
-            "Expected redirect back to /Password/VerifyCode after resending reset code");
+            d => d.Url.Contains("/verify-reset", StringComparison.OrdinalIgnoreCase),
+            "Expected redirect back to /verify-reset after resending reset code");
     }
 }
 
@@ -219,8 +249,8 @@ public sealed class ResetPasswordPage(BrowserSession session)
         session.Type(By.Id("ConfirmPassword"), confirmPassword);
         session.ClickAndWaitForReload(By.CssSelector("button.btn-butter[type='submit']"));
         session.WaitUntil(
-            d => d.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase),
-            "Expected redirect to /Account/Login after password reset succeeded");
+            d => d.Url.Contains("/login", StringComparison.OrdinalIgnoreCase),
+            "Expected redirect to /login after password reset succeeded");
     }
 
     public string SubmitExpectingFailure(string newPassword, string confirmPassword, bool expectServerPost = false)
@@ -237,10 +267,10 @@ public sealed class ResetPasswordPage(BrowserSession session)
         }
 
         session.WaitUntil(
-            d => d.Url.Contains("/Password/Reset", StringComparison.OrdinalIgnoreCase)
+            d => d.Url.Contains("/reset-password", StringComparison.OrdinalIgnoreCase)
                 && d.FindElements(By.CssSelector(".validation-summary-errors li, span.field-validation-error, [role='alert']"))
                     .Any(e => e.Displayed && !string.IsNullOrWhiteSpace(e.Text)),
-            "Expected validation/password policy error on /Password/Reset");
+            "Expected validation/password policy error on /reset-password");
 
         return string.Join(" | ", session.Driver
             .FindElements(By.CssSelector(".validation-summary-errors li, span.field-validation-error, [role='alert']"))

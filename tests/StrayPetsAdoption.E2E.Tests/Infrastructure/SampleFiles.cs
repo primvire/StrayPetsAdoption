@@ -11,6 +11,11 @@ public sealed class SampleFiles : IDisposable
     public string DirectoryPath { get; }
     public string ValidIdPng { get; }
     public string ValidIdReplacementPng { get; }
+
+    /// <summary>A photo standing in for the member holding their ID beside their face (registration requires one).</summary>
+    public string IdSelfiePng { get; }
+
+    public string IdSelfieReplacementJpg { get; }
     public string PetJpg { get; }
     public string PetGif { get; }
     public string Pet2Jpg { get; }
@@ -31,6 +36,8 @@ public sealed class SampleFiles : IDisposable
 
         ValidIdPng = CreateImage(Path.Combine(DirectoryPath, "sample-id.png"), SKEncodedImageFormat.Png, SKColors.SteelBlue);
         ValidIdReplacementPng = CreateImage(Path.Combine(DirectoryPath, "sample-id-v2.png"), SKEncodedImageFormat.Png, SKColors.DarkSeaGreen);
+        IdSelfiePng = CreateImage(Path.Combine(DirectoryPath, "sample-id-selfie.png"), SKEncodedImageFormat.Png, SKColors.Peru, 200, 240);
+        IdSelfieReplacementJpg = CreateImage(Path.Combine(DirectoryPath, "sample-id-selfie-v2.jpg"), SKEncodedImageFormat.Jpeg, SKColors.Tan, 200, 240);
         PetJpg = CreateImage(Path.Combine(DirectoryPath, "pet.jpg"), SKEncodedImageFormat.Jpeg, SKColors.SandyBrown);
         PetGif = CopyAs(PetJpg, Path.Combine(DirectoryPath, "pet.gif"));
         Pet2Jpg = CreateImage(Path.Combine(DirectoryPath, "pet2.jpg"), SKEncodedImageFormat.Jpeg, SKColors.CornflowerBlue, 180, 130);

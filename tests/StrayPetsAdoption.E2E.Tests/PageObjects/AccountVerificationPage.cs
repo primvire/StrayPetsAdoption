@@ -23,15 +23,18 @@ public sealed class AccountVerificationPage(BrowserSession session)
     }
 
     public bool HasValidIdUploadForm() =>
-        session.Driver.FindElements(By.Id("ValidId")).Any(e => e.Displayed);
+        session.Driver.FindElements(By.Id("ValidId")).Any(e => e.Displayed)
+        && session.Driver.FindElements(By.Id("IdSelfie")).Any(e => e.Displayed);
 
     public bool HasShelterUploadForm() =>
         session.Driver.FindElements(By.Id("ShelterCertificate")).Any(e => e.Displayed);
 
-    public void UploadValidId(string filePath)
+    /// <summary>Resubmits the ID with a photo of the member holding it; the form requires both.</summary>
+    public void UploadValidId(string filePath, string idSelfiePath)
     {
         session.UploadFile(By.Id("ValidId"), filePath);
-        session.ClickAndWaitForReload(By.CssSelector("form[action*='SubmitValidId'] button[type='submit']"));
+        session.UploadFile(By.Id("IdSelfie"), idSelfiePath);
+        session.ClickAndWaitForReload(By.CssSelector("form[action*='submit-id'] button[type='submit']"));
         session.WaitVisible(By.XPath("//h1[normalize-space()='Account and verification']"));
     }
 
@@ -39,7 +42,7 @@ public sealed class AccountVerificationPage(BrowserSession session)
     {
         session.Type(By.Id("ShelterName"), shelterName);
         session.UploadFile(By.Id("ShelterCertificate"), certificatePath);
-        session.ClickAndWaitForReload(By.CssSelector("form[action*='SubmitShelter'] button[type='submit']"));
+        session.ClickAndWaitForReload(By.CssSelector("form[action*='submit-shelter'] button[type='submit']"));
         session.WaitVisible(By.XPath("//h1[normalize-space()='Account and verification']"));
     }
 }

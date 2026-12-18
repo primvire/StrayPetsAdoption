@@ -13,13 +13,33 @@ public class VerificationSubmissionService(
 
     public Task<ApplicationUser?> FindAsync(string userId) => userManager.FindByIdAsync(userId);
 
-    public async Task<SubmissionResult> SubmitValidIdAsync(string userId, IFormFile file)
+    public async Task<SubmissionResult> SubmitValidIdAsync(string userId, IFormFile file, IFormFile selfie)
     {
         var user = await FindAsync(userId);
-        return user is { CanSubmitValidId: true }
-            ? await SubmitAsync(user, file, VerificationDocumentType.ValidId, user.ValidIdFileName, user.TrySubmitValidId)
-            : new SubmissionResult(NotAllowedMessage);
+        if (user is not { CanSubmitValidId: true })
+        {
+            return new SubmissionResult(NotAllowedMessage);
+        }
+
+        var savedSelfie = await documents.SaveAsync(selfie, VerificationDocumentType.IdSelfie);
+        if (savedSelfie.FileName is null)
+        {
+            return new SubmissionResult(savedSelfie.Error);
+        }
+
+        var previousSelfie = user.IdSelfieFileName;
+        var result = await SubmitAsync(
+            user, file, VerificationDocumentType.ValidId, user.ValidIdFileName, fileName => user.TrySubmitValidId(fileName, savedSelfie.FileName));
+
+        // Same rule as the ID: keep the new photo only if the submission was recorded.
+        documents.Delete(result.Succeeded ? previousSelfie : savedSelfie.FileName);
+        return result;
     }
+
+    public async Task<StoredDocument?> OpenOwnDocumentAsync(string userId, VerificationDocumentType type) =>
+        Enum.IsDefined(type) && await FindAsync(userId) is { } user && user.FileNameOf(type) is { } fileName
+            ? documents.Open(fileName)
+            : null;
 
     public async Task<SubmissionResult> SubmitShelterAsync(string userId, string shelterName, IFormFile file)
     {
