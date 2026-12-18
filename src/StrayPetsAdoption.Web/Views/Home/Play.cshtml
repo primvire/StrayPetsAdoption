@@ -1,0 +1,66 @@
+@{
+    ViewData["Title"] = "Paw Match Mini Game";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/paw-game.css" asp-append-version="true" />
+}
+
+<section class="paw-game-shell py-2">
+    <div class="paw-game-hero">
+        <div>
+            <span class="paw-game-badge">🐾 Mini Game</span>
+            <h1 class="h2 mb-1 fw-bold">FurEver Paw Match</h1>
+            <p class="mb-0 text-muted">Flip the cards with 3D CSS animations and match all rescued dogs and cats.</p>
+        </div>
+        <a asp-controller="Pets" asp-action="Index" class="btn btn-primary rounded-pill px-4">
+            Browse real pets
+        </a>
+    </div>
+
+    <div class="paw-game-controls">
+        <div class="paw-difficulty-group" role="group" aria-label="Board size">
+            <button type="button" class="paw-diff-btn is-active" data-paw-mode="cozy" aria-pressed="true">3×4 Cozy</button>
+            <button type="button" class="paw-diff-btn" data-paw-mode="challenge" aria-pressed="false">4×4 Challenge</button>
+        </div>
+        <button type="button" id="paw-restart" class="btn btn-outline-primary rounded-pill px-3">
+            New game
+        </button>
+    </div>
+
+    <div class="paw-hud" aria-live="polite">
+        <div class="paw-stat">
+            <span class="paw-stat-label">Moves</span>
+            <span class="paw-stat-value" id="paw-moves">0</span>
+        </div>
+        <div class="paw-stat">
+            <span class="paw-stat-label">Matches</span>
+            <span class="paw-stat-value" id="paw-matches">0/6</span>
+        </div>
+        <div class="paw-stat">
+            <span class="paw-stat-label">Time</span>
+            <span class="paw-stat-value" id="paw-time">00:00</span>
+        </div>
+        <div class="paw-stat">
+            <span class="paw-stat-label">Best</span>
+            <span class="paw-stat-value" id="paw-best">—</span>
+        </div>
+    </div>
+
+    <div id="paw-board" class="paw-board" aria-label="Paw Match card grid"></div>
+
+    <div id="paw-win-banner" class="paw-win-banner" role="status" aria-live="polite" hidden>
+        <div>
+            <h2 class="h5 fw-bold mb-1">🎉 All rescued pairs matched!</h2>
+            <p id="paw-win-summary" class="mb-0"></p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-dark rounded-pill" onclick="document.getElementById('paw-restart')?.click()">Play again</button>
+            <a asp-controller="Pets" asp-action="Index" class="btn btn-primary rounded-pill">Meet real pets →</a>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/paw-game.js" asp-append-version="true"></script>
+}

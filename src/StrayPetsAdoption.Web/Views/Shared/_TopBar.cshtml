@@ -103,6 +103,11 @@
                         @if (isPetManager)
                         {
                             <li><a class="dropdown-item" asp-area="" asp-controller="MyPets" asp-action="Create">List a pet</a></li>
+                            <li><a class="dropdown-item" asp-area="" asp-controller="RescueAlerts" asp-action="Index">Rescue alerts</a></li>
+                        }
+                        @if (isAdmin)
+                        {
+                            <li><a class="dropdown-item" asp-area="" asp-controller="RescueAlerts" asp-action="Index">Rescue alerts</a></li>
                         }
                         @if (!isAdmin)
                         {

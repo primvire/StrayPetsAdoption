@@ -22,6 +22,7 @@ using StrayPetsAdoption.Web.Services.Notifications;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.Services.Photos;
 using StrayPetsAdoption.Web.Services.Profiles;
+using StrayPetsAdoption.Web.Services.RescueAlerts;
 using StrayPetsAdoption.Web.Services.Storage;
 using StrayPetsAdoption.Web.Services.Verification;
 
@@ -97,6 +98,7 @@ builder.Services.AddSingleton<IChatVideoStorage, LocalChatVideoStorage>();
 builder.Services.AddSingleton<ICallSignalingBroker, CallSignalingBroker>();
 builder.Services.AddScoped<IAdoptionUpdateService, AdoptionUpdateService>();
 builder.Services.AddScoped<IHappyTailService, HappyTailService>();
+builder.Services.AddScoped<IRescueAlertService, RescueAlertService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<ISavedPetService, SavedPetService>();
 builder.Services.AddScoped<ISavedSearchAlertService, SavedSearchAlertService>();

@@ -10,4 +10,5 @@ public enum PhotoCategory
     Avatars,
     Chat,
     Stories,
+    RescueAlerts,
 }

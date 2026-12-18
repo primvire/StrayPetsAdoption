@@ -1,0 +1,133 @@
+@using StrayPetsAdoption.Web.Models.Enums
+@model StrayPetsAdoption.Web.ViewModels.RescueAlerts.RescueAlertsIndexViewModel
+@{
+    ViewData["Title"] = "Rescue Alerts";
+
+    string UrgencyBadge(RescueAlertUrgency u) => u switch
+    {
+        RescueAlertUrgency.Critical => "bg-danger",
+        RescueAlertUrgency.Urgent => "bg-warning text-dark",
+        RescueAlertUrgency.Moderate => "bg-info text-dark",
+        _ => "bg-secondary",
+    };
+
+    string StatusBadge(RescueAlertStatus s) => s switch
+    {
+        RescueAlertStatus.Open => "bg-danger",
+        RescueAlertStatus.InProgress => "bg-primary",
+        RescueAlertStatus.Rescued => "bg-success",
+        _ => "bg-secondary",
+    };
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+        <h1 class="h2 mb-1">Rescue Alerts</h1>
+        <p class="text-muted mb-0">Community reports of stray animals needing immediate help.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-outline-danger rounded-pill">+ Report a stray</a>
+</div>
+
+@if (!Model.IsVerifiedResponder)
+{
+    <div class="alert alert-warning" role="alert">
+        <strong>Verification required:</strong> Only verified rescuers, verified shelters, and administrators can view reporter contact details and claim rescue alerts.
+        Please check <a asp-controller="Profile" asp-action="Index" class="alert-link">Account and verification</a>.
+    </div>
+    return;
+}
+
+<form method="get" asp-action="Index" class="row g-2 align-items-end mb-4">
+    <div class="col-sm-5 col-md-4">
+        <label for="city-filter" class="form-label small mb-1">City</label>
+        <input id="city-filter" name="city" value="@Model.CityFilter" class="form-control" placeholder="Filter by city..." />
+    </div>
+    <div class="col-sm-4 col-md-3">
+        <label for="status-filter" class="form-label small mb-1">Status</label>
+        <select id="status-filter" name="status" class="form-select">
+            <option value="">All statuses</option>
+            @foreach (var s in Enum.GetValues<RescueAlertStatus>())
+            {
+                <option value="@s" selected="@(Model.StatusFilter == s ? "selected" : null)">@s</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary rounded-pill px-4">Filter</button>
+        <a asp-action="Index" class="btn btn-outline-secondary rounded-pill">Clear</a>
+    </div>
+</form>
+
+@if (!Model.Alerts.Any())
+{
+    <div class="alert alert-info">No rescue alerts match the selected filter.</div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var alert in Model.Alerts)
+        {
+            <div class="col-12">
+                <div class="card shadow-sm border-0 p-3">
+                    <div class="row g-3 align-items-start">
+                        @if (!string.IsNullOrWhiteSpace(alert.PhotoUrl))
+                        {
+                            <div class="col-sm-4 col-md-3">
+                                <img src="@alert.PhotoUrl" alt="@alert.Species reported in @alert.City" class="img-fluid rounded-3 w-100" style="max-height: 200px; object-fit: cover;" />
+                            </div>
+                        }
+                        <div class="@(string.IsNullOrWhiteSpace(alert.PhotoUrl) ? "col-12" : "col-sm-8 col-md-9")">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                <span class="badge @UrgencyBadge(alert.Urgency)">@alert.Urgency</span>
+                                <span class="badge @StatusBadge(alert.Status)">@alert.Status</span>
+                                <span class="badge bg-light text-dark border">@alert.Species</span>
+                                <span class="text-muted small ms-auto">#@alert.Id &middot; @alert.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</span>
+                            </div>
+
+                            <h2 class="h5 mb-1">@alert.ConditionSummary</h2>
+                            <p class="mb-2">@alert.Description</p>
+
+                            <div class="small text-muted mb-2">
+                                <div><strong>Location:</strong> @alert.City@(!string.IsNullOrWhiteSpace(alert.Barangay) ? $", {alert.Barangay}" : "") — @alert.Landmark</div>
+                                @if (!string.IsNullOrWhiteSpace(alert.ReporterName) || !string.IsNullOrWhiteSpace(alert.GuardianContact))
+                                {
+                                    <div>
+                                        <strong>Reporter:</strong> @(alert.ReporterName ?? "Anonymous")
+                                        @if (!string.IsNullOrWhiteSpace(alert.GuardianContact))
+                                        {
+                                            <span> &middot; <strong>Adult/Guardian contact:</strong> @alert.GuardianContact</span>
+                                        }
+                                    </div>
+                                }
+                                @if (alert.ClaimedByUser is not null)
+                                {
+                                    <div><strong>Responder:</strong> @alert.ClaimedByUser.DisplayName</div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(alert.ResolutionNotes))
+                                {
+                                    <div><strong>Notes:</strong> @alert.ResolutionNotes</div>
+                                }
+                            </div>
+
+                            @if (alert.Status == RescueAlertStatus.Open)
+                            {
+                                <form asp-action="Claim" asp-route-id="@alert.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Claim / Respond</button>
+                                </form>
+                            }
+
+                            @if (alert.Status is RescueAlertStatus.Open or RescueAlertStatus.InProgress)
+                            {
+                                <form asp-action="Resolve" asp-route-id="@alert.Id" method="post" class="d-inline-flex flex-wrap gap-2 align-items-center mt-2">
+                                    <input type="text" name="notes" class="form-control form-control-sm" style="max-width: 240px;" placeholder="Optional rescue note..." />
+                                    <button type="submit" name="status" value="@RescueAlertStatus.Rescued" class="btn btn-sm btn-success rounded-pill px-3">Mark Rescued</button>
+                                    <button type="submit" name="status" value="@RescueAlertStatus.Closed" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Close</button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

@@ -1063,6 +1063,104 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.ToTable("PetQuestions", (string)null);
                 });
 
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.RescueAlert", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Barangay")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTimeOffset?>("ClaimedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ClaimedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ConditionSummary")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("GuardianContact")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Landmark")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("ReportedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ReporterName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ResolutionNotes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Species")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Urgency")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("City");
+
+                    b.HasIndex("ClaimedByUserId");
+
+                    b.HasIndex("ReportedByUserId");
+
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.ToTable("RescueAlerts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RescueAlerts_Status", "[Status] IN (N'Open', N'InProgress', N'Rescued', N'Closed')");
+
+                            t.HasCheckConstraint("CK_RescueAlerts_Urgency", "[Urgency] IN (N'Low', N'Moderate', N'Urgent', N'Critical')");
+                        });
+                });
+
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.SavedPet", b =>
                 {
                     b.Property<int>("Id")
@@ -1573,6 +1671,23 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.Navigation("Asker");
 
                     b.Navigation("Pet");
+                });
+
+            modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.RescueAlert", b =>
+                {
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", "ClaimedByUser")
+                        .WithMany()
+                        .HasForeignKey("ClaimedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("StrayPetsAdoption.Web.Models.Entities.ApplicationUser", "ReportedByUser")
+                        .WithMany()
+                        .HasForeignKey("ReportedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ClaimedByUser");
+
+                    b.Navigation("ReportedByUser");
                 });
 
             modelBuilder.Entity("StrayPetsAdoption.Web.Models.Entities.SavedPet", b =>

@@ -35,6 +35,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<HappyTailStory> HappyTailStories => Set<HappyTailStory>();
 
+    public DbSet<RescueAlert> RescueAlerts => Set<RescueAlert>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder); // Must run first: configures the Identity tables.

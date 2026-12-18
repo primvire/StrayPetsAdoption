@@ -1,0 +1,130 @@
+using Microsoft.EntityFrameworkCore;
+using StrayPetsAdoption.Tests.Infrastructure;
+using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.RescueAlerts;
+
+namespace StrayPetsAdoption.Tests;
+
+public class RescueAlertServiceTests : IDisposable
+{
+    private readonly TestDatabase _database = new();
+
+    [Fact]
+    public async Task Anonymous_user_can_create_rescue_alert_as_open()
+    {
+        int createdId;
+        await using (var db = _database.CreateContext())
+        {
+            var service = new RescueAlertService(db, new NoPhotoStorage());
+            var result = await service.CreateAsync(
+                new CreateRescueAlertInput(
+                    Species: "Cat",
+                    Urgency: RescueAlertUrgency.Critical,
+                    ConditionSummary: "Limping kitten near gate",
+                    Description: "Small orange kitten cannot put weight on its back leg.",
+                    City: "Quezon City",
+                    Barangay: "Commonwealth",
+                    Landmark: "Beside the bakery near North Susana gate",
+                    ReporterName: "Alex",
+                    GuardianContact: "09171234567",
+                    Photo: null),
+                reportedByUserId: null);
+
+            Assert.True(result.Succeeded);
+            Assert.NotNull(result.Alert);
+            Assert.Equal(RescueAlertStatus.Open, result.Alert!.Status);
+            Assert.Equal("Cat", result.Alert.Species);
+            createdId = result.Alert.Id;
+        }
+
+        await using var readDb = _database.CreateContext();
+        var saved = await readDb.RescueAlerts.AsNoTracking().SingleAsync(a => a.Id == createdId);
+        Assert.Null(saved.ReportedByUserId);
+        Assert.Equal("Quezon City", saved.City);
+        Assert.Equal("09171234567", saved.GuardianContact);
+    }
+
+    [Fact]
+    public async Task Verified_responder_can_claim_open_alert_and_double_claim_is_rejected()
+    {
+        var rescuer1 = await _database.AddUserAsync(UserRole.Rescuer);
+        var rescuer2 = await _database.AddUserAsync(UserRole.Rescuer);
+
+        int alertId;
+        await using (var db = _database.CreateContext())
+        {
+            var service = new RescueAlertService(db, new NoPhotoStorage());
+            var created = await service.CreateAsync(
+                new CreateRescueAlertInput(
+                    "Dog", RescueAlertUrgency.Urgent, "Stray dog with wound",
+                    "Friendly brown aspin sitting by the sari-sari store.",
+                    "Manila", null, " corner Taft Ave", null, null, null),
+                null);
+            alertId = created.Alert!.Id;
+        }
+
+        await using (var db = _database.CreateContext())
+        {
+            var service = new RescueAlertService(db, new NoPhotoStorage());
+            var claim1 = await service.ClaimAsync(alertId, rescuer1.Id);
+            Assert.True(claim1.Succeeded);
+
+            var claim2 = await service.ClaimAsync(alertId, rescuer2.Id);
+            Assert.False(claim2.Succeeded);
+        }
+
+        await using var readDb = _database.CreateContext();
+        var alert = await readDb.RescueAlerts.AsNoTracking().SingleAsync(a => a.Id == alertId);
+        Assert.Equal(RescueAlertStatus.InProgress, alert.Status);
+        Assert.Equal(rescuer1.Id, alert.ClaimedByUserId);
+        Assert.NotNull(alert.ClaimedAt);
+    }
+
+    [Fact]
+    public async Task Claiming_responder_or_admin_can_resolve_alert_as_rescued_or_closed()
+    {
+        var rescuer = await _database.AddUserAsync(UserRole.Rescuer);
+        var otherRescuer = await _database.AddUserAsync(UserRole.Rescuer);
+        var admin = _database.Admin;
+
+        int alert1Id;
+        int alert2Id;
+        await using (var db = _database.CreateContext())
+        {
+            var service = new RescueAlertService(db, new NoPhotoStorage());
+            alert1Id = (await service.CreateAsync(
+                new CreateRescueAlertInput("Cat", RescueAlertUrgency.Urgent, "Trapped kitten", "Under parked van", "Pasig", null, "Kapitolyo", null, null, null),
+                null)).Alert!.Id;
+            alert2Id = (await service.CreateAsync(
+                new CreateRescueAlertInput("Dog", RescueAlertUrgency.Low, "Lost puppy", "Sitting outside gate", "Makati", null, "Poblacion", null, null, null),
+                null)).Alert!.Id;
+            Assert.True((await service.ClaimAsync(alert1Id, rescuer.Id)).Succeeded);
+            Assert.True((await service.ClaimAsync(alert2Id, rescuer.Id)).Succeeded);
+        }
+
+        await using (var db = _database.CreateContext())
+        {
+            var service = new RescueAlertService(db, new NoPhotoStorage());
+
+            var unauthorized = await service.ResolveAsync(alert1Id, otherRescuer.Id, isAdmin: false, RescueAlertStatus.Rescued, "Attempt");
+            Assert.False(unauthorized.Succeeded);
+
+            var resolvedByClaimer = await service.ResolveAsync(alert1Id, rescuer.Id, isAdmin: false, RescueAlertStatus.Rescued, "Brought to vet clinic.");
+            Assert.True(resolvedByClaimer.Succeeded);
+
+            var closedByAdmin = await service.ResolveAsync(alert2Id, admin.Id, isAdmin: true, RescueAlertStatus.Closed, "Resolved by admin.");
+            Assert.True(closedByAdmin.Succeeded);
+        }
+
+        await using var readDb = _database.CreateContext();
+        var a1 = await readDb.RescueAlerts.AsNoTracking().SingleAsync(a => a.Id == alert1Id);
+        var a2 = await readDb.RescueAlerts.AsNoTracking().SingleAsync(a => a.Id == alert2Id);
+        Assert.Equal(RescueAlertStatus.Rescued, a1.Status);
+        Assert.NotNull(a1.ResolvedAt);
+        Assert.Equal("Brought to vet clinic.", a1.ResolutionNotes);
+        Assert.Equal(RescueAlertStatus.Closed, a2.Status);
+        Assert.NotNull(a2.ResolvedAt);
+    }
+
+    public void Dispose() => _database.Dispose();
+}

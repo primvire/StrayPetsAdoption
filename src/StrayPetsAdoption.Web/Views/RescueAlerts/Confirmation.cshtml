@@ -1,0 +1,32 @@
+@model StrayPetsAdoption.Web.Models.Entities.RescueAlert
+@{
+    ViewData["Title"] = "Rescue alert sent";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0 p-4 text-center">
+            <div class="display-5 mb-2" aria-hidden="true">🐾</div>
+            <h1 class="h2 mb-2">Rescue alert sent</h1>
+            <p class="text-muted mb-3">
+                Thank you for looking out for this @Model.Species.ToLowerInvariant().
+                Your alert (<strong>#@Model.Id</strong>) is now visible to <strong>Verified Rescuers</strong>, <strong>Verified Shelters</strong>, and <strong>Admins</strong>.
+            </p>
+
+            <div class="bg-light rounded-3 p-3 text-start mb-4">
+                <div><strong>Location:</strong> @Model.City@(!string.IsNullOrWhiteSpace(Model.Barangay) ? $", {Model.Barangay}" : "")</div>
+                <div><strong>Urgency:</strong> @Model.Urgency</div>
+                <div><strong>Status:</strong> @Model.Status</div>
+            </div>
+
+            <div class="alert alert-info text-start mb-4">
+                <strong>Stay safe while waiting:</strong> Never leave alone to meet someone you do not know. Let a parent, guardian, or trusted adult handle any calls or handoffs.
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <a asp-action="Create" class="btn btn-outline-primary rounded-pill px-4">Report another stray</a>
+                <a asp-controller="Pets" asp-action="Index" class="btn btn-primary rounded-pill px-4">Browse adoptable pets</a>
+            </div>
+        </div>
+    </div>
+</div>

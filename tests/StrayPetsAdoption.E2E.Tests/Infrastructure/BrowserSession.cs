@@ -15,7 +15,7 @@ public sealed class BrowserSession : IDisposable
     public string DownloadDirectory { get; }
     public bool SuppressSlowMode { get; set; }
 
-    public BrowserSession(E2ESettings settings, bool disableJavaScript = false)
+    public BrowserSession(E2ESettings settings, bool disableJavaScript = false, bool enableFakeMedia = false)
     {
         Settings = settings;
         DownloadDirectory = Path.Combine(Path.GetTempPath(), $"spap-e2e-dl-{Guid.NewGuid():N}");
@@ -31,6 +31,11 @@ public sealed class BrowserSession : IDisposable
         options.AddArgument("--no-sandbox");
         options.AddArgument("--disable-dev-shm-usage");
         options.AddArgument("--disable-gpu");
+        if (enableFakeMedia)
+        {
+            options.AddArgument("--use-fake-ui-for-media-stream");
+            options.AddArgument("--use-fake-device-for-media-stream");
+        }
         options.AddUserProfilePreference("download.default_directory", DownloadDirectory);
         options.AddUserProfilePreference("download.prompt_for_download", false);
         options.AddUserProfilePreference("plugins.always_open_pdf_externally", true);

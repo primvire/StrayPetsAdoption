@@ -1,0 +1,115 @@
+@using StrayPetsAdoption.Web.Models.Enums
+@model StrayPetsAdoption.Web.ViewModels.RescueAlerts.ReportStrayViewModel
+@{
+    ViewData["Title"] = "Report a stray in need";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="mb-3">
+            <span class="badge bg-danger mb-2">Emergency &amp; Rescue Help</span>
+            <h1 class="h2 mb-1">Report a stray in need</h1>
+            <p class="text-muted mb-0">
+                Seen a sick, injured, or abandoned dog or cat? Submit a rescue alert without needing a valid ID or account.
+                Verified rescuers, verified shelters, and administrators can review and respond to your alert.
+            </p>
+        </div>
+
+        <div class="alert alert-warning mb-4" role="note">
+            <strong>Safety reminder for minors and bystanders:</strong>
+            Do not pick up or corner an injured or frightened animal by yourself — keep a safe distance, take a photo if safe,
+            and ask a parent, guardian, or trusted adult to handle phone contact or meetups with a verified rescuer.
+        </div>
+
+        <form asp-action="Create" method="post" enctype="multipart/form-data" class="card shadow-sm border-0 p-4">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+            <div class="mb-3">
+                <label class="form-label d-block">Animal type</label>
+                <div class="btn-group" role="group" aria-label="Animal type">
+                    @foreach (var option in new[] { "Cat", "Dog", "Other" })
+                    {
+                        var inputId = $"species-{option.ToLowerInvariant()}";
+                        <input type="radio" class="btn-check" name="Species" id="@inputId" value="@option"
+                               @(string.Equals(Model.Species, option, StringComparison.OrdinalIgnoreCase) ? "checked" : null) />
+                        <label class="btn btn-outline-primary" for="@inputId">@option</label>
+                    }
+                </div>
+                <span asp-validation-for="Species" class="text-danger d-block"></span>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-5 mb-3">
+                    <label asp-for="Urgency" class="form-label">Urgency</label>
+                    <select asp-for="Urgency" class="form-select">
+                        <option value="@RescueAlertUrgency.Critical">Critical — bleeding / hit by vehicle / life-threatening</option>
+                        <option value="@RescueAlertUrgency.Urgent">Urgent — injured, limping, very weak, or abandoned kitten/puppy</option>
+                        <option value="@RescueAlertUrgency.Moderate">Moderate — malnourished or needs medical check</option>
+                        <option value="@RescueAlertUrgency.Low">Low — stray needing safe pickup / shelter</option>
+                    </select>
+                    <span asp-validation-for="Urgency" class="text-danger"></span>
+                </div>
+                <div class="col-md-7 mb-3">
+                    <label asp-for="ConditionSummary" class="form-label"></label>
+                    <input asp-for="ConditionSummary" class="form-control" placeholder="e.g. Injured kitten near store entrance, limping" />
+                    <span asp-validation-for="ConditionSummary" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="3"
+                          placeholder="Describe the animal's appearance (color, size), injuries or behavior, and whether anyone nearby is watching it."></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="City" class="form-label"></label>
+                    <input asp-for="City" class="form-control" placeholder="e.g. Quezon City" />
+                    <span asp-validation-for="City" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Barangay" class="form-label"></label>
+                    <input asp-for="Barangay" class="form-control" placeholder="e.g. Barangay Commonwealth" />
+                    <span asp-validation-for="Barangay" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Landmark" class="form-label"></label>
+                <input asp-for="Landmark" class="form-control" placeholder="e.g. Beside Mercury Drug near Philcoa footbridge" />
+                <div class="form-text">Only shown to verified rescuers, verified shelters, and administrators.</div>
+                <span asp-validation-for="Landmark" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Photo" class="form-label"></label>
+                <input asp-for="Photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/*" class="form-control" />
+                <div class="form-text">JPG, PNG, or WebP up to 5 MB.</div>
+                <span asp-validation-for="Photo" class="text-danger"></span>
+            </div>
+
+            <hr class="my-3" />
+
+            <div class="row g-3">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="ReporterName" class="form-label"></label>
+                    <input asp-for="ReporterName" class="form-control" placeholder="First name only is fine" />
+                    <span asp-validation-for="ReporterName" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="GuardianContact" class="form-label"></label>
+                    <input asp-for="GuardianContact" type="tel" class="form-control" placeholder="e.g. 09171234567 (parent/guardian)" />
+                    <div class="form-text">Kept private — never shown publicly. Only verified responders and admins can see this.</div>
+                    <span asp-validation-for="GuardianContact" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <button type="submit" class="btn btn-danger rounded-pill px-4">Send Rescue Alert</button>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>

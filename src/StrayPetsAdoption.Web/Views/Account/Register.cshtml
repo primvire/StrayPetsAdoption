@@ -53,7 +53,11 @@
     <div class="mb-3">
         <label asp-for="DateOfBirth" class="form-label"></label>
         <input asp-for="DateOfBirth" type="date" class="form-control" autocomplete="bday" max="@AgeRequirement.LatestEligibleDateOfBirth(DateOnly.FromDateTime(DateTime.UtcNow)).ToString("yyyy-MM-dd")" aria-describedby="DateOfBirthHelp" />
-        <div id="DateOfBirthHelp" class="form-text">You must be at least @AgeRequirement.MinimumAgeYears years old to register on FurEver.</div>
+        <div id="DateOfBirthHelp" class="form-text">
+            You must be at least @AgeRequirement.MinimumAgeYears years old to register on FurEver.
+            <br />
+            Under 18 and found a stray in need? <a asp-controller="RescueAlerts" asp-action="Create" class="fw-semibold">Report a stray without an account &rarr;</a>
+        </div>
         <span asp-validation-for="DateOfBirth" class="text-danger"></span>
     </div>
     <div class="mb-3">

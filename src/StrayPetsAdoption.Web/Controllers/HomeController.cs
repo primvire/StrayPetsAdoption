@@ -48,6 +48,9 @@ public class HomeController(IPetCatalogService catalog, ISavedPetService saved) 
     [HttpGet("/about")]
     public IActionResult About() => View();
 
+    [HttpGet("/play")]
+    public IActionResult Play() => View();
+
     /// <summary>
     /// Unhandled errors (no <paramref name="id"/>) and error status codes, re-executed from any method. Antiforgery
     /// is skipped because a failed form post is re-executed here too.
