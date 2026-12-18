@@ -52,6 +52,10 @@ public sealed class TestDatabase : IDisposable
     /// <summary>A new context, as each web request gets; contexts share the database.</summary>
     public ApplicationDbContext CreateContext() => new TestDbContext(_options);
 
+    /// <summary>A new context that also runs <paramref name="interceptors"/>, for example to record the SQL it sends.</summary>
+    public ApplicationDbContext CreateContext(params IInterceptor[] interceptors) =>
+        new TestDbContext(new DbContextOptionsBuilder<ApplicationDbContext>(_options).AddInterceptors(interceptors).Options);
+
     public async Task<ApplicationUser> AddUserAsync(UserRole role, bool verified = true, bool suspended = false)
     {
         var id = Guid.NewGuid().ToString("N")[..8];
