@@ -1483,6 +1483,52 @@ a.stat-card:hover .card-body > :first-child { transform: scale(1.08); color: var
 .id-upload-card > .id-upload-card-body {
   clear: left;
   padding: 1rem;
+  container-type: inline-size;
+}
+
+/* The two uploads sit side by side only when each gets about 250px (32rem of card body); otherwise they stack. */
+.id-upload-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+@container (min-width: 32rem) {
+  .id-upload-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; }
+}
+.id-upload-field { display: flex; flex-direction: column; min-width: 0; }
+.id-upload-card .form-text { text-wrap: pretty; }
+
+/* File inputs: a flat stroked field with a flush, square-cornered button instead of the yellow pill. */
+.id-upload-card .form-control[type="file"] {
+  padding: 0;
+  overflow: hidden;
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  box-shadow: none;
+  line-height: 1.5;
+}
+.id-upload-card .form-control[type="file"]::file-selector-button {
+  margin: 0 .75rem 0 0;
+  padding: .5rem 1rem;
+  background: var(--sky-soft);
+  color: var(--blue-ink);
+  font-weight: 500;
+  border: 0;
+  border-inline-end: 1.5px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+.id-upload-card .form-control[type="file"]:hover::file-selector-button { background: var(--sky); }
+/* Focus stays visible as an outline, not the site's shadow ring. */
+.id-upload-card .form-control[type="file"]:focus,
+.id-upload-card .form-control[type="file"]:focus-visible {
+  border-color: var(--blue);
+  box-shadow: none !important;
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.id-upload-card .form-control[type="file"].is-invalid,
+.id-upload-card .form-control[type="file"].input-validation-error {
+  border-color: var(--red);
+  background-image: none;  /* Bootstrap's warning icon would cover "No file chosen"; the stroke and message show the error */
+  padding-right: 0;
 }
 .id-upload-preview {
   display: block;
