@@ -76,6 +76,8 @@ public class RecordingNotifier : IAdoptionNotifier
 
     public List<(string UserId, string Reason)> UserWarnings { get; } = [];
 
+    public List<int> HappyTailReviews { get; } = [];
+
     public Task<bool> NewChatMessageAsync(long messageId)
     {
         ChatMessages.Add(messageId);
@@ -133,6 +135,12 @@ public class RecordingNotifier : IAdoptionNotifier
     public Task<bool> UserWarnedAsync(string userId, string reason)
     {
         UserWarnings.Add((userId, reason));
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> HappyTailReviewedAsync(int storyId)
+    {
+        HappyTailReviews.Add(storyId);
         return Task.FromResult(true);
     }
 }

@@ -45,7 +45,7 @@ public sealed class TestDatabase : IDisposable
 
     public RecordingNotifier Notifier { get; } = new();
 
-    public AdopterApplicationService Applications(ApplicationDbContext db) => new(db, Addresses, Notifier);
+    public AdopterApplicationService Applications(ApplicationDbContext db) => new(db, Addresses, Notifier, Clock);
 
     public ApplicationReviewService Reviews(ApplicationDbContext db) => new(db, Notifier, Clock);
 

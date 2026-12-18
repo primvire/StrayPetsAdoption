@@ -9,4 +9,5 @@ public enum PhotoCategory
     Pets,
     Avatars,
     Chat,
+    Stories,
 }

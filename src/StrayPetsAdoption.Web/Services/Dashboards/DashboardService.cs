@@ -23,7 +23,8 @@ public record AdminSummary(
     int PendingVerifications,
     int PendingApplications,
     int ListingsAwaitingReview = 0,
-    int OpenAccountReports = 0);
+    int OpenAccountReports = 0,
+    int PendingHappyTails = 0);
 
 /// <summary>Counts for the status cards. Read-only queries; nothing is tracked or changed.</summary>
 public interface IDashboardService
@@ -70,5 +71,8 @@ public class DashboardService(ApplicationDbContext db, IChatService chat) : IDas
             .CountAsync(p => p.ListingStatus == ListingStatus.PendingReview && !p.IsArchived && !p.IsRemovedByAdmin),
         await db.AccountReports
             .AsNoTracking()
-            .CountAsync(r => r.Status == AccountReportStatus.Open));
+            .CountAsync(r => r.Status == AccountReportStatus.Open),
+        await db.HappyTailStories
+            .AsNoTracking()
+            .CountAsync(s => !s.IsApprovedForPublic && s.ReviewedAt == null));
 }

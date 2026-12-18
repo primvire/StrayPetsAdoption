@@ -16,4 +16,8 @@ public enum ModerationAction
     AccountReportReviewed = 12,
     AccountReportDismissed = 13,
     UserWarned = 14,
+    HappyTailApproved = 15,
+    HappyTailHidden = 16,
+    HappyTailFeatured = 17,
+    HappyTailUnfeatured = 18,
 }

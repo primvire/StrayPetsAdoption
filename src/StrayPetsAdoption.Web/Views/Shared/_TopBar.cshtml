@@ -30,6 +30,7 @@
     {
         ("Home", "home", Url.Action("Index", "Home", new { area = "" })!, Current("Home", "Index")),
         ("Browse Pets", "paw", Url.Action("Index", "Pets", new { area = "" })!, Current("Pets")),
+        ("Happy Tails", "heart", Url.Action("Index", "HappyTails", new { area = "" })!, Current("HappyTails")),
         ("How to adopt", "book", Url.Action("HowToAdopt", "Home", new { area = "" })!, Current("Home", "HowToAdopt")),
     };
     if (isPetManager)
@@ -49,6 +50,7 @@
         ? new List<(string Label, string Href, string Current)>
         {
             ("Verifications", Url.Action("Index", "Verifications", new { area = "Admin" })!, Current("Verifications", targetArea: "Admin")),
+            ("Happy Tails", Url.Action("Index", "HappyTails", new { area = "Admin" })!, Current("HappyTails", targetArea: "Admin")),
             ("Reports", Url.Action("Index", "Reports", new { area = "Admin" })!, Current("Reports", targetArea: "Admin")),
             ("Users", Url.Action("Index", "Users", new { area = "Admin" })!, Current("Users", targetArea: "Admin")),
             ("Listings", Url.Action("Index", "Listings", new { area = "Admin" })!, Current("Listings", targetArea: "Admin")),

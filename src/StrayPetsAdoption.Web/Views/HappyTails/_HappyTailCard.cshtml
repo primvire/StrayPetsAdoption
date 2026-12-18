@@ -1,0 +1,32 @@
+@using StrayPetsAdoption.Web.Services.HappyTails
+@model (HappyTailCard Story, DateOnly Today)
+@{
+    var story = Model.Story;
+}
+<div class="card h-100 shadow-sm">
+    <div class="row g-0">
+        <div class="col-6 position-relative">
+            @if (story.BeforePhotoUrl is not null)
+            {
+                <img src="@story.BeforePhotoUrl" class="w-100 object-fit-cover rounded-top-start" height="160" alt="@story.PetName at the rescue" loading="lazy" />
+            }
+            <span class="badge text-bg-dark position-absolute bottom-0 start-0 m-1">Before</span>
+        </div>
+        <div class="col-6 position-relative">
+            @if (story.AfterPhotoUrl is not null)
+            {
+                <img src="@story.AfterPhotoUrl" class="w-100 object-fit-cover rounded-top-end" height="160" alt="@story.PetName in their forever home" loading="lazy" />
+            }
+            <span class="badge text-bg-success position-absolute bottom-0 start-0 m-1">After</span>
+        </div>
+    </div>
+    <div class="card-body">
+        <h3 class="card-title h5"><a asp-controller="HappyTails" asp-action="Details" asp-route-id="@story.Id" class="stretched-link">@story.Title</a></h3>
+        <div class="mb-2">
+            <span class="badge bg-success">&#10003; Verified Adoption</span>
+            <span class="badge text-bg-light border">@PhilippineTime.TimeInForeverHome(story.AdoptedDate, Model.Today) in forever home</span>
+        </div>
+        <p class="card-text small text-muted mb-1">@story.PetName · @story.Location</p>
+        <p class="card-text text-truncate mb-0">@story.StoryBody</p>
+    </div>
+</div>

@@ -347,6 +347,30 @@ public class AdoptionEmailComposer(string baseUrl)
         reason,
         [("Terms of Service", $"{_baseUrl}/terms")]);
 
+    /// <summary>To an adopter: an administrator approved or hid their Happy Tail story.</summary>
+    public EmailMessage HappyTailReviewed(HappyTailStory story, ApplicationUser adopter)
+    {
+        var petName = story.Pet?.Name ?? "your pet";
+        if (story.IsApprovedForPublic)
+        {
+            return BuildNotice(
+                adopter,
+                $"Your Happy Tail about {petName} is published",
+                $"An administrator approved your Happy Tail story \"{story.Title}\". It is now visible in our public Happy Tails gallery.",
+                string.IsNullOrWhiteSpace(story.ModerationNote) ? null : "Note",
+                story.ModerationNote,
+                [("View your Happy Tail", $"{_baseUrl}{AdoptionNotifier.HappyTailPath(story.Id)}")]);
+        }
+
+        return BuildNotice(
+            adopter,
+            $"Your Happy Tail about {petName} needs changes",
+            $"An administrator reviewed your Happy Tail story \"{story.Title}\" and did not publish it publicly yet. You can edit and resubmit it anytime.",
+            string.IsNullOrWhiteSpace(story.ModerationNote) ? null : "Note",
+            story.ModerationNote,
+            [("Edit your Happy Tail", $"{_baseUrl}/happy-tails/share/{story.AdoptionApplicationId}")]);
+    }
+
     private static EmailMessage BuildNotice(
         ApplicationUser recipient,
         string subject,

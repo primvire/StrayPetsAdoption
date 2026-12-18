@@ -126,6 +126,7 @@ else if (!hasDetails)
     <div class="profile-pets">
         @await Component.InvokeAsync("RescuerPets", new { rescuerId = Model.UserId })
     </div>
+    @await Component.InvokeAsync("RescuerHappyTails", new { rescuerId = Model.UserId })
 }
 
 <section id="reviews" class="mt-4 pt-4 border-top" aria-labelledby="reviews-heading">

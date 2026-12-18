@@ -33,6 +33,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<UserReview> UserReviews => Set<UserReview>();
 
+    public DbSet<HappyTailStory> HappyTailStories => Set<HappyTailStory>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder); // Must run first: configures the Identity tables.
