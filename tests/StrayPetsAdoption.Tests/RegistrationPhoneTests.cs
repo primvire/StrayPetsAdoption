@@ -51,6 +51,7 @@ public class RegistrationPhoneTests : IDisposable
             ConfirmPassword = AccountTestHost.Password,
             Role = UserRole.Adopter,
             ValidId = new FakeFile(),
+            IdSelfie = new FakeFile(),
             AcceptTerms = true,
         };
 

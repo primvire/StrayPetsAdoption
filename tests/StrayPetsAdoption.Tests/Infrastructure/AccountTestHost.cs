@@ -101,7 +101,7 @@ public sealed class AccountTestHost : IDisposable
         bool acceptedTerms = true,
         string phoneNumber = "09171234567",
         DateOnly? dateOfBirth = null) => new(
-        "New", "Adopter", Suffix: null, email, phoneNumber, Password, UserRole.Adopter, new FakeFile(), ShelterName: null, ShelterCertificate: null, acceptedTerms, dateOfBirth ?? new DateOnly(2000, 1, 1));
+        "New", "Adopter", Suffix: null, email, phoneNumber, Password, UserRole.Adopter, new FakeFile(), ShelterName: null, ShelterCertificate: null, acceptedTerms, dateOfBirth ?? new DateOnly(2000, 1, 1), new FakeFile());
 
     public void Dispose() => _services.Dispose();
 

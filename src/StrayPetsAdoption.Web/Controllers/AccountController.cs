@@ -10,8 +10,8 @@ namespace StrayPetsAdoption.Web.Controllers;
 
 public class AccountController(IAccountService accounts) : Controller
 {
-    // Room for an ID and a certificate of 10 MB each.
-    private const int MaxRegistrationBytes = 25 * 1024 * 1024;
+    // Room for an ID, a photo holding it and a certificate of 10 MB each.
+    public const int MaxRegistrationBytes = 35 * 1024 * 1024;
 
     private const string VerificationEmailKey = "VerificationEmail";
 
