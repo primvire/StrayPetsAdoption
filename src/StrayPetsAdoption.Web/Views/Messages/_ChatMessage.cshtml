@@ -2,25 +2,25 @@
 @model ChatMessageView
 @if (Model.IsSystem)
 {
-    <div class="text-center small text-muted my-2" data-message-id="@Model.Id">@ChatText.ToHtml(Model.Body)</div>
+    <div class="text-center my-2" data-message-id="@Model.Id"><span class="chat-system-pill">@ChatText.ToHtml(Model.Body)</span></div>
 }
 else
 {
-    <div class="d-flex mb-2 @(Model.Mine ? "justify-content-end" : "")" data-message-id="@Model.Id" data-mine="@(Model.Mine ? "true" : "false")">
-        <div class="p-2 rounded @(Model.Mine ? "bg-primary text-white" : "bg-white border")" style="max-width: 75%">
+    <div class="chat-row @(Model.Mine ? "chat-row--mine" : "")" data-message-id="@Model.Id" data-mine="@(Model.Mine ? "true" : "false")">
+        <div class="chat-bubble @(Model.Mine ? "chat-bubble--mine" : "chat-bubble--theirs")">
             @if (Model.ImageUrl is not null)
             {
-                <a href="@Model.ImageUrl" target="_blank" rel="noopener"><img src="@Model.ImageUrl" alt="Photo in chat" class="img-fluid rounded mb-1" style="max-height: 240px" loading="lazy" /></a>
+                <a href="@Model.ImageUrl" target="_blank" rel="noopener"><img src="@Model.ImageUrl" alt="Photo in chat" class="chat-media-img" loading="lazy" /></a>
             }
             @if (Model.VideoUrl is not null)
             {
-                <video src="@Model.VideoUrl" controls playsinline preload="metadata" class="rounded mb-1 d-block w-100" style="max-height: 260px"></video>
+                <video src="@Model.VideoUrl" controls playsinline preload="metadata" class="chat-media-video"></video>
             }
             @if (Model.Body is not null)
             {
                 <div class="chat-text">@ChatText.ToHtml(Model.Body)</div>
             }
-            <div class="small opacity-75 text-end">@Model.SentAt.LocalDateTime.ToString("MMM d, h:mm tt")</div>
+            <div class="chat-timestamp">@Model.SentAt.LocalDateTime.ToString("MMM d, h:mm tt")</div>
         </div>
     </div>
 }

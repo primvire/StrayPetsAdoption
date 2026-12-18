@@ -2,7 +2,7 @@
 // Usage: node tests/js/chat-call.test.js
 "use strict";
 const path = require("path");
-const { formatDuration, normalizeCallType, nextCallState } = require(path.resolve(__dirname, "../../src/StrayPetsAdoption.Web/wwwroot/js/chat-call.js"));
+const { formatDuration, normalizeCallType, detectVideoOrientation, nextCallState } = require(path.resolve(__dirname, "../../src/StrayPetsAdoption.Web/wwwroot/js/chat-call.js"));
 const { validateChatVideo } = require(path.resolve(__dirname, "../../src/StrayPetsAdoption.Web/wwwroot/js/chat.js"));
 
 let failures = 0;
@@ -14,6 +14,10 @@ const check = (name, ok, detail) => {
 check("formats 0s as 00:00", formatDuration(0) === "00:00", formatDuration(0));
 check("formats 65s as 01:05", formatDuration(65) === "01:05", formatDuration(65));
 check("normalizes call types", normalizeCallType("video") === "video" && normalizeCallType("voice") === "voice" && normalizeCallType("other") === "voice");
+check("detects portrait vs landscape video orientation",
+    detectVideoOrientation(720, 1280) === "portrait"
+    && detectVideoOrientation(1280, 720) === "landscape"
+    && detectVideoOrientation(640, 640) === "landscape");
 check("caller state: idle -> calling -> connecting -> active -> idle",
     nextCallState("idle", "invite-sent") === "calling"
     && nextCallState("calling", "accepted") === "connecting"

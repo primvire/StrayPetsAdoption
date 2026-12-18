@@ -118,15 +118,17 @@
         const row = document.createElement("div");
         row.dataset.messageId = message.id;
         if (message.isSystem) {
-            row.className = "text-center small text-muted my-2";
-            appendText(row, message.body);
+            row.className = "text-center my-2";
+            const pill = document.createElement("span");
+            pill.className = "chat-system-pill";
+            appendText(pill, message.body);
+            row.appendChild(pill);
             return row;
         }
-        row.className = "d-flex mb-2" + (message.mine ? " justify-content-end" : "");
+        row.className = "chat-row" + (message.mine ? " chat-row--mine" : "");
         row.dataset.mine = message.mine ? "true" : "false";
         const bubble = document.createElement("div");
-        bubble.className = "p-2 rounded " + (message.mine ? "bg-primary text-white" : "bg-white border");
-        bubble.style.maxWidth = "75%";
+        bubble.className = "chat-bubble " + (message.mine ? "chat-bubble--mine" : "chat-bubble--theirs");
         if (message.imageUrl) {
             const link = document.createElement("a");
             link.href = message.imageUrl;
@@ -135,8 +137,7 @@
             const img = document.createElement("img");
             img.src = message.imageUrl;
             img.alt = "Photo in chat";
-            img.className = "img-fluid rounded mb-1";
-            img.style.maxHeight = "240px";
+            img.className = "chat-media-img";
             link.appendChild(img);
             bubble.appendChild(link);
         }
@@ -146,8 +147,7 @@
             video.controls = true;
             video.playsInline = true;
             video.preload = "metadata";
-            video.className = "rounded mb-1 d-block w-100";
-            video.style.maxHeight = "260px";
+            video.className = "chat-media-video";
             bubble.appendChild(video);
         }
         if (message.body) {
@@ -157,7 +157,7 @@
             bubble.appendChild(text);
         }
         const time = document.createElement("div");
-        time.className = "small opacity-75 text-end";
+        time.className = "chat-timestamp";
         time.textContent = new Date(message.sentAt).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
         bubble.appendChild(time);
         row.appendChild(bubble);

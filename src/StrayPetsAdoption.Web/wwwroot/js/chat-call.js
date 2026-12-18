@@ -20,6 +20,13 @@
         return type === "video" ? "video" : "voice";
     }
 
+    /** Detects whether a video stream is portrait (e.g. Android phone) or landscape (e.g. laptop). */
+    function detectVideoOrientation(width, height) {
+        const w = Number(width) || 0;
+        const h = Number(height) || 0;
+        return h > w ? "portrait" : "landscape";
+    }
+
     /** Pure call state transition helper (also unit-tested in Node.js). */
     function nextCallState(current, event) {
         switch (event) {
@@ -34,7 +41,7 @@
     }
 
     if (typeof module !== "undefined" && module.exports) {
-        module.exports = { formatDuration, normalizeCallType, nextCallState };
+        module.exports = { formatDuration, normalizeCallType, detectVideoOrientation, nextCallState };
         return;
     }
 
@@ -49,6 +56,7 @@
     const acceptBtn = document.getElementById("btn-call-accept");
     const rejectBtn = document.getElementById("btn-call-reject");
     const stage = document.getElementById("call-stage");
+    const videoWrap = document.getElementById("call-video-wrap");
     const remoteVideo = document.getElementById("call-remote-video");
     const localVideo = document.getElementById("call-local-video");
     const voicePlaceholder = document.getElementById("call-voice-placeholder");
@@ -56,6 +64,8 @@
     const timerLabel = document.getElementById("call-timer");
     const muteBtn = document.getElementById("btn-call-mute");
     const camBtn = document.getElementById("btn-call-camera");
+    const fitBtn = document.getElementById("btn-call-fit");
+    const expandBtn = document.getElementById("btn-call-expand");
     const endBtn = document.getElementById("btn-call-end");
     const callError = document.getElementById("call-error");
     const form = document.getElementById("send-form");
@@ -117,6 +127,13 @@
         if (localVideo) localVideo.hidden = !isVideo;
         if (voicePlaceholder) voicePlaceholder.hidden = isVideo;
         if (camBtn) camBtn.hidden = !isVideo;
+        if (fitBtn) fitBtn.hidden = !isVideo;
+        if (expandBtn) expandBtn.hidden = !isVideo;
+    }
+
+    function syncVideoOrientation(videoEl) {
+        if (!videoEl || !videoEl.videoWidth || !videoEl.videoHeight) return;
+        videoEl.dataset.orientation = detectVideoOrientation(videoEl.videoWidth, videoEl.videoHeight);
     }
 
     async function sendSignal(type, payload = null, explicitCallType = null) {
@@ -194,7 +211,7 @@
             throw new Error("Your browser does not support voice/video calls on this connection.");
         }
         const constraints = type === "video"
-            ? { audio: true, video: { width: { ideal: 1280 }, height: { ideal: 720 } } }
+            ? { audio: true, video: { facingMode: "user", width: { ideal: 960, max: 1280 }, height: { ideal: 720, max: 1280 } } }
             : { audio: true, video: false };
         localStream = await navigator.mediaDevices.getUserMedia(constraints);
         if (localVideo && type === "video") {
@@ -250,8 +267,12 @@
             for (const track of localStream.getTracks()) track.stop();
             localStream = null;
         }
-        if (localVideo) localVideo.srcObject = null;
-        if (remoteVideo) remoteVideo.srcObject = null;
+        if (localVideo) { localVideo.srcObject = null; delete localVideo.dataset.orientation; }
+        if (remoteVideo) { remoteVideo.srcObject = null; delete remoteVideo.dataset.orientation; }
+        if (videoWrap) videoWrap.dataset.fit = "contain";
+        if (fitBtn) fitBtn.textContent = "Full frame";
+        stage.classList.remove("call-stage--expanded");
+        if (expandBtn) expandBtn.textContent = "Expand";
         pendingCandidates = [];
         isCaller = false;
         callState = nextCallState(callState, "ended");
@@ -387,6 +408,24 @@
         videoTrack.enabled = !videoTrack.enabled;
         camBtn.textContent = videoTrack.enabled ? "Camera off" : "Camera on";
     });
+
+    fitBtn?.addEventListener("click", () => {
+        if (!videoWrap) return;
+        const nextFit = videoWrap.dataset.fit === "cover" ? "contain" : "cover";
+        videoWrap.dataset.fit = nextFit;
+        fitBtn.textContent = nextFit === "cover" ? "Fill screen" : "Full frame";
+    });
+
+    expandBtn?.addEventListener("click", () => {
+        const expanded = stage.classList.toggle("call-stage--expanded");
+        expandBtn.textContent = expanded ? "Shrink" : "Expand";
+    });
+
+    for (const videoEl of [localVideo, remoteVideo]) {
+        if (!videoEl) continue;
+        videoEl.addEventListener("loadedmetadata", () => syncVideoOrientation(videoEl));
+        videoEl.addEventListener("resize", () => syncVideoOrientation(videoEl));
+    }
 
     window.addEventListener("beforeunload", () => {
         if (callState !== "idle") {
