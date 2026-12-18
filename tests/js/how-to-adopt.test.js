@@ -189,6 +189,46 @@ check("keyframes are namespaced hta-", keyframes.length >= 8 && keyframes.every(
 const usedAnims = [...rules.matchAll(/animation:\s*(hta-[\w-]+)/g)].map(m => m[1]);
 check("every animation used is defined", usedAnims.every(a => keyframes.includes(a)), usedAnims.filter(a => !keyframes.includes(a)));
 
+// ---- Mascot size: large, fluid, never fixed ----
+const viewBox = (svg.match(/viewBox="([^"]+)"/) || [])[1]?.split(/\s+/).map(Number);
+check("the viewBox is cropped close to the figures", !!viewBox && viewBox[0] > 0 && viewBox[1] > 0 && viewBox[2] <= 304 && viewBox[3] <= 182, viewBox);
+const mascotRule = (rules.match(/\.hta-mascots \{(\s*display: block[^}]*)\}/) || [])[1] || "";
+check("the drawing fills its stage and scales with it", /width:\s*100%/.test(mascotRule) && /height:\s*auto/.test(mascotRule) && /overflow:\s*visible/.test(mascotRule), mascotRule);
+check("no fixed pixel width or height on the drawing", ![...rules.matchAll(/\.hta-mascots[^{]*\{([^}]*)\}/g)].some(m => /(^|[;\s])(width|height|max-width)\s*:\s*\d+px/.test(m[1])));
+const stageCol = (rules.match(/--hta-stage-col:\s*([^;]+);/) || [])[1] || "";
+const clampParts = (stageCol.match(/clamp\(([\d.]+)rem,\s*([\d.]+)vw,\s*([\d.]+)rem\)/) || []).slice(1).map(Number);
+check("the stage column is fluid: clamp(rem, vw, rem)", clampParts.length === 3 && clampParts[0] < clampParts[2], stageCol);
+check("the stage column is at least 24rem wide on desktop", clampParts[0] >= 24, clampParts);
+check("the desktop grid uses the fluid stage column", /grid-template-columns:\s*minmax\(0, 1fr\) var\(--hta-stage-col\)/.test(rules));
+const mobileMax = (rules.match(/--hta-mascots-max:\s*([\d.]+)rem/) || [])[1];
+check("above the steps the drawing may grow to 30rem (no small cap)", Number(mobileMax) >= 28 && !/max-width:\s*18rem/.test(rules), mobileMax);
+
+// ---- Motion: wider ranges, smooth loops, transform only ----
+const frames = Object.fromEntries([...rules.matchAll(/@keyframes (hta-[\w-]+) \{([\s\S]*?)\}\s*\}/g)].map(m => [m[1], m[2] + "}"]));
+const degs = name => [...(frames[name] || "").matchAll(/rotate\((-?[\d.]+)deg\)/g)].map(m => +m[1]);
+const pxs = name => [...(frames[name] || "").matchAll(/translate(?:Y)?\((?:-?[\d.]+px,\s*)?(-?[\d.]+)px\)/g)].map(m => Math.abs(+m[1]));
+const span = list => (list.length ? Math.max(...list) - Math.min(...list) : 0);
+check("the wag swings at least 45deg", span(degs("hta-wag")) >= 45, degs("hta-wag"));
+check("the cat's tail sways at least 20deg", span(degs("hta-sway")) >= 20, degs("hta-sway"));
+check("the ear twitch reaches at least 20deg", Math.max(...degs("hta-twitch").map(Math.abs)) >= 20, degs("hta-twitch"));
+check("the paw wave lifts at least 80deg", Math.max(...degs("hta-wave").map(Math.abs)) >= 80, degs("hta-wave"));
+check("the hop rises 20-30px", Math.max(...pxs("hta-hop")) >= 20 && Math.max(...pxs("hta-hop")) <= 30, pxs("hta-hop"));
+check("the paw tap lifts at least 10px", Math.max(...pxs("hta-tap")) >= 10, pxs("hta-tap"));
+check("the sniff dips at least 10px", Math.max(...pxs("hta-sniff")) >= 10, pxs("hta-sniff"));
+check("the nod is visible (at least 6px)", Math.max(...pxs("hta-nod")) >= 6, pxs("hta-nod"));
+check("the head tilt stays gentle (at most 12deg)", Math.max(...degs("hta-tilt").map(Math.abs)) <= 12 && Math.max(...degs("hta-tilt").map(Math.abs)) > 0, degs("hta-tilt"));
+check("nothing spins: every rotation stays within 100deg", Object.keys(frames).every(k => degs(k).every(d => Math.abs(d) <= 100)));
+for (const name of ["hta-breathe", "hta-flop", "hta-tilt", "hta-peek"]) {
+    check(`${name} is defined and used`, name in frames && new RegExp(`animation:\\s*${name}\\b`).test(rules));
+}
+const loops = Object.keys(frames).filter(k => !["hta-pop", "hta-fade-up"].includes(k));
+check("every looping keyframe starts and ends at rest (0%, 100% share a frame)", loops.length >= 14 && loops.every(k => /(^|\n|\{)\s*0%, (?:[\d%, ]*)100%/.test(frames[k])), loops.filter(k => !/0%, (?:[\d%, ]*)100%/.test(frames[k])));
+const mascotFrames = Object.entries(frames).filter(([k]) => k !== "hta-pop" && k !== "hta-fade-up");
+check("mascot keyframes animate transform only (no layout shift)", mascotFrames.every(([, body]) => [...body.matchAll(/([\w-]+)\s*:/g)].every(m => m[1] === "transform")),
+    mascotFrames.map(([k, b]) => [k, [...b.matchAll(/([\w-]+)\s*:/g)].map(m => m[1]).filter(p => p !== "transform")]).filter(([, p]) => p.length));
+check("scales stay subtle (0.85-1.2)", [...rules.matchAll(/scale\(([\d.]+)(?:,\s*([\d.]+))?\)/g)].every(m => [m[1], m[2]].filter(Boolean).every(v => +v >= .85 && +v <= 1.2) || m[1] === ".1" || m[1] === "1"));
+check("the bubble leaves room for the heart", /\.hta-bubble \{[^}]*margin:\s*0 0 1\.75rem/.test(rules));
+
 // ---- The steps, poses and mascots line up ----
 const guide = fs.readFileSync(path.join(web, "Services/Guides/AdoptionGuide.cs"), "utf8");
 const poses = [...guide.match(/enum MascotPose\s*\{([^}]*)\}/)[1].matchAll(/(\w+),/g)].map(m => m[1].toLowerCase());
