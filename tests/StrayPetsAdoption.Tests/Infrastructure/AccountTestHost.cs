@@ -57,7 +57,10 @@ public sealed class AccountTestHost : IDisposable
     public IServiceScope Scope() => _services.CreateScope();
 
     /// <summary>A new service in its own scope, as each web request gets.</summary>
-    public AccountService Accounts()
+    public AccountService Accounts() => Accounts(new FakeDocumentStorage());
+
+    /// <summary>The account service with the given document storage, to see what registration stores.</summary>
+    public AccountService Accounts(IVerificationDocumentStorage documents)
     {
         var provider = _services.CreateScope().ServiceProvider;
         var db = provider.GetRequiredService<ApplicationDbContext>();
@@ -69,7 +72,7 @@ public sealed class AccountTestHost : IDisposable
             provider.GetRequiredService<SignInManager<ApplicationUser>>(),
             codes,
             mailer,
-            new FakeDocumentStorage(),
+            documents,
             Database.Clock);
     }
 
