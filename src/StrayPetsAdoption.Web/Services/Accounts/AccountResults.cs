@@ -10,6 +10,7 @@ public record RegistrationRequest(
     string Surname,
     string? Suffix,
     string Email,
+    string PhoneNumber,
     string Password,
     UserRole Role,
     IFormFile ValidId,

@@ -30,11 +30,18 @@ public class AccountService(
             return RegistrationResult.Failed(TermsRequiredMessage);
         }
 
+        var phoneNumber = PhilippineMobileNumber.Normalize(request.PhoneNumber);
+        if (!PhilippineMobileNumber.IsValid(phoneNumber))
+        {
+            return RegistrationResult.Failed(PhilippineMobileNumber.InvalidMessage);
+        }
+
         var email = request.Email.Trim();
         var user = new ApplicationUser
         {
             UserName = email,
             Email = email,
+            PhoneNumber = phoneNumber,
             FullName = string.Empty, // set from the parts just below
             Role = request.Role,
         };

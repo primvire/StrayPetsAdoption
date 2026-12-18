@@ -50,6 +50,7 @@ public class RegistrationTermsTests : IDisposable
             GivenName = "New",
             Surname = "Adopter",
             Email = "form@test.example",
+            PhoneNumber = "09171234567",
             Password = AccountTestHost.Password,
             ConfirmPassword = AccountTestHost.Password,
             Role = UserRole.Adopter,

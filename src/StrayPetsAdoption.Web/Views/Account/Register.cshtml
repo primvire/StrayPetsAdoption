@@ -45,6 +45,12 @@
         <span asp-validation-for="Email" class="text-danger"></span>
     </div>
     <div class="mb-3">
+        <label asp-for="PhoneNumber" class="form-label"></label>
+        <input asp-for="PhoneNumber" type="tel" inputmode="numeric" maxlength="11" pattern="09[0-9]{9}" class="form-control" autocomplete="tel-national" placeholder="09171234567" aria-describedby="PhoneNumberHelp" data-ph-mobile-input />
+        <div id="PhoneNumberHelp" class="form-text">11-digit Philippine mobile number, starting with 09 (e.g. 09171234567).</div>
+        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
         <label asp-for="Password" class="form-label"></label>
         <div class="password-field">
             <input asp-for="Password" class="form-control" autocomplete="new-password" />
@@ -103,6 +109,7 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/password-toggle.js" asp-append-version="true"></script>
+    <script src="~/js/phone-input.js" asp-append-version="true"></script>
     <script>
         (function () {
             const role = document.getElementById("Role");
