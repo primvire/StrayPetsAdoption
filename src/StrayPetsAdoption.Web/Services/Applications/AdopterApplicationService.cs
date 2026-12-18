@@ -133,6 +133,12 @@ public class AdopterApplicationService(
 
     public async Task<ApplicationChangeResult> UpdateAsync(int applicationId, string adopterId, ApplicationDetails details)
     {
+        // Checked and normalized here as in ApplyAsync, so an edit stores a ZIP code exactly as an application does.
+        if (PhilippineZipCode.NormalizeOrNull(details.Address.PostalCode) is not { } postalCode)
+        {
+            return ApplicationChangeResult.InvalidPostalCode;
+        }
+
         var place = addresses.Resolve(
             details.Address.Region, details.Address.Province, details.Address.CityOrMunicipality, details.Address.Barangay);
         if (place is not var (region, province, city, barangay))
@@ -158,7 +164,7 @@ public class AdopterApplicationService(
             city,
             barangay,
             details.Address.StreetAddress,
-            details.Address.PostalCode))
+            postalCode))
         {
             return ApplicationChangeResult.NotPending;
         }

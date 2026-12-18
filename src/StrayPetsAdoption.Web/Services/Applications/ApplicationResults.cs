@@ -27,4 +27,5 @@ public enum ApplicationChangeResult
     PetUnavailable,
     AdopterSuspended,
     InvalidAddress,
+    InvalidPostalCode,
 }

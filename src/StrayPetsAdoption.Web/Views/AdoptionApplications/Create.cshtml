@@ -3,7 +3,7 @@
     ViewData["Title"] = "Apply to adopt";
 }
 <h1>Apply to adopt @Model.PetName</h1>
-<form asp-action="Create" method="post" class="col-md-7" data-postal-hint-url="@Url.Action("PostalCode", "Address")">
+<form asp-action="Create" method="post" class="col-md-7">
     <partial name="_ApplicationFormFields" model="Model" />
     <button type="submit" class="btn btn-primary">Submit application</button>
     <a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId" class="btn btn-link">Cancel</a>

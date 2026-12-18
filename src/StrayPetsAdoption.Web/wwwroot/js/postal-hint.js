@@ -50,13 +50,15 @@
 
     if (typeof document === "undefined") return;
 
-    document.querySelectorAll("[data-postal-hint-url]").forEach(form => {
-        const zip = form.querySelector("[data-zip-code]");
-        const state = form.querySelector("[data-postal-hint-state]");
-        const help = form.querySelector("[data-postal-hint]");
-        const text = help?.querySelector("[data-postal-hint-text]");
-        const actions = help?.querySelector("[data-postal-hint-actions]");
-        if (!zip || !state || !help || !text || !actions) return;
+    // Every address form renders the shared _PostalCodeHint partial: its help block carries the endpoint and the
+    // form's barangay rule, so a form needs no attributes of its own to get the same fill-in behaviour.
+    document.querySelectorAll("[data-postal-hint]").forEach(help => {
+        const form = help.closest("form");
+        const zip = form?.querySelector("[data-zip-code]");
+        const state = form?.querySelector("[data-postal-hint-state]");
+        const text = help.querySelector("[data-postal-hint-text]");
+        const actions = help.querySelector("[data-postal-hint-actions]");
+        if (!form || !zip || !state || !text || !actions || !help.dataset.postalHintUrl) return;
 
         const level = name => form.querySelector(`[data-address-level="${name}"]`);
         const fromHint = () => String(state.value).toLowerCase() === "true";
@@ -79,7 +81,7 @@
         };
 
         // The profile saves a ZIP code only with a barangay, so there a hint fills nothing until one is chosen.
-        const mayFill = () => !("postalHintNeedsBarangay" in form.dataset) || Boolean(level("barangay")?.value);
+        const mayFill = () => help.dataset.postalHintNeedsBarangay !== "true" || Boolean(level("barangay")?.value);
 
         const decide = () => {
             const advice = advise(zip.value, fromHint(), hint);
@@ -94,7 +96,7 @@
         };
 
         const lookUp = async () => {
-            const url = hintUrl(form.dataset.postalHintUrl, level("region")?.value, level("province")?.value, level("city")?.value);
+            const url = hintUrl(help.dataset.postalHintUrl, level("region")?.value, level("province")?.value, level("city")?.value);
             const mine = ++request;
             if (!url) { hint = null; decide(); return; }
             try {

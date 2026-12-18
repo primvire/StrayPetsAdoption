@@ -60,6 +60,7 @@ class El {
     all() { return this.children.flatMap(c => [c, ...c.all()]); }
     matches(sel) {
         return sel.split(",").map(s => s.trim()).some(s => {
+            if (/^[a-z]+$/.test(s)) return this.tagName === s; // a tag, as in closest("form")
             const m = s.match(/^\[([\w-]+)(?:="([^"]*)")?\]$/);
             if (!m) return false;
             // As in a browser, data-* attributes and dataset are the same thing.
@@ -79,10 +80,11 @@ function page({ zip = "", fromHint = false, city = "", needsBarangay = false, ba
     const state = new El("input", { "data-postal-hint-state": "", value: fromHint ? "True" : "False" });
     const text = new El("span", { "data-postal-hint-text": "" });
     const actions = new El("span", { "data-postal-hint-actions": "" });
-    const help = new El("div", { "data-postal-hint": "" }, [text, actions]);
-    const formAttrs = { "data-postal-hint-url": "/Address/PostalCode" };
-    if (needsBarangay) formAttrs["data-postal-hint-needs-barangay"] = "";
-    const form = new El("form", formAttrs, [...Object.values(fields), zipInput, state, help]);
+    // As the shared _PostalCodeHint partial renders it: the help block carries the endpoint and the barangay rule.
+    const helpAttrs = { "data-postal-hint": "", "data-postal-hint-url": "/Address/PostalCode" };
+    if (needsBarangay) helpAttrs["data-postal-hint-needs-barangay"] = "true";
+    const help = new El("div", helpAttrs, [text, actions]);
+    const form = new El("form", {}, [...Object.values(fields), zipInput, state, help]);
     const requests = [];
     const pending = [];
     const fetch = url => new Promise(resolve => {
@@ -90,7 +92,7 @@ function page({ zip = "", fromHint = false, city = "", needsBarangay = false, ba
         const city = new URLSearchParams(url.split("?")[1]).get("city");
         pending.push(() => resolve({ ok: true, json: async () => answers[city] ?? none }));
     });
-    const document = { querySelectorAll: sel => (sel === "[data-postal-hint-url]" ? [form] : []), createElement: tag => new El(tag) };
+    const document = { querySelectorAll: sel => (sel === "[data-postal-hint]" ? [help] : []), createElement: tag => new El(tag) };
     vm.runInNewContext(fs.readFileSync(script, "utf8"), { document, fetch, URLSearchParams, console });
     const settle = async () => { while (pending.length) pending.shift()(); for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r)); };
     const pick = (value, name = "city") => { fields[name].value = value; fields[name].fire("change"); };

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Enums;
+using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Applications;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.ViewModels.Applications;
@@ -97,6 +98,10 @@ public class AdoptionApplicationsController(
 
         var model = new ApplicationFormViewModel();
         model.CopyFrom(application);
+        if (postalCodes is not null)
+        {
+            model.ApplyPostalCodeHint(postalCodes); // as on apply: only an empty ZIP code, never the saved one
+        }
         return View(model);
     }
 
@@ -128,6 +133,12 @@ public class AdoptionApplicationsController(
         if (result == ApplicationChangeResult.InvalidAddress)
         {
             ModelState.AddModelError(nameof(model.Barangay), Services.Addresses.AddressMessages.Mismatch);
+            return View(model);
+        }
+
+        if (result == ApplicationChangeResult.InvalidPostalCode)
+        {
+            ModelState.AddModelError(nameof(model.PostalCode), Services.Addresses.PhilippineZipCode.Message);
             return View(model);
         }
 

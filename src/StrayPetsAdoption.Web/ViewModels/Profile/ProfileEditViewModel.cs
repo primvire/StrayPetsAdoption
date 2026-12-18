@@ -9,7 +9,7 @@ using StrayPetsAdoption.Web.Validation;
 
 namespace StrayPetsAdoption.Web.ViewModels.Profile;
 
-public class ProfileEditViewModel
+public class ProfileEditViewModel : IPostalCodeHintForm
 {
     [StringLength(ProfileLimits.Bio), Display(Name = "About me")]
     public string? Bio { get; set; }
@@ -48,11 +48,11 @@ public class ProfileEditViewModel
     [PhilippineZipCode, Display(Name = "ZIP code")]
     public string? PostalCode { get; set; }
 
-    /// <summary>
-    /// True while the ZIP code is one a PHLPost hint filled in and the member has not edited. Posted back with the
-    /// form, so a returned form (validation errors) and the hint script both know a typed code from a suggested one.
-    /// </summary>
+    /// <inheritdoc cref="IPostalCodeHintForm.PostalCodeFromHint"/>
     public bool PostalCodeFromHint { get; set; }
+
+    // The profile saves a ZIP code only with a barangay (UserProfileService), so the hint waits for one.
+    bool IPostalCodeHintForm.PostalCodeHintNeedsBarangay => true;
 
     [StringLength(PhilippineMobileNumber.Length, MinimumLength = PhilippineMobileNumber.Length, ErrorMessage = PhilippineMobileNumber.InvalidMessage), Display(Name = "Contact number")]
     [RegularExpression(PhilippineMobileNumber.Pattern, ErrorMessage = PhilippineMobileNumber.InvalidMessage)]
@@ -79,19 +79,6 @@ public class ProfileEditViewModel
     /// <summary>Display only: changed through shelter verification, never here.</summary>
     [ValidateNever]
     public string? ShelterName { get; private set; }
-
-    /// <summary>
-    /// Fills an empty ZIP code from the PHLPost hint for the saved city, marked as from the hint; see
-    /// <see cref="PostalCodeAdvice.PrefillEmpty"/>. Only once a barangay is chosen: a profile cannot save a ZIP code
-    /// without one, so filling it earlier would stop the member saving an unrelated change.
-    /// </summary>
-    public void ApplyPostalCodeHint(IPostalCodeHintService hints)
-    {
-        if (!string.IsNullOrWhiteSpace(Barangay) && PostalCodeAdvice.PrefillEmpty(PostalCode, hints.ForPlace(Region, Province, CityOrMunicipality)) is { } zipCode)
-        {
-            (PostalCode, PostalCodeFromHint) = (zipCode, true);
-        }
-    }
 
     public static ProfileEditViewModel From(ApplicationUser user, UserProfile? profile)
     {

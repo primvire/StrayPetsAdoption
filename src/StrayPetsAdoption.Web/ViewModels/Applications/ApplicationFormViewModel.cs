@@ -7,7 +7,7 @@ using StrayPetsAdoption.Web.Services.Applications;
 
 namespace StrayPetsAdoption.Web.ViewModels.Applications;
 
-public class ApplicationFormViewModel
+public class ApplicationFormViewModel : IPostalCodeHintForm
 {
     /// <summary>Edit only; set by the controller.</summary>
     [ValidateNever]
@@ -52,11 +52,17 @@ public class ApplicationFormViewModel
     [Required(ErrorMessage = PhilippineZipCode.Message), PhilippineZipCode, Display(Name = "ZIP code")]
     public string PostalCode { get; set; } = string.Empty;
 
-    /// <summary>
-    /// True while the ZIP code is one a PHLPost hint filled in and the member has not edited. Posted back with the
-    /// form, so a returned form (validation errors) and the hint script both know a typed code from a suggested one.
-    /// </summary>
+    /// <inheritdoc cref="IPostalCodeHintForm.PostalCodeFromHint"/>
     public bool PostalCodeFromHint { get; set; }
+
+    // The ZIP code is required here, so the hint may fill it as soon as a city is chosen.
+    string? IPostalCodeHintForm.PostalCode
+    {
+        get => PostalCode;
+        set => PostalCode = value ?? string.Empty;
+    }
+
+    bool IPostalCodeHintForm.PostalCodeHintNeedsBarangay => false;
 
     [Display(Name = "Save this address to my profile")]
     public bool SaveToProfile { get; set; }
@@ -79,18 +85,6 @@ public class ApplicationFormViewModel
         }
 
         SaveToProfile = !prefill.ProfileHasAddress;
-    }
-
-    /// <summary>
-    /// Fills an empty ZIP code from the PHLPost hint for the prefilled city, marked as from the hint so the member
-    /// sees it is a suggestion and the script may update it if they change the city. A code already there is kept.
-    /// </summary>
-    public void ApplyPostalCodeHint(IPostalCodeHintService hints)
-    {
-        if (PostalCodeAdvice.PrefillEmpty(PostalCode, hints.ForPlace(Region, Province, CityOrMunicipality)) is { } zipCode)
-        {
-            (PostalCode, PostalCodeFromHint) = (zipCode, true);
-        }
     }
 
     /// <summary>Copies an existing pending application into the form for editing.</summary>

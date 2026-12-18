@@ -1,5 +1,4 @@
 @model StrayPetsAdoption.Web.ViewModels.Applications.ApplicationFormViewModel
-@inject StrayPetsAdoption.Web.Services.Addresses.IPostalCodeHintService PostalCodeHints
 <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 <input type="hidden" asp-for="PetId" />
 <div class="mb-3">
@@ -56,8 +55,7 @@
         <div class="col-sm-4 mb-3">
             <label asp-for="PostalCode" class="form-label"></label>
             <input asp-for="PostalCode" class="form-control" inputmode="numeric" maxlength="8" autocomplete="postal-code" data-zip-code aria-describedby="PostalCodeHelp" />
-            <input type="hidden" asp-for="PostalCodeFromHint" data-postal-hint-state />
-            <partial name="_PostalCodeHint" model="(PostalCodeHints.ForPlace(Model.Region, Model.Province, Model.CityOrMunicipality) is var hint ? (StrayPetsAdoption.Web.Services.Addresses.PostalCodeAdvice.For(Model.PostalCode, Model.PostalCodeFromHint, hint), Model.PostalCodeFromHint) : default)" />
+            <partial name="_PostalCodeHint" model="Model" />
             <span asp-validation-for="PostalCode" class="text-danger"></span>
         </div>
     </div>
