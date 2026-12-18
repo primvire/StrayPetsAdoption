@@ -43,7 +43,7 @@ public class ApplicationFormViewModel
     [Required, StringLength(200), Display(Name = "House number, street, subdivision")]
     public string StreetAddress { get; set; } = string.Empty;
 
-    [Required, RegularExpression(AddressMessages.PostalCodePattern, ErrorMessage = AddressMessages.PostalCode), Display(Name = "Postal code")]
+    [Required(ErrorMessage = PhilippineZipCode.Message), PhilippineZipCode, Display(Name = "ZIP code")]
     public string PostalCode { get; set; } = string.Empty;
 
     [Display(Name = "Save this address to my profile")]
@@ -75,7 +75,7 @@ public class ApplicationFormViewModel
         LivingSituation.Trim(),
         string.IsNullOrWhiteSpace(OtherPets) ? null : OtherPets.Trim(),
         ContactNumber.Trim(),
-        new PhilippineAddress(Region.Trim(), Province.Trim(), CityOrMunicipality.Trim(), Barangay.Trim(), StreetAddress.Trim(), PostalCode.Trim()))
+        new PhilippineAddress(Region.Trim(), Province.Trim(), CityOrMunicipality.Trim(), Barangay.Trim(), StreetAddress.Trim(), PhilippineZipCode.Normalize(PostalCode) ?? string.Empty))
     {
         SaveToProfile = SaveToProfile,
     };

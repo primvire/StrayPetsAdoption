@@ -62,7 +62,8 @@
             </div>
             <div class="col-sm-4 mb-2">
                 <label asp-for="PostalCode" class="form-label"></label>
-                <input asp-for="PostalCode" class="form-control" inputmode="numeric" maxlength="4" autocomplete="postal-code" />
+                <input asp-for="PostalCode" class="form-control" inputmode="numeric" maxlength="8" autocomplete="postal-code" data-zip-code aria-describedby="PostalCodeHelp" />
+                <div id="PostalCodeHelp" class="form-text">4 digits. Find yours with the <a href="@StrayPetsAdoption.Web.Services.Addresses.PhilippineZipCode.LocatorUrl" target="_blank" rel="noopener noreferrer">PHLPost ZIP Code Locator</a>.</div>
                 <span asp-validation-for="PostalCode" class="text-danger"></span>
             </div>
             <div class="col-sm-6 mb-2">
@@ -111,4 +112,5 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/address-cascade.js" asp-append-version="true"></script>
+    <script src="~/js/zip-code.js" asp-append-version="true"></script>
 }

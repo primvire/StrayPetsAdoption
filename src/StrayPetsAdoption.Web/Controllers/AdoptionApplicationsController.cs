@@ -59,6 +59,12 @@ public class AdoptionApplicationsController(
             return await FormAsync(model);
         }
 
+        if (result == ApplyResult.InvalidPostalCode)
+        {
+            ModelState.AddModelError(nameof(model.PostalCode), Services.Addresses.PhilippineZipCode.Message);
+            return await FormAsync(model);
+        }
+
         if (result != ApplyResult.Success)
         {
             return Refuse(result, model.PetId);

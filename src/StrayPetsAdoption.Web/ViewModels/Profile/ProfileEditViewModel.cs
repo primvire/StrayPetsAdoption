@@ -44,7 +44,7 @@ public class ProfileEditViewModel
     [StringLength(200), Display(Name = "House number, street, subdivision")]
     public string? StreetAddress { get; set; }
 
-    [RegularExpression(AddressMessages.PostalCodePattern, ErrorMessage = AddressMessages.PostalCode), Display(Name = "Postal code")]
+    [PhilippineZipCode, Display(Name = "ZIP code")]
     public string? PostalCode { get; set; }
 
     [StringLength(30), Display(Name = "Contact number")]
@@ -111,7 +111,7 @@ public class ProfileEditViewModel
             CityOrMunicipality?.Trim() ?? string.Empty,
             Barangay?.Trim() ?? string.Empty,
             StreetAddress?.Trim() ?? string.Empty,
-            PostalCode?.Trim() ?? string.Empty),
+            PhilippineZipCode.Normalize(PostalCode) ?? string.Empty),
         ContactNumber = ContactNumber,
     };
 }

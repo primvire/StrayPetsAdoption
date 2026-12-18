@@ -18,6 +18,12 @@ public class AdopterApplicationService(
 
     public async Task<ApplyResult> ApplyAsync(int petId, string adopterId, ApplicationDetails details)
     {
+        // The ZIP code is checked here too, not only by the form: nothing reaches the database unnormalized.
+        if (PhilippineZipCode.NormalizeOrNull(details.Address.PostalCode) is not { } postalCode)
+        {
+            return ApplyResult.InvalidPostalCode;
+        }
+
         // The address is checked against the PSGC list and stored with its official spelling.
         var place = addresses.Resolve(
             details.Address.Region, details.Address.Province, details.Address.CityOrMunicipality, details.Address.Barangay);
@@ -49,7 +55,7 @@ public class AdopterApplicationService(
                 CityOrMunicipality = city,
                 Barangay = barangay,
                 StreetAddress = details.Address.StreetAddress,
-                PostalCode = details.Address.PostalCode,
+                PostalCode = postalCode,
             };
             db.AdoptionApplications.Add(application);
             pet!.SyncStatusWithApplications(hasPendingApplications: true);
