@@ -2,11 +2,34 @@
 (function (root) {
     "use strict";
 
+    // STUN + public TURN relay servers (UDP, TCP, and port 443) so calls connect reliably
+    // across laptop Wi-Fi, campus/office firewalls, and Android 4G/5G carrier-grade NAT.
     const ICE_SERVERS = [
         { urls: "stun:stun.l.google.com:19302" },
         { urls: "stun:stun1.l.google.com:19302" },
+        { urls: "stun:stun2.l.google.com:19302" },
+        { urls: "stun:openrelay.metered.ca:80" },
+        {
+            urls: "turn:openrelay.metered.ca:80",
+            username: "openrelayproject",
+            credential: "openrelayproject",
+        },
+        {
+            urls: "turn:openrelay.metered.ca:443",
+            username: "openrelayproject",
+            credential: "openrelayproject",
+        },
+        {
+            urls: "turn:openrelay.metered.ca:443?transport=tcp",
+            username: "openrelayproject",
+            credential: "openrelayproject",
+        },
     ];
-    const FALLBACK_POLL_MS = 1200;
+    const IDLE_POLL_MS = 1500;
+    const ACTIVE_POLL_MS = 550;
+    const WS_PING_MS = 25000;
+    const DISCONNECT_GRACE_MS = 10000;
+    const CONNECT_TIMEOUT_MS = 30000;
 
     /** Formats elapsed seconds as MM:SS. */
     function formatDuration(totalSeconds) {
@@ -78,12 +101,16 @@
     let isCaller = false;
     let pc = null;
     let localStream = null;
+    let remoteStream = null;
     let pendingCandidates = [];
     let socket = null;
-    let useHttpFallback = false;
+    let pingTimer = null;
     let lastSequence = 0;
     let pollTimer = null;
+    let pollingInFlight = false;
     let durationTimer = null;
+    let disconnectTimer = null;
+    let connectTimeoutTimer = null;
     let elapsedSeconds = 0;
 
     function setError(msg) {
@@ -97,8 +124,13 @@
         if (statusLabel) statusLabel.textContent = text;
     }
 
+    function clearRecoveryTimers() {
+        if (disconnectTimer) { clearTimeout(disconnectTimer); disconnectTimer = null; }
+        if (connectTimeoutTimer) { clearTimeout(connectTimeoutTimer); connectTimeoutTimer = null; }
+    }
+
     function startDurationTimer() {
-        stopDurationTimer();
+        if (durationTimer) return;
         elapsedSeconds = 0;
         if (timerLabel) timerLabel.textContent = "00:00";
         durationTimer = setInterval(() => {
@@ -136,15 +168,20 @@
         videoEl.dataset.orientation = detectVideoOrientation(videoEl.videoWidth, videoEl.videoHeight);
     }
 
-    async function sendSignal(type, payload = null, explicitCallType = null) {
+    async function sendSignal(type, payload = null, explicitCallType = null, keepalive = false) {
         const msg = { type, callType: explicitCallType || callType, payload: payload ? JSON.stringify(payload) : null };
-        if (socket && socket.readyState === WebSocket.OPEN) {
-            socket.send(JSON.stringify(msg));
-            return;
+        if (!keepalive && socket && socket.readyState === WebSocket.OPEN) {
+            try {
+                socket.send(JSON.stringify(msg));
+                return true;
+            } catch {
+                // Fall through to HTTP POST fallback.
+            }
         }
         try {
-            await fetch(`/messages/${conversationId}/call/signal`, {
+            const res = await fetch(`/messages/${conversationId}/call/signal`, {
                 method: "POST",
+                keepalive,
                 headers: {
                     "Content-Type": "application/json",
                     "RequestVerificationToken": csrfToken,
@@ -152,30 +189,68 @@
                 },
                 body: JSON.stringify(msg),
             });
+            return res.ok;
         } catch {
-            // Signaling failure handled gracefully on timeout/end.
+            return false;
         }
     }
 
-    function startHttpPolling() {
-        if (pollTimer) return;
-        useHttpFallback = true;
-        pollTimer = setInterval(async () => {
-            if (document.hidden) return;
-            try {
-                const res = await fetch(`/messages/${conversationId}/call/poll?after=${lastSequence}`, {
-                    headers: { Accept: "application/json" },
-                });
-                if (!res.ok) return;
+    function scheduleNextPoll() {
+        if (pollTimer) {
+            clearTimeout(pollTimer);
+            pollTimer = null;
+        }
+        if (socket && socket.readyState === WebSocket.OPEN) return;
+        const interval = (callState === "calling" || callState === "connecting" || callState === "ringing")
+            ? ACTIVE_POLL_MS
+            : IDLE_POLL_MS;
+        pollTimer = setTimeout(runHttpPoll, interval);
+    }
+
+    async function runHttpPoll() {
+        pollTimer = null;
+        if (socket && socket.readyState === WebSocket.OPEN) return;
+        // Keep polling while in a call/ringing even if a mobile permission prompt briefly hides the tab.
+        if (document.hidden && callState === "idle") {
+            scheduleNextPoll();
+            return;
+        }
+        if (pollingInFlight) {
+            scheduleNextPoll();
+            return;
+        }
+        pollingInFlight = true;
+        try {
+            const res = await fetch(`/messages/${conversationId}/call/poll?after=${lastSequence}`, {
+                headers: { Accept: "application/json" },
+                cache: "no-store",
+            });
+            if (res.ok) {
                 const data = await res.json();
                 for (const sig of (data.signals || [])) {
                     lastSequence = Math.max(lastSequence, sig.sequence || 0);
                     await handleSignal(sig);
                 }
-            } catch {
-                // Retry on next tick.
             }
-        }, FALLBACK_POLL_MS);
+        } catch {
+            // Retry on next tick.
+        } finally {
+            pollingInFlight = false;
+            scheduleNextPoll();
+        }
+    }
+
+    function startHttpPolling() {
+        if (!pollTimer && !pollingInFlight) {
+            scheduleNextPoll();
+        }
+    }
+
+    function stopWsPing() {
+        if (pingTimer) {
+            clearInterval(pingTimer);
+            pingTimer = null;
+        }
     }
 
     function connectSignaling() {
@@ -186,6 +261,15 @@
         const proto = location.protocol === "https:" ? "wss:" : "ws:";
         try {
             socket = new WebSocket(`${proto}//${location.host}/ws/call/${conversationId}`);
+            socket.addEventListener("open", () => {
+                if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+                stopWsPing();
+                pingTimer = setInterval(() => {
+                    if (socket && socket.readyState === WebSocket.OPEN) {
+                        try { socket.send(JSON.stringify({ type: "ping" })); } catch { /* ignore */ }
+                    }
+                }, WS_PING_MS);
+            });
             socket.addEventListener("message", async event => {
                 try {
                     const sig = JSON.parse(event.data);
@@ -199,7 +283,8 @@
                 startHttpPolling();
             });
             socket.addEventListener("close", () => {
-                if (!useHttpFallback) startHttpPolling();
+                stopWsPing();
+                startHttpPolling();
             });
         } catch {
             startHttpPolling();
@@ -208,7 +293,7 @@
 
     async function acquireMedia(type) {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            throw new Error("Your browser does not support voice/video calls on this connection.");
+            throw new Error("Your browser does not support voice/video calls on this connection (HTTPS required).");
         }
         const constraints = type === "video"
             ? { audio: true, video: { facingMode: "user", width: { ideal: 960, max: 1280 }, height: { ideal: 720, max: 1280 } } }
@@ -216,11 +301,29 @@
         localStream = await navigator.mediaDevices.getUserMedia(constraints);
         if (localVideo && type === "video") {
             localVideo.srcObject = localStream;
+            localVideo.play().catch(() => {});
+        }
+    }
+
+    function markConnected() {
+        clearRecoveryTimers();
+        if (callState !== "active") {
+            callState = nextCallState(callState, "connected");
+            setStatus(callType === "video" ? "Video call connected" : "Voice call connected");
+            startDurationTimer();
+            updateCallUi();
         }
     }
 
     function createPeerConnection() {
-        pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+        pc = new RTCPeerConnection({
+            iceServers: ICE_SERVERS,
+            iceCandidatePoolSize: 4,
+        });
+        remoteStream = new MediaStream();
+        if (remoteVideo) {
+            remoteVideo.srcObject = remoteStream;
+        }
         if (localStream) {
             for (const track of localStream.getTracks()) {
                 pc.addTrack(track, localStream);
@@ -232,21 +335,52 @@
             }
         });
         pc.addEventListener("track", event => {
-            if (remoteVideo && event.streams && event.streams[0]) {
-                remoteVideo.srcObject = event.streams[0];
+            if (event.streams && event.streams[0]) {
+                remoteStream = event.streams[0];
+                if (remoteVideo) remoteVideo.srcObject = remoteStream;
+            } else if (event.track) {
+                remoteStream.addTrack(event.track);
+                if (remoteVideo && remoteVideo.srcObject !== remoteStream) {
+                    remoteVideo.srcObject = remoteStream;
+                }
+            }
+            if (remoteVideo) {
+                remoteVideo.play().catch(() => {});
+            }
+        });
+        pc.addEventListener("iceconnectionstatechange", () => {
+            if (!pc) return;
+            const state = pc.iceConnectionState;
+            if (state === "connected" || state === "completed") {
+                markConnected();
+            } else if (state === "disconnected") {
+                if (!disconnectTimer) {
+                    setStatus("Reconnecting…");
+                    disconnectTimer = setTimeout(() => {
+                        if (pc && (pc.iceConnectionState === "disconnected" || pc.connectionState === "disconnected")) {
+                            cleanupCall("Call disconnected.");
+                        }
+                    }, DISCONNECT_GRACE_MS);
+                }
+            } else if (state === "failed") {
+                cleanupCall("Could not connect media. Please check your internet connection and try again.");
             }
         });
         pc.addEventListener("connectionstatechange", () => {
             if (!pc) return;
             if (pc.connectionState === "connected") {
-                callState = nextCallState(callState, "connected");
-                setStatus(callType === "video" ? "Video call connected" : "Voice call connected");
-                startDurationTimer();
-                updateCallUi();
-            } else if (pc.connectionState === "failed" || pc.connectionState === "disconnected") {
-                cleanupCall("Call disconnected.");
+                markConnected();
+            } else if (pc.connectionState === "failed") {
+                cleanupCall("Call connection failed. Please try again.");
             }
         });
+
+        clearRecoveryTimers();
+        connectTimeoutTimer = setTimeout(() => {
+            if (callState === "connecting") {
+                cleanupCall("Connection timed out. Please make sure both devices have a stable internet connection.");
+            }
+        }, CONNECT_TIMEOUT_MS);
     }
 
     async function flushPendingCandidates() {
@@ -259,6 +393,7 @@
 
     function cleanupCall(reasonMessage = "") {
         stopDurationTimer();
+        clearRecoveryTimers();
         if (pc) {
             try { pc.close(); } catch { /* ignore */ }
             pc = null;
@@ -267,6 +402,7 @@
             for (const track of localStream.getTracks()) track.stop();
             localStream = null;
         }
+        remoteStream = null;
         if (localVideo) { localVideo.srcObject = null; delete localVideo.dataset.orientation; }
         if (remoteVideo) { remoteVideo.srcObject = null; delete remoteVideo.dataset.orientation; }
         if (videoWrap) videoWrap.dataset.fit = "contain";
@@ -276,8 +412,18 @@
         pendingCandidates = [];
         isCaller = false;
         callState = nextCallState(callState, "ended");
-        if (muteBtn) muteBtn.textContent = "Mute";
-        if (camBtn) camBtn.textContent = "Camera off";
+        if (muteBtn) {
+            muteBtn.classList.remove("is-off");
+            muteBtn.setAttribute("aria-pressed", "false");
+            muteBtn.setAttribute("aria-label", "Mute");
+            muteBtn.title = "Mute";
+        }
+        if (camBtn) {
+            camBtn.classList.remove("is-off");
+            camBtn.setAttribute("aria-pressed", "false");
+            camBtn.setAttribute("aria-label", "Camera off");
+            camBtn.title = "Camera off";
+        }
         updateCallUi();
         if (reasonMessage) setError(reasonMessage);
     }
@@ -295,7 +441,11 @@
         callState = nextCallState(callState, "invite-sent");
         setStatus(callType === "video" ? "Calling (video)…" : "Calling (voice)…");
         updateCallUi();
-        await sendSignal("call-invite", null, callType);
+        scheduleNextPoll();
+        const sent = await sendSignal("call-invite", null, callType);
+        if (!sent) {
+            cleanupCall("Could not reach the server to start the call. Please refresh and try again.");
+        }
     }
 
     async function acceptIncomingCall() {
@@ -312,6 +462,7 @@
         callState = nextCallState(callState, "accepted");
         setStatus("Connecting…");
         updateCallUi();
+        scheduleNextPoll();
         await sendSignal("call-accept", null, callType);
     }
 
@@ -327,63 +478,71 @@
 
     async function handleSignal(sig) {
         const payload = sig.payload ? JSON.parse(sig.payload) : null;
-        switch (sig.type) {
-            case "call-invite":
-                if (callState !== "idle") {
-                    await sendSignal("call-reject", { reason: "Busy" });
-                    return;
-                }
-                callType = normalizeCallType(sig.callType);
-                callState = nextCallState(callState, "invite-received");
-                if (incomingText) {
-                    incomingText.textContent = `${sig.senderName || "Member"} is calling (${callType === "video" ? "Video call" : "Voice call"})…`;
-                }
-                setError("");
-                updateCallUi();
-                break;
+        try {
+            switch (sig.type) {
+                case "call-invite":
+                    if (callState !== "idle") {
+                        await sendSignal("call-reject", { reason: "Busy" });
+                        return;
+                    }
+                    callType = normalizeCallType(sig.callType);
+                    callState = nextCallState(callState, "invite-received");
+                    if (incomingText) {
+                        incomingText.textContent = `${sig.senderName || "Member"} is calling (${callType === "video" ? "Video call" : "Voice call"})…`;
+                    }
+                    setError("");
+                    updateCallUi();
+                    scheduleNextPoll();
+                    break;
 
-            case "call-accept":
-                if (!isCaller || callState !== "calling") return;
-                callState = nextCallState(callState, "accepted");
-                setStatus("Connecting…");
-                updateCallUi();
-                createPeerConnection();
-                const offer = await pc.createOffer();
-                await pc.setLocalDescription(offer);
-                await sendSignal("webrtc-offer", offer);
-                break;
+                case "call-accept":
+                    if (!isCaller || callState !== "calling") return;
+                    callState = nextCallState(callState, "accepted");
+                    setStatus("Connecting…");
+                    updateCallUi();
+                    scheduleNextPoll();
+                    createPeerConnection();
+                    const offer = await pc.createOffer();
+                    await pc.setLocalDescription(offer);
+                    await sendSignal("webrtc-offer", offer);
+                    break;
 
-            case "call-reject":
-                cleanupCall(payload?.reason === "Busy" ? "The other member is already on a call." : "Call declined.");
-                break;
+                case "call-reject":
+                    cleanupCall(payload?.reason === "Busy" ? "The other member is already on a call." : "Call declined.");
+                    break;
 
-            case "call-end":
-                cleanupCall("Call ended.");
-                break;
+                case "call-end":
+                    cleanupCall("Call ended.");
+                    break;
 
-            case "webrtc-offer":
-                if (!pc) createPeerConnection();
-                await pc.setRemoteDescription(new RTCSessionDescription(payload));
-                await flushPendingCandidates();
-                const answer = await pc.createAnswer();
-                await pc.setLocalDescription(answer);
-                await sendSignal("webrtc-answer", answer);
-                break;
+                case "webrtc-offer":
+                    if (callState === "idle") return;
+                    if (!pc) createPeerConnection();
+                    if (pc.signalingState !== "stable") return;
+                    await pc.setRemoteDescription(new RTCSessionDescription(payload));
+                    await flushPendingCandidates();
+                    const answer = await pc.createAnswer();
+                    await pc.setLocalDescription(answer);
+                    await sendSignal("webrtc-answer", answer);
+                    break;
 
-            case "webrtc-answer":
-                if (!pc) return;
-                await pc.setRemoteDescription(new RTCSessionDescription(payload));
-                await flushPendingCandidates();
-                break;
+                case "webrtc-answer":
+                    if (!pc || pc.signalingState !== "have-local-offer") return;
+                    await pc.setRemoteDescription(new RTCSessionDescription(payload));
+                    await flushPendingCandidates();
+                    break;
 
-            case "webrtc-ice":
-                if (!payload) return;
-                if (pc && pc.remoteDescription) {
-                    try { await pc.addIceCandidate(new RTCIceCandidate(payload)); } catch { /* ignore */ }
-                } else {
-                    pendingCandidates.push(payload);
-                }
-                break;
+                case "webrtc-ice":
+                    if (!payload) return;
+                    if (pc && pc.remoteDescription) {
+                        try { await pc.addIceCandidate(new RTCIceCandidate(payload)); } catch { /* ignore */ }
+                    } else {
+                        pendingCandidates.push(payload);
+                    }
+                    break;
+            }
+        } catch (err) {
+            cleanupCall(err?.message || "Call negotiation failed. Please try again.");
         }
     }
 
@@ -398,7 +557,12 @@
         const audioTrack = localStream.getAudioTracks()[0];
         if (!audioTrack) return;
         audioTrack.enabled = !audioTrack.enabled;
-        muteBtn.textContent = audioTrack.enabled ? "Mute" : "Unmute";
+        const isMuted = !audioTrack.enabled;
+        muteBtn.classList.toggle("is-off", isMuted);
+        muteBtn.setAttribute("aria-pressed", String(isMuted));
+        const label = isMuted ? "Unmute" : "Mute";
+        muteBtn.setAttribute("aria-label", label);
+        muteBtn.title = label;
     });
 
     camBtn?.addEventListener("click", () => {
@@ -406,7 +570,12 @@
         const videoTrack = localStream.getVideoTracks()[0];
         if (!videoTrack) return;
         videoTrack.enabled = !videoTrack.enabled;
-        camBtn.textContent = videoTrack.enabled ? "Camera off" : "Camera on";
+        const isOff = !videoTrack.enabled;
+        camBtn.classList.toggle("is-off", isOff);
+        camBtn.setAttribute("aria-pressed", String(isOff));
+        const label = isOff ? "Camera on" : "Camera off";
+        camBtn.setAttribute("aria-label", label);
+        camBtn.title = label;
     });
 
     fitBtn?.addEventListener("click", () => {
@@ -429,7 +598,7 @@
 
     window.addEventListener("beforeunload", () => {
         if (callState !== "idle") {
-            sendSignal("call-end", null);
+            sendSignal("call-end", null, null, true);
         }
     });
 

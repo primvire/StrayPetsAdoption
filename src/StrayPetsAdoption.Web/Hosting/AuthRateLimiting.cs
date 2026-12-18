@@ -18,6 +18,9 @@ public class AuthRateLimitOptions
 
     /// <summary>Saved-pet changes (hearts, tags, notes, removals) one member may make per minute.</summary>
     public int SavesPerMinute { get; set; } = 60;
+
+    /// <summary>WebRTC call signaling posts (offer/answer/ICE candidates) one member may send per minute.</summary>
+    public int CallSignalsPerMinute { get; set; } = 300;
 }
 
 public static class AuthRateLimiting
@@ -30,6 +33,9 @@ public static class AuthRateLimiting
 
     /// <summary>For saved-pet changes; counted per signed-in member.</summary>
     public const string SavesPolicyName = "saves";
+
+    /// <summary>For WebRTC call signaling over HTTP fallback; allows bursts of ICE candidates.</summary>
+    public const string CallSignalPolicyName = "call-signal";
 
     /// <summary>
     /// Limits guessing of passwords and 6-digit codes. Each address and form has its own fixed window; identity
@@ -81,6 +87,15 @@ public static class AuthRateLimiting
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = limits.SavesPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                }));
+
+            options.AddPolicy(CallSignalPolicyName, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? $"ip|{context.Connection.RemoteIpAddress}",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = Math.Max(1, limits.CallSignalsPerMinute),
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0,
                 }));

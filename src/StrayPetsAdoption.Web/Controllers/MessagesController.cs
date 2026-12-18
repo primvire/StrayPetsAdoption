@@ -175,7 +175,7 @@ public class MessagesController(
     }
 
     /// <summary>HTTP fallback for sending a WebRTC call signal when WebSockets are unavailable.</summary>
-    [HttpPost("/messages/{id:int}/call/signal"), EnableRateLimiting(AuthRateLimiting.ChatPolicyName)]
+    [HttpPost("/messages/{id:int}/call/signal"), EnableRateLimiting(AuthRateLimiting.CallSignalPolicyName)]
     public async Task<IActionResult> CallSignal(int id, [FromBody] CallSignalInput input)
     {
         if (calls is null || !calls.IsAllowedType(input.Type))

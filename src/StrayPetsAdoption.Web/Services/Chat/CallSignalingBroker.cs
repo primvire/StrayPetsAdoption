@@ -202,7 +202,7 @@ public sealed class CallSignalingBroker(TimeProvider timeProvider) : ICallSignal
                 var incoming = JsonSerializer.Deserialize<ClientCallSignal>(
                     Encoding.UTF8.GetString(ms.GetBuffer(), 0, (int)ms.Length),
                     JsonOptions);
-                if (incoming is null)
+                if (incoming is null || string.Equals(incoming.Type, "ping", StringComparison.Ordinal))
                 {
                     continue;
                 }
@@ -227,10 +227,6 @@ public sealed class CallSignalingBroker(TimeProvider timeProvider) : ICallSignal
         finally
         {
             _sockets.TryRemove(new KeyValuePair<(int, string), WebSocket>(key, socket));
-            if (_activeCalls.TryRemove(conversationId, out _))
-            {
-                await PublishAsync(conversationId, userId, userName, counterpartId, "call-end", null, null, CancellationToken.None);
-            }
         }
     }
 

@@ -32,20 +32,37 @@
   align-items: center;
 }
 
-.chat-action-btn {
+.chat-icon-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  border-radius: 999px;
-  font-weight: 600;
-  font-size: 0.82rem;
-  padding: 0.36rem 0.82rem;
+  justify-content: center;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.chat-action-btn:hover:not(:disabled) {
+.chat-icon-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+}
+
+.chat-icon-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #2f62a5;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  border: 2px solid #fff;
 }
 
 /* Incoming call banner */
@@ -200,6 +217,45 @@
   padding: 0.38rem 0.9rem;
   font-size: 0.82rem;
   font-weight: 600;
+}
+
+.call-icon-btn {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.call-icon-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.call-icon-btn .icon-off {
+  display: none;
+}
+
+.call-icon-btn.is-off {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(248, 113, 113, 0.75);
+  color: #fecaca;
+}
+
+.call-icon-btn.is-off .icon-on {
+  display: none;
+}
+
+.call-icon-btn.is-off .icon-off {
+  display: block;
+}
+
+.call-icon-btn--end {
+  width: 46px;
+  height: 42px;
+  border-radius: 999px;
 }
 
 /* Safe handover tip */
