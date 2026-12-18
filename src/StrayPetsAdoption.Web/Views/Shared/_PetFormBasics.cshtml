@@ -11,9 +11,7 @@
     months box (relabelled for an estimate), Unknown hides and clears it.
 *@
 @{
-    PetSpecies[] speciesChoices = Model.Species is { } saved && saved is not (PetSpecies.Dog or PetSpecies.Cat)
-        ? [PetSpecies.Dog, PetSpecies.Cat, saved]
-        : [PetSpecies.Dog, PetSpecies.Cat];
+    PetSpecies[] speciesChoices = [PetSpecies.Dog, PetSpecies.Cat, PetSpecies.Other];
     var ageInfo = Model.AgeInformation;
     var needsMonths = ageInfo is null || PetAge.NeedsMonths(ageInfo.Value);
     var preview = Model.Species is { } chosenSpecies
