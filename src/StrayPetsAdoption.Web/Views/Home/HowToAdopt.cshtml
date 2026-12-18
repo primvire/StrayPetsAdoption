@@ -1,60 +1,127 @@
 @using StrayPetsAdoption.Web.Services.Guides
 @{
     ViewData["Title"] = "How to adopt";
+    var steps = AdoptionGuide.Steps;
+    var signedIn = User.Identity?.IsAuthenticated == true;
 }
-<h1>How to adopt</h1>
-<p class="lead">Adopting through FurEver takes six steps. Every rescuer, shelter and adopter is identity-checked first.</p>
+@section Styles {
+    <link rel="stylesheet" href="~/css/how-to-adopt.css" asp-append-version="true" />
+}
 
-<ol class="list-group list-group-numbered mb-5">
-    @foreach (var step in AdoptionGuide.Steps)
-    {
-        <li class="list-group-item">
-            <span class="fw-semibold">@step.Title</span>
-            <div>@step.Text</div>
-        </li>
-    }
-</ol>
+<div class="hta">
+    <header class="hta-hero">
+        <div class="hta-hero-text">
+            <h1>How to adopt</h1>
+            <p class="lead">Adopting through FurEver takes six steps. Every rescuer, shelter and adopter is identity-checked first.</p>
+            <ul class="hta-facts" aria-label="At a glance">
+                <li>@steps.Count steps</li>
+                <li>Every account ID-checked</li>
+                <li>Private chat for the handover</li>
+            </ul>
+        </div>
+    </header>
 
-<p class="alert alert-info mb-5">
-    <strong>Adopted vs. Reunited:</strong> <em>Adopted</em> means a rescuer or shelter approved an application so handover can be arranged in chat. <em>Reunited</em> means a stray or lost pet went back home to its original owner. Both statuses close the listing to new applications.
-</p>
+    <div class="hta-layout">
+        <div class="hta-main">
+            <section class="hta-section" aria-labelledby="steps-heading" data-stepper>
+                <h2 id="steps-heading" class="h3">Six steps to your new best friend</h2>
+                <p class="hta-hint" data-stepper-hint hidden>Open a step to see what happens, or use Next to walk through them.</p>
 
-<section class="mb-5" aria-labelledby="ready">
-    <h2 id="ready" class="h3">Am I ready to adopt?</h2>
-    <p>Tick what is true for you. Your answers stay in this browser; nothing is sent or saved.</p>
-    <form id="readiness" onsubmit="return false">
-        @foreach (var item in AdoptionGuide.Readiness)
-        {
-            <div class="form-check mb-2">
-                <input class="form-check-input" type="checkbox" id="ready-@item.Id" aria-describedby="why-@item.Id" />
-                <label class="form-check-label" for="ready-@item.Id">@item.Question</label>
-                <div class="form-text" id="why-@item.Id">@item.WhyItMatters</div>
+                <div class="hta-progress" data-stepper-progress hidden>
+                    <div class="hta-progress-track" aria-hidden="true"><span class="hta-progress-fill" data-stepper-fill></span></div>
+                    <span class="hta-progress-label" data-stepper-label aria-live="polite">Step 1 of @steps.Count</span>
+                </div>
+
+                <ol class="hta-timeline">
+                    @for (var i = 0; i < steps.Count; i++)
+                    {
+                        var step = steps[i];
+                        <li class="hta-step" data-step="@i" data-pose="@step.PoseToken" data-cue="@step.Cue">
+                            <details class="hta-step-card" open>
+                                <summary class="hta-step-summary">
+                                    <span class="hta-step-num" aria-hidden="true">@(i + 1)</span>
+                                    <span class="hta-step-title">@step.Title</span>
+                                </summary>
+                                <p class="hta-step-text">@step.Text</p>
+                            </details>
+                        </li>
+                    }
+                </ol>
+
+                <div class="hta-step-nav" data-stepper-nav hidden>
+                    <button type="button" class="btn btn-outline-primary" data-step-prev>Back</button>
+                    <button type="button" class="btn btn-primary" data-step-next>Next step</button>
+                </div>
+            </section>
+
+            <p class="hta-callout">
+                <strong>Adopted vs. Reunited:</strong> <em>Adopted</em> means a rescuer or shelter approved an application so handover can be arranged in chat. <em>Reunited</em> means a stray or lost pet went back home to its original owner. Both statuses close the listing to new applications.
+            </p>
+
+            <section class="hta-section" aria-labelledby="ready">
+                <h2 id="ready" class="h3">Am I ready to adopt?</h2>
+                <p>Tick what is true for you. Your answers stay in this browser; nothing is sent or saved.</p>
+                <div class="hta-meter" data-readiness-meter hidden>
+                    <div class="hta-progress-track" aria-hidden="true"><span class="hta-progress-fill" data-readiness-fill></span></div>
+                    <span class="hta-progress-label" data-readiness-count>0 of @AdoptionGuide.Readiness.Count</span>
+                </div>
+                <form id="readiness" class="hta-checklist" onsubmit="return false">
+                    @foreach (var item in AdoptionGuide.Readiness)
+                    {
+                        <div class="form-check hta-check">
+                            <input class="form-check-input" type="checkbox" id="ready-@item.Id" aria-describedby="why-@item.Id" />
+                            <label class="form-check-label" for="ready-@item.Id">@item.Question</label>
+                            <div class="form-text" id="why-@item.Id">@item.WhyItMatters</div>
+                        </div>
+                    }
+                    <div id="readiness-result" class="alert alert-light" role="status" aria-live="polite">Tick each statement that is true for you.</div>
+                </form>
+            </section>
+        </div>
+
+        <aside class="hta-aside" aria-label="Mascots">
+            <div class="hta-stage" data-mascot-stage data-pose="@steps[0].PoseToken" data-mood="calm">
+                <p class="hta-bubble" data-mascot-cue aria-live="polite">@steps[0].Cue</p>
+                <partial name="_AdoptMascots" />
+                <p class="hta-pet-line" data-pet-line aria-live="polite" hidden>Tap Bantay or Mingming to give them a pat.</p>
             </div>
-        }
-        <div id="readiness-result" class="alert alert-light" role="status" aria-live="polite">Tick each statement that is true for you.</div>
-    </form>
-</section>
+        </aside>
+    </div>
 
-<section class="mb-5" aria-labelledby="care">
-    <h2 id="care" class="h3">Caring for your pet in the Philippines</h2>
-    <div class="row row-cols-1 row-cols-md-2 g-3">
-        @foreach (var tip in AdoptionGuide.CareTips)
-        {
-            <div class="col">
-                <div class="card h-100"><div class="card-body">
+    <section class="hta-section" aria-labelledby="care">
+        <h2 id="care" class="h3">Caring for your pet in the Philippines</h2>
+        <div class="hta-care-grid">
+            @foreach (var tip in AdoptionGuide.CareTips)
+            {
+                <article class="hta-card">
                     <h3 class="h6">@tip.Topic</h3>
                     <p class="mb-0">@tip.Text</p>
-                </div></div>
-            </div>
-        }
-    </div>
-    <p class="small text-muted mt-2">General guidance only; your veterinarian knows your pet best.</p>
-</section>
+                </article>
+            }
+        </div>
+        <p class="small text-muted mt-2">General guidance only; your veterinarian knows your pet best.</p>
+    </section>
 
-<p class="d-flex flex-wrap gap-2">
-    <a asp-controller="Pets" asp-action="Index" class="btn btn-primary">Browse pets</a>
-</p>
+    <section class="hta-cta" aria-labelledby="cta-heading">
+        <div>
+            <h2 id="cta-heading" class="h4 mb-1">Ready to meet them?</h2>
+            <p class="mb-0">Browse pets waiting for a home, then apply for the one that fits yours.</p>
+        </div>
+        <div class="hta-cta-actions">
+            <a asp-controller="Pets" asp-action="Index" class="btn btn-primary">Browse pets</a>
+            @if (signedIn)
+            {
+                <a asp-controller="AdoptionApplications" asp-action="Index" class="btn btn-outline-primary">My applications</a>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Register" class="btn btn-outline-primary">Create an account</a>
+            }
+        </div>
+    </section>
+</div>
 
 @section Scripts {
     <script src="~/js/readiness.js" asp-append-version="true"></script>
+    <script src="~/js/how-to-adopt.js" asp-append-version="true"></script>
 }
