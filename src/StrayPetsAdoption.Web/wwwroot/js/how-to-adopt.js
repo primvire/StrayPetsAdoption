@@ -48,6 +48,18 @@
         return "";
     }
 
+    const PET_NAMES = { dog: "Bantay", cat: "Mingming" };
+
+    /** The line announced when an animal is petted; plain text, so it works with or without motion. */
+    function petLine(animal) {
+        return `${PET_NAMES[animal] || "They"} ${animal === "cat" ? "purrs" : "wags"} happily.`;
+    }
+
+    /** True for the keys that press a button: Enter and Space. */
+    function isPressKey(key) {
+        return key === "Enter" || key === " " || key === "Spacebar";
+    }
+
     /** "auto" when the visitor asked for reduced motion, otherwise "smooth". */
     function scrollBehavior(win) {
         const query = win && typeof win.matchMedia === "function" ? win.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -55,7 +67,7 @@
     }
 
     if (typeof module !== "undefined" && module.exports) {
-        module.exports = { nextStep, stepView, moodFor, readinessCue, scrollBehavior };
+        module.exports = { nextStep, stepView, moodFor, readinessCue, scrollBehavior, petLine, isPressKey };
     }
 
     if (typeof document === "undefined") return;
@@ -125,6 +137,23 @@
         section.classList.add("is-enhanced");
         show(0);
     }
+
+    // Petting: each animal is its own button (role="button" in the SVG). Click and tap arrive as click; Enter and Space
+    // are handled here, as a <g> has no built-in button keys.
+    const petLineEl = document.querySelector("[data-pet-line]");
+    const pet = target => {
+        const animal = target.dataset.pet;
+        if (petLineEl) petLineEl.textContent = petLine(animal);
+    };
+    document.querySelectorAll("[data-pet]").forEach(target => {
+        target.addEventListener("click", () => pet(target));
+        target.addEventListener("keydown", event => {
+            if (!isPressKey(event.key)) return;
+            event.preventDefault(); // Space would otherwise scroll the page
+            pet(target);
+        });
+    });
+    if (petLineEl) petLineEl.hidden = false;
 
     // The readiness checklist (readiness.js) announces each change; the meter and mascots follow it.
     const form = document.getElementById("readiness");

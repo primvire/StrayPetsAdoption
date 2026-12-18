@@ -87,6 +87,7 @@ function page({ reducedMotion = false } = {}) {
         document: {
             querySelector: sel => ({ "[data-stepper]": section, "[data-mascot-stage]": stage, "[data-readiness-meter]": meter })[sel] ?? null,
             getElementById: id => (id === "readiness" ? form : null),
+            querySelectorAll: () => [],
         },
         matchMedia: q => ({ matches: reducedMotion && q === "(prefers-reduced-motion: reduce)" }),
     };
@@ -239,7 +240,7 @@ for (const pose of poses) {
 for (const part of ["hta-dog-tail", "hta-cat-tail", "hta-eye", "hta-dog-paw-front", "hta-cat-paw-front", "hta-dog-head", "hta-cat-head", "hta-heart"]) {
     check(`the SVG has the animated part .${part}`, svg.includes(part));
 }
-check("the SVG is labelled for screen readers", /role="img"/.test(svg) && /<title id="hta-mascots-title">/.test(svg) && /aria-labelledby="hta-mascots-title"/.test(svg));
+check("the SVG is a labelled group, so the animal buttons inside stay reachable", /<svg[^>]*role="group"/.test(svg) && !/role="img"/.test(svg) && /<title id="hta-mascots-title">/.test(svg) && /aria-labelledby="hta-mascots-title"/.test(svg));
 check("the steps are <details>, open without JavaScript", (view.match(/<details class="hta-step-card" open>/g) || []).length === 1 && /@for \(var i = 0; i < steps.Count; i\+\+\)/.test(view));
 check("each step carries its pose and cue", /data-pose="@step.PoseToken"/.test(view) && /data-cue="@step.Cue"/.test(view));
 check("the scripted controls start hidden", ["data-stepper-progress", "data-stepper-nav", "data-stepper-hint", "data-readiness-meter"].every(a => new RegExp(`${a}[^>]*hidden`).test(view)));

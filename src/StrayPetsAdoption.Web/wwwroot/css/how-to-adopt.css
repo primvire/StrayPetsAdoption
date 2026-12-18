@@ -255,6 +255,21 @@
 .hta-dog-ear { transform-origin: 50% 0; }
 .hta-dog, .hta-cat, .hta-dog-head, .hta-cat-head, .hta-dog-body, .hta-cat-body { transform-box: fill-box; transform-origin: 50% 100%; }
 
+/* ---- The animals are the buttons: no box, border, padding or tap highlight, just the drawing. The transparent
+   hit area catches taps between shapes; focus shows by turning the animal's own outline blue. */
+.hta-pet {
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.hta-hit { fill: transparent; stroke: none; stroke-width: 0; pointer-events: all; }
+.hta-pet:focus { outline: none; }
+.hta-pet:focus-visible :is(path, ellipse, circle, rect):not(.hta-hit) { stroke: var(--blue); stroke-width: 3.5; }
+.hta-pet:focus-visible :is(.hta-eye, .hta-dog-nose, .hta-cat-nose) { stroke-width: 0; }
+.hta-pet:focus-visible :is(.hta-dog-tail, .hta-cat-tail) { stroke-width: 7; }
+.hta-pet-line { margin: .5rem 0 .25rem; min-height: 1.5em; color: var(--ink-muted); font-size: .9rem; text-align: center; }
+
 /* Always on (unless reduced motion): a wide wag, a swaying tail, breathing, blinking, a twitching cat ear, a
    flopping dog ear and the cat's curious head tilt. Only transform is animated, so nothing shifts the layout. */
 .hta-dog-tail { animation: hta-wag 1.1s ease-in-out infinite; }
