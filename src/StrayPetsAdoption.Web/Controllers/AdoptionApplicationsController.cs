@@ -12,7 +12,8 @@ namespace StrayPetsAdoption.Web.Controllers;
 [Authorize(Roles = AppRoles.Adopter)]
 public class AdoptionApplicationsController(
     IAdopterApplicationService applications,
-    IPetCatalogService catalog) : Controller
+    IPetCatalogService catalog,
+    Services.Addresses.IPostalCodeHintService? postalCodes = null) : Controller
 {
     private string AdopterId => User.GetUserId()!;
 
@@ -41,6 +42,10 @@ public class AdoptionApplicationsController(
 
         var model = new ApplicationFormViewModel { PetId = petId };
         model.Prefill(await applications.GetPrefillAsync(AdopterId));
+        if (postalCodes is not null)
+        {
+            model.ApplyPostalCodeHint(postalCodes); // only an empty ZIP code; the applicant sees it before submitting
+        }
         return await FormAsync(model);
     }
 

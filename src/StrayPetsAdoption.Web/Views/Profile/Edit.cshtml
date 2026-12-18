@@ -1,10 +1,11 @@
 @model StrayPetsAdoption.Web.ViewModels.Profile.ProfileEditViewModel
+@inject StrayPetsAdoption.Web.Services.Addresses.IPostalCodeHintService PostalCodeHints
 @{
     ViewData["Title"] = "Edit public profile";
 }
 <h1>Edit public profile</h1>
 <p class="text-muted">Everyone can see this page. Your email address and documents are never shown.</p>
-<form asp-action="Edit" method="post" enctype="multipart/form-data" class="col-md-7">
+<form asp-action="Edit" method="post" enctype="multipart/form-data" class="col-md-7" data-postal-hint-url="@Url.Action("PostalCode", "Address")" data-postal-hint-needs-barangay>
     <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 
     <div class="mb-3">
@@ -63,7 +64,8 @@
             <div class="col-sm-4 mb-2">
                 <label asp-for="PostalCode" class="form-label"></label>
                 <input asp-for="PostalCode" class="form-control" inputmode="numeric" maxlength="8" autocomplete="postal-code" data-zip-code aria-describedby="PostalCodeHelp" />
-                <div id="PostalCodeHelp" class="form-text">4 digits. Find yours with the <a href="@StrayPetsAdoption.Web.Services.Addresses.PhilippineZipCode.LocatorUrl" target="_blank" rel="noopener noreferrer">PHLPost ZIP Code Locator</a>.</div>
+                <input type="hidden" asp-for="PostalCodeFromHint" data-postal-hint-state />
+                <partial name="_PostalCodeHint" model="(PostalCodeHints.ForPlace(Model.Region, Model.Province, Model.CityOrMunicipality) is var hint ? (StrayPetsAdoption.Web.Services.Addresses.PostalCodeAdvice.For(Model.PostalCode, Model.PostalCodeFromHint, hint), Model.PostalCodeFromHint) : default)" />
                 <span asp-validation-for="PostalCode" class="text-danger"></span>
             </div>
             <div class="col-sm-6 mb-2">
@@ -113,4 +115,5 @@
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/address-cascade.js" asp-append-version="true"></script>
     <script src="~/js/zip-code.js" asp-append-version="true"></script>
+    <script src="~/js/postal-hint.js" asp-append-version="true"></script>
 }

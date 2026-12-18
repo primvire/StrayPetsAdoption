@@ -46,6 +46,12 @@ public class ApplicationFormViewModel
     [Required(ErrorMessage = PhilippineZipCode.Message), PhilippineZipCode, Display(Name = "ZIP code")]
     public string PostalCode { get; set; } = string.Empty;
 
+    /// <summary>
+    /// True while the ZIP code is one a PHLPost hint filled in and the member has not edited. Posted back with the
+    /// form, so a returned form (validation errors) and the hint script both know a typed code from a suggested one.
+    /// </summary>
+    public bool PostalCodeFromHint { get; set; }
+
     [Display(Name = "Save this address to my profile")]
     public bool SaveToProfile { get; set; }
 
@@ -67,6 +73,18 @@ public class ApplicationFormViewModel
         }
 
         SaveToProfile = !prefill.ProfileHasAddress;
+    }
+
+    /// <summary>
+    /// Fills an empty ZIP code from the PHLPost hint for the prefilled city, marked as from the hint so the member
+    /// sees it is a suggestion and the script may update it if they change the city. A code already there is kept.
+    /// </summary>
+    public void ApplyPostalCodeHint(IPostalCodeHintService hints)
+    {
+        if (PostalCodeAdvice.PrefillEmpty(PostalCode, hints.ForPlace(Region, Province, CityOrMunicipality)) is { } zipCode)
+        {
+            (PostalCode, PostalCodeFromHint) = (zipCode, true);
+        }
     }
 
     /// <summary>Call only when model validation has passed.</summary>

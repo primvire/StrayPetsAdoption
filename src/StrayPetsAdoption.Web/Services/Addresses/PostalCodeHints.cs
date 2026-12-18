@@ -98,3 +98,77 @@ public sealed record PhlPostZipData(string Source, string Retrieved, IReadOnlyDi
 /// <param name="M">City or municipality (PSGC spelling).</param>
 /// <param name="Z">The locator's ZIP code(s) for it.</param>
 public sealed record PhlPostZipPlace(string P, string M, IReadOnlyList<string> Z);
+
+/// <summary>What the hint endpoint returns. <see cref="ZipCode"/> is null when there are several codes to choose from.</summary>
+public sealed record PostalCodeHintResponse(
+    bool Found,
+    string? ZipCode,
+    IReadOnlyList<string> ZipCodes,
+    string? Province,
+    string? CityOrMunicipality,
+    string? Source,
+    string LocatorUrl)
+{
+    public static PostalCodeHintResponse From(PostalCodeHint? hint, string? source) => hint is null
+        ? new(false, null, [], null, null, source, PhilippineZipCode.LocatorUrl)
+        : new(true, hint.ZipCode, hint.ZipCodes, hint.Province, hint.CityOrMunicipality, source, PhilippineZipCode.LocatorUrl);
+}
+
+public enum PostalCodeAdviceKind
+{
+    /// <summary>No hint for this place: leave the field alone.</summary>
+    NoHint,
+
+    /// <summary>The field is empty, or still holds an earlier hint the member never edited: fill in the hint.</summary>
+    Fill,
+
+    /// <summary>The member's code is the one PHLPost lists.</summary>
+    Matches,
+
+    /// <summary>The member typed another code: keep it, and offer the hint to apply if they want.</summary>
+    Suggest,
+
+    /// <summary>PHLPost lists several codes for the place: offer them, fill in none.</summary>
+    Choose,
+}
+
+/// <summary>
+/// What to do with the ZIP code field for a place's hint. The member's own entry always wins: a hint only fills an
+/// empty field or replaces an earlier hint they never edited (<paramref name="currentFromHint"/>), never a code they
+/// typed. wwwroot/js/postal-hint.js mirrors <see cref="For"/>.
+/// </summary>
+public sealed record PostalCodeAdvice(PostalCodeAdviceKind Kind, PostalCodeHint? Hint)
+{
+    public static PostalCodeAdvice For(string? current, bool currentFromHint, PostalCodeHint? hint)
+    {
+        if (hint is null || hint.ZipCodes.Count == 0)
+        {
+            return new(PostalCodeAdviceKind.NoHint, null);
+        }
+
+        var typed = PhilippineZipCode.Normalize(current);
+        if (typed is not null && hint.ZipCodes.Contains(typed))
+        {
+            return new(PostalCodeAdviceKind.Matches, hint);
+        }
+
+        if (hint.ZipCode is null)
+        {
+            return new(PostalCodeAdviceKind.Choose, hint);
+        }
+
+        return typed is null || currentFromHint
+            ? new(PostalCodeAdviceKind.Fill, hint)
+            : new(PostalCodeAdviceKind.Suggest, hint);
+    }
+
+    /// <summary>The code to put in the field for <see cref="PostalCodeAdviceKind.Fill"/>; otherwise null.</summary>
+    public string? FillWith => Kind == PostalCodeAdviceKind.Fill ? Hint!.ZipCode : null;
+
+    /// <summary>
+    /// For a form being opened: the hint's code when the field is empty (and the place has exactly one code),
+    /// otherwise null. A code already there, typed or saved, is never replaced.
+    /// </summary>
+    public static string? PrefillEmpty(string? current, PostalCodeHint? hint) =>
+        string.IsNullOrWhiteSpace(current) ? For(current, currentFromHint: false, hint).FillWith : null;
+}

@@ -14,7 +14,10 @@ namespace StrayPetsAdoption.Web.Controllers;
 /// Members edit only their own profile: the account always comes from the sign-in, never from the request.
 /// </summary>
 [Authorize(Roles = AppRoles.Members)]
-public class ProfileController(IVerificationSubmissionService verification, IUserProfileService profiles) : Controller
+public class ProfileController(
+    IVerificationSubmissionService verification,
+    IUserProfileService profiles,
+    Services.Addresses.IPostalCodeHintService? postalCodes = null) : Controller
 {
     // Above the 10 MB document limit, so a slightly large file gets a message instead of a dropped request.
     private const int MaxRequestBytes = 15 * 1024 * 1024;
@@ -57,7 +60,13 @@ public class ProfileController(IVerificationSubmissionService verification, IUse
             return NotFound();
         }
 
-        return View(ProfileEditViewModel.From(user, profile));
+        var model = ProfileEditViewModel.From(user, profile);
+        if (postalCodes is not null)
+        {
+            model.ApplyPostalCodeHint(postalCodes); // only an empty ZIP code; the member sees it before saving
+        }
+
+        return View(model);
     }
 
     [HttpPost, RequestSizeLimit(MaxAvatarRequestBytes)]

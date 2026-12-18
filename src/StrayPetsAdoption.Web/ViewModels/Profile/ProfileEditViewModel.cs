@@ -47,6 +47,12 @@ public class ProfileEditViewModel
     [PhilippineZipCode, Display(Name = "ZIP code")]
     public string? PostalCode { get; set; }
 
+    /// <summary>
+    /// True while the ZIP code is one a PHLPost hint filled in and the member has not edited. Posted back with the
+    /// form, so a returned form (validation errors) and the hint script both know a typed code from a suggested one.
+    /// </summary>
+    public bool PostalCodeFromHint { get; set; }
+
     [StringLength(30), Display(Name = "Contact number")]
     [RegularExpression("^[+(]?[0-9][0-9 ()-]{5,28}[0-9]$", ErrorMessage = "Enter a valid contact number.")]
     public string? ContactNumber { get; set; }
@@ -72,6 +78,19 @@ public class ProfileEditViewModel
     /// <summary>Display only: changed through shelter verification, never here.</summary>
     [ValidateNever]
     public string? ShelterName { get; private set; }
+
+    /// <summary>
+    /// Fills an empty ZIP code from the PHLPost hint for the saved city, marked as from the hint; see
+    /// <see cref="PostalCodeAdvice.PrefillEmpty"/>. Only once a barangay is chosen: a profile cannot save a ZIP code
+    /// without one, so filling it earlier would stop the member saving an unrelated change.
+    /// </summary>
+    public void ApplyPostalCodeHint(IPostalCodeHintService hints)
+    {
+        if (!string.IsNullOrWhiteSpace(Barangay) && PostalCodeAdvice.PrefillEmpty(PostalCode, hints.ForPlace(Region, Province, CityOrMunicipality)) is { } zipCode)
+        {
+            (PostalCode, PostalCodeFromHint) = (zipCode, true);
+        }
+    }
 
     public static ProfileEditViewModel From(ApplicationUser user, UserProfile? profile)
     {
