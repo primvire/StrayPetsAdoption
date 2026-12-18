@@ -1,0 +1,237 @@
+[
+  {
+    "testId": "NF-01",
+    "name": "NF_NF-01_IdApproved.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-01_IdApproved.png"
+  },
+  {
+    "testId": "NF-01",
+    "name": "NF_NF-01_ModerationEmailsVerified.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-01_ModerationEmailsVerified.png"
+  },
+  {
+    "testId": "NF-02",
+    "name": "NF_NF-02_ConfirmModalOpen.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-02_ConfirmModalOpen.png"
+  },
+  {
+    "testId": "NF-02",
+    "name": "NF_NF-02_AfterConfirmRemoved.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-02_AfterConfirmRemoved.png"
+  },
+  {
+    "testId": "NF-03",
+    "name": "NF_NF-03_MobileDrawerLinks.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-03_MobileDrawerLinks.png"
+  },
+  {
+    "testId": "NF-03",
+    "name": "NF_NF-03_AdminDefaultDashboard.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-03_AdminDefaultDashboard.png"
+  },
+  {
+    "testId": "NF-04",
+    "name": "NF_NF-04_FivHiddenForDog.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-04_FivHiddenForDog.png"
+  },
+  {
+    "testId": "NF-04",
+    "name": "NF_NF-04_ChatHeaderAndInvalidPhoto.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-04_ChatHeaderAndInvalidPhoto.png"
+  },
+  {
+    "testId": "NF-05",
+    "name": "NF_NF-05_InvalidPhotoPreservesDraft.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-05_InvalidPhotoPreservesDraft.png"
+  },
+  {
+    "testId": "NF-05",
+    "name": "NF_NF-05_MakeMainPreservesDraft.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-05_MakeMainPreservesDraft.png"
+  },
+  {
+    "testId": "NF-06",
+    "name": "NF_NF-06_ListingArchivedSuccess.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-06_ListingArchivedSuccess.png"
+  },
+  {
+    "testId": "NF-07",
+    "name": "NF_NF-07_PetMarkedReunited.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-07_PetMarkedReunited.png"
+  },
+  {
+    "testId": "NF-08",
+    "name": "NF_NF-08_DirectApplyReunitedBlocked.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-08_DirectApplyReunitedBlocked.png"
+  },
+  {
+    "testId": "NF-09",
+    "name": "NF_NF-09_ChatInitialLatest200.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-09_ChatInitialLatest200.png"
+  },
+  {
+    "testId": "NF-09",
+    "name": "NF_NF-09_ChatLoadedOlderHistory.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-09_ChatLoadedOlderHistory.png"
+  },
+  {
+    "testId": "NF-10",
+    "name": "NF_NF-10_SortYoungestFirst.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-10_SortYoungestFirst.png"
+  },
+  {
+    "testId": "NF-10",
+    "name": "NF_NF-10_OutOfRangeSortFallback.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-10_OutOfRangeSortFallback.png"
+  },
+  {
+    "testId": "NF-11",
+    "name": "NF_NF-11_SingleTraitPlayful.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-11_SingleTraitPlayful.png"
+  },
+  {
+    "testId": "NF-11",
+    "name": "NF_NF-11_CombinedTraitsNoMatch.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-11_CombinedTraitsNoMatch.png"
+  },
+  {
+    "testId": "NF-12",
+    "name": "NF_NF-12_MyPetsArchivedTab.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-12_MyPetsArchivedTab.png"
+  },
+  {
+    "testId": "NF-12",
+    "name": "NF_NF-12_MyApplicationsRejectedTab.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-12_MyApplicationsRejectedTab.png"
+  },
+  {
+    "testId": "NF-13",
+    "name": "NF_NF-13_AlertMatchEmail.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-13_AlertMatchEmail.png"
+  },
+  {
+    "testId": "NF-13",
+    "name": "NF_NF-13_AlertPaused.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-13_AlertPaused.png"
+  },
+  {
+    "testId": "NF-14",
+    "name": "NF_NF-14_DuplicateAlertRefused.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-14_DuplicateAlertRefused.png"
+  },
+  {
+    "testId": "NF-14",
+    "name": "NF_NF-14_AdminSavedAlertsAccessDenied.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-14_AdminSavedAlertsAccessDenied.png"
+  },
+  {
+    "testId": "NF-15",
+    "name": "NF_NF-15_OwnerReplied.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-15_OwnerReplied.png"
+  },
+  {
+    "testId": "NF-16",
+    "name": "NF_NF-16_QuestionXssEscaped.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-16_QuestionXssEscaped.png"
+  },
+  {
+    "testId": "NF-17",
+    "name": "NF_NF-17_AdopterSharedUpdate.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-17_AdopterSharedUpdate.png"
+  },
+  {
+    "testId": "NF-18",
+    "name": "NF_NF-18_InvalidUpdatePhotoRefused.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-18_InvalidUpdatePhotoRefused.png"
+  },
+  {
+    "testId": "NF-18",
+    "name": "NF_NF-18_NonParticipantPhoto404.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-18_NonParticipantPhoto404.png"
+  },
+  {
+    "testId": "NF-19",
+    "name": "NF_NF-19_PasswordChangedSuccess.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-19_PasswordChangedSuccess.png"
+  },
+  {
+    "testId": "NF-20",
+    "name": "NF_NF-20_WrongCurrentPasswordRejected.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-20_WrongCurrentPasswordRejected.png"
+  },
+  {
+    "testId": "NF-21",
+    "name": "NF_NF-21_EmailChangedSuccess.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-21_EmailChangedSuccess.png"
+  },
+  {
+    "testId": "NF-22",
+    "name": "NF_NF-22_WrongOtpEmailChangeRejected.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-22_WrongOtpEmailChangeRejected.png"
+  },
+  {
+    "testId": "NF-23",
+    "name": "NF_NF-23_AccountDeletedMessage.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-23_AccountDeletedMessage.png"
+  },
+  {
+    "testId": "NF-23",
+    "name": "NF_NF-23_DeletedAccountCannotLogin.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-23_DeletedAccountCannotLogin.png"
+  },
+  {
+    "testId": "NF-24",
+    "name": "NF_NF-24_WrongConfirmationWordRefused.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-24_WrongConfirmationWordRefused.png"
+  },
+  {
+    "testId": "NF-24",
+    "name": "NF_NF-24_AdminDeleteAccessDenied.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-24_AdminDeleteAccessDenied.png"
+  },
+  {
+    "testId": "NF-25",
+    "name": "NF_NF-25_RetentionTestOutput.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-25_RetentionTestOutput.png"
+  },
+  {
+    "testId": "NF-26",
+    "name": "NF_NF-26_ActiveFilterChipsVisible.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-26_ActiveFilterChipsVisible.png"
+  },
+  {
+    "testId": "NF-26",
+    "name": "NF_NF-26_SavedAlertsBreadcrumb.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-26_SavedAlertsBreadcrumb.png"
+  },
+  {
+    "testId": "NF-27",
+    "name": "NF_NF-27_ReorganizedProfileHub.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-27_ReorganizedProfileHub.png"
+  },
+  {
+    "testId": "NF-27",
+    "name": "NF_NF-27_LiveCharCounterUpdated.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-27_LiveCharCounterUpdated.png"
+  },
+  {
+    "testId": "NF-28",
+    "name": "NF_NF-28_PetCardSmoothHoverLiftTiltGlare.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-28_PetCardSmoothHoverLiftTiltGlare.png"
+  },
+  {
+    "testId": "NF-29",
+    "name": "NF_NF-29_ReducedMotionDisabledTilt.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-29_ReducedMotionDisabledTilt.png"
+  },
+  {
+    "testId": "NF-29",
+    "name": "NF_NF-29_NoJsBrowseFullyVisible.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-29_NoJsBrowseFullyVisible.png"
+  },
+  {
+    "testId": "NF-30",
+    "name": "NF_NF-30_BrowseCardBadgeClippingCheck.png",
+    "path": "/Users/arapatmustapha/StrayPetsAdoption/StrayPetsAdoption/QA_NewFeatures_Screenshots/NF_NF-30_BrowseCardBadgeClippingCheck.png"
+  }
+]
