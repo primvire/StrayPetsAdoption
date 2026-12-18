@@ -308,7 +308,7 @@ public class ListingReviewTests : IDisposable
     }
 
     [Fact]
-    public async Task My_pets_tabs_group_drafts_and_listings_in_review()
+    public async Task My_pets_tabs_separate_drafts_from_listings_in_review()
     {
         var rescuer = await _database.AddUserAsync(UserRole.Rescuer);
         await CreateAsync(rescuer, ListingSaveMode.Draft);
@@ -317,10 +317,11 @@ public class ListingReviewTests : IDisposable
 
         await using var db = _database.CreateContext();
         var all = await Manager(db).ListAsync(rescuer.Id);
-        var unposted = Web.ViewModels.Common.StatusTabs.Filter(all, "unposted", Web.ViewModels.Common.StatusTabs.PetGroups, k => $"/MyPets?status={k}", out var tabs);
+        var drafts = Web.ViewModels.Common.StatusTabs.Filter(all, "drafts", Web.ViewModels.Common.StatusTabs.PetGroups, k => $"/MyPets?status={k}", out var tabs);
 
-        Assert.Equal(2, unposted.Count);
-        Assert.Equal(1, tabs.Single(t => t.Key == "open").Count);
+        Assert.Equal([ListingStatus.Draft], drafts.Select(p => p.ListingStatus));
+        Assert.Equal((1, 1, 1, 0), (tabs.Single(t => t.Key == "open").Count, tabs.Single(t => t.Key == "drafts").Count,
+            tabs.Single(t => t.Key == "review").Count, tabs.Single(t => t.Key == "rejected").Count));
     }
 
     // ---- Helpers

@@ -28,7 +28,7 @@ public class StatusTabsTests
             out var tabs);
 
         Assert.Equal([reunited], filtered);
-        Assert.Equal([("All", 5, false), ("Open", 2, false), ("Adopted / Reunited", 1, true), ("Archived", 1, false), ("Drafts & review", 1, false)],
+        Assert.Equal([("All", 5, false), ("Open", 2, false), ("Adopted / Reunited", 1, true), ("Archived", 1, false), ("Drafts", 1, false), ("Pending review", 0, false), ("Rejected", 0, false)],
             tabs.Select(t => (t.Label, t.Count, t.IsActive)).ToArray());
         Assert.Equal("/MyPets", tabs[0].Url);
         Assert.Equal("/MyPets?status=closed", tabs[2].Url);

@@ -167,6 +167,23 @@ check("a returned form keeps the species pill pressed", p.pill("Cat").getAttribu
 check("a returned form keeps its age group and hides the months box for Unknown", p.groupSelect.value === "Kitten" && p.monthsWrap.hidden);
 check("a returned form shows its preview", p.previewText.textContent === "Cat · Kitten · Exact age unknown", p.previewText.textContent);
 
+// A draft may be saved with its months still empty; reopening it (Continue editing) or getting it back with an
+// error keeps every choice and shows the box still to fill in.
+p = page({ species: "Dog", group: "Puppy", info: "Known", months: "" });
+check("a returned draft keeps its species, stage and age information",
+    p.pill("Dog").getAttribute("aria-pressed") === "true" && p.groupSelect.value === "Puppy" && p.radios.find(r => r.checked).value === "Known");
+check("a returned draft shows the empty months box, still required for review", !p.monthsWrap.hidden && p.monthsInput.required && p.monthsInput.value === "");
+check("a returned draft previews an unknown exact age until months are given", p.previewText.textContent === "Dog · Puppy · Exact age unknown", p.previewText.textContent);
+
+p = page({ species: "Other", group: "Young", info: "Estimated", months: "14" });
+check("a returned estimated age keeps its months and relabels the box", p.monthsInput.value === "14" && p.monthsLabel.textContent === "Estimated age (months)");
+check("a returned estimate previews approximately", p.previewText.textContent === "Other · Young · Approximately 1 year 2 months old", p.previewText.textContent);
+
+p = page({ species: "", group: "", info: "Known", months: "" });
+check("a draft with no species yet presses no pill and shows no preview", p.pills.every(x => x.getAttribute("aria-pressed") === "false") && p.preview.hidden);
+check("it offers the general age groups until a species is chosen", same(groups(p.groupSelect), ["Baby", "Young", "Adult", "Senior", "Unknown"]));
+
+p = page({ species: "Cat", group: "Kitten", info: "Unknown", months: "" });
 p.pill("Cat").fire("click");
 check("clicking the chosen pill again changes nothing", p.speciesInput.value === "Cat" && p.groupSelect.value === "Kitten" && !(p.speciesInput.dispatched || []).includes("change"));
 

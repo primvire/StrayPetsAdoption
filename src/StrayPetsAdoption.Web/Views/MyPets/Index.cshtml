@@ -28,11 +28,23 @@
     var saveCounts = ViewData[StrayPetsAdoption.Web.Controllers.MyPetsController.SaveCountsKey] as IReadOnlyDictionary<int, int> ?? new Dictionary<int, int>();
     var tabs = ViewData[StrayPetsAdoption.Web.ViewModels.Common.StatusTabs.ViewDataKey] as IReadOnlyList<StrayPetsAdoption.Web.ViewModels.Common.StatusTab>;
     var hasAnyPets = (tabs?.FirstOrDefault()?.Count ?? Model.Count) > 0;
+    var draftsTab = tabs?.FirstOrDefault(t => t.Key == StrayPetsAdoption.Web.ViewModels.Common.StatusTabs.DraftsKey);
 }
 <p><a asp-action="Create" class="btn btn-butter btn-lg">List a pet</a></p>
 @if (tabs is not null)
 {
     <partial name="_StatusTabs" model="tabs" />
+}
+@if (draftsTab is { Count: > 0, IsActive: false })
+{
+    <div class="alert alert-secondary d-flex flex-wrap align-items-center gap-2" id="drafts-callout" role="status">
+        <span>You have <strong>@draftsTab.Count @(draftsTab.Count == 1 ? "draft" : "drafts")</strong>. Only you can see them until you submit them for review.</span>
+        <a href="@draftsTab.Url" class="btn btn-sm btn-outline-primary">View drafts</a>
+    </div>
+}
+else if (draftsTab is { IsActive: true } && Model.Count > 0)
+{
+    <p class="text-muted" id="drafts-intro">Drafts are private. Continue editing, submit one for review when it is complete, or delete it.</p>
 }
 @if (!hasAnyPets)
 {
@@ -50,7 +62,8 @@ else
         <tbody>
         @foreach (var pet in Model)
         {
-            <tr>
+            var isDraft = pet.ListingStatus == StrayPetsAdoption.Web.Models.Enums.ListingStatus.Draft && !pet.IsArchived;
+            <tr class="@(isDraft ? "is-draft" : "")" data-pet-id="@pet.Id">
                 <td>
                     <a asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id">@pet.Name</a>
                     @if (saveCounts.GetValueOrDefault(pet.Id) is var saves and > 0)
@@ -72,6 +85,14 @@ else
                         {
                             <div class="small text-muted">Reason: @why</div>
                         }
+                        @if (isDraft && pet.MissingForReview() is { Count: > 0 } missing)
+                        {
+                            <div class="small text-muted" data-draft-missing>Still needs @string.Join(", ", missing)</div>
+                        }
+                        else if (isDraft)
+                        {
+                            <div class="small text-success" data-draft-ready>Ready to submit</div>
+                        }
                     }
                     @if (pet.IsArchived)
                     {
@@ -90,12 +111,15 @@ else
                     }
                     @if (!pet.IsArchived)
                     {
-                        <a asp-action="Edit" asp-route-id="@pet.Id">Edit</a>
+                        <a asp-action="Edit" asp-route-id="@pet.Id" class="@(isDraft ? "fw-semibold" : "")">@(isDraft ? "Continue editing" : "Edit")</a>
                         <a asp-action="Photos" asp-route-id="@pet.Id" class="ms-2">Photos</a>
                         @if (pet.ListingStatus is StrayPetsAdoption.Web.Models.Enums.ListingStatus.Draft or StrayPetsAdoption.Web.Models.Enums.ListingStatus.Rejected && !pet.IsRemovedByAdmin)
                         {
                             <form asp-action="Submit" asp-route-id="@pet.Id" method="post" class="d-inline ms-2">
-                                <button type="submit" class="btn btn-link p-0 align-baseline fw-semibold">Submit for review</button>
+                                <button type="submit" class="btn btn-link p-0 align-baseline fw-semibold"
+                                        data-confirm="Submit @pet.Name for review? An administrator checks it before it is posted publicly."
+                                        data-confirm-label="Submit for review"
+                                        data-confirm-style="btn-primary">Submit for review</button>
                             </form>
                         }
                         @if (pet.IsPosted && !pet.IsClosed && !pet.IsRemovedByAdmin)

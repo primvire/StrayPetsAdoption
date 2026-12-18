@@ -108,7 +108,7 @@
                 }
                 @if (!pet.IsArchived)
                 {
-                    <a asp-controller="MyPets" asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-outline-primary">Edit</a>
+                    <a asp-controller="MyPets" asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-outline-primary">@(pet.ListingStatus == ListingStatus.Draft ? "Continue editing" : "Edit")</a>
                     <a asp-controller="MyPets" asp-action="Photos" asp-route-id="@pet.Id" class="btn btn-outline-primary">Photos</a>
                     @if (pet.IsPosted && !pet.IsClosed && !pet.IsRemovedByAdmin)
                     {

@@ -103,7 +103,7 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
             return View(model);
         }
 
-        return RedirectWithMessage(SavedMessage(result));
+        return RedirectWithMessage(SavedMessage(result), DraftsTabIf(result.ListingStatus));
     }
 
     [HttpGet]
@@ -188,8 +188,12 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
 
         return RedirectWithMessage(mode == ListingSaveMode.Keep && result.MissingForReview.Count == 0
             ? (model.Photos.Count > 0 ? "Listing and photos updated." : "Listing updated.")
-            : SavedMessage(result));
+            : SavedMessage(result), DraftsTabIf(result.ListingStatus));
     }
+
+    /// <summary>A saved draft opens the Drafts tab, where it is listed with its actions.</summary>
+    private static string? DraftsTabIf(ListingStatus? status) =>
+        status == ListingStatus.Draft ? StatusTabs.DraftsKey : null;
 
     /// <summary>Sends a draft or rejected listing for an administrator's review.</summary>
     [HttpPost]
@@ -201,7 +205,7 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
             PetSubmitResult.NotFound => NotFound(),
             PetSubmitResult.Unverified => RedirectToVerification(),
             PetSubmitResult.AlreadyPosted => RedirectWithMessage("This listing is already posted."),
-            PetSubmitResult.Incomplete => RedirectWithMessage($"Before this listing can be sent for review, add {JoinMissing(missing)}."),
+            PetSubmitResult.Incomplete => RedirectWithMessage($"Before this listing can be sent for review, add {JoinMissing(missing)}.", StatusTabs.DraftsKey),
             _ => RedirectWithMessage(SubmittedMessage),
         };
     }
@@ -324,9 +328,9 @@ public class MyPetsController(IPetManagementService pets, IDashboardService dash
         return RedirectToAction(nameof(ProfileController.Index), "Profile");
     }
 
-    private RedirectToActionResult RedirectWithMessage(string message)
+    private RedirectToActionResult RedirectWithMessage(string message, string? status = null)
     {
         TempData[TempDataKeys.StatusMessage] = message;
-        return RedirectToAction(nameof(Index));
+        return status is null ? RedirectToAction(nameof(Index)) : RedirectToAction(nameof(Index), new { status });
     }
 }

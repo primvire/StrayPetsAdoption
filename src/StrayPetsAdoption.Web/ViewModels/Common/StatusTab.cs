@@ -11,12 +11,19 @@ public static class StatusTabs
     public const string ViewDataKey = "StatusTabs";
     public const string FilteredAppsKey = "FilteredApplications";
 
+    /// <summary>The My pets tab that shows the author's drafts.</summary>
+    public const string DraftsKey = "drafts";
+
     public static IReadOnlyList<(string Key, string Label, Func<Pet, bool> Match)> PetGroups { get; } =
     [
         ("open", "Open", p => !p.IsArchived && p.IsPosted && !p.IsClosed),
         ("closed", "Adopted / Reunited", p => !p.IsArchived && p.IsClosed),
         ("archived", "Archived", p => p.IsArchived),
-        ("unposted", "Drafts & review", p => !p.IsArchived && !p.IsPosted),
+
+        // Not public yet: only the author sees these (see PetQueryExtensions.PubliclyVisible).
+        (DraftsKey, "Drafts", p => !p.IsArchived && p.ListingStatus == ListingStatus.Draft),
+        ("review", "Pending review", p => !p.IsArchived && p.ListingStatus == ListingStatus.PendingReview),
+        ("rejected", "Rejected", p => !p.IsArchived && p.ListingStatus == ListingStatus.Rejected),
     ];
 
     public static IReadOnlyList<(string Key, string Label, Func<AdoptionApplication, bool> Match)> ApplicationGroups { get; } =

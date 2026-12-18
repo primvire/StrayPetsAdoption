@@ -20,9 +20,11 @@ public class PetManagementService(
     private DateTimeOffset Now => (clock ?? TimeProvider.System).GetUtcNow();
 
     // Owners keep seeing listings an administrator removed, with the moderator's note.
+    // Photos are loaded so drafts can say what they still need before review.
     public async Task<IReadOnlyList<Pet>> ListAsync(string rescuerId) => await db.Pets
         .IncludingRemovedPets()
         .AsNoTracking()
+        .Include(p => p.Photos)
         .Where(p => p.RescuerId == rescuerId)
         .OrderBy(p => p.IsArchived)
         .ThenByDescending(p => p.CreatedAt)
