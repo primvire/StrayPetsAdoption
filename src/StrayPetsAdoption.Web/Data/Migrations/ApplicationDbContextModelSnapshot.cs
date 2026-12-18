@@ -771,6 +771,12 @@ namespace StrayPetsAdoption.Web.Data.Migrations
 
                     b.HasIndex("TargetUserId");
 
+                    b.HasIndex("CreatedAt", "Id")
+                        .IsDescending();
+
+                    b.HasIndex("Action", "CreatedAt", "Id")
+                        .IsDescending(false, true, true);
+
                     b.ToTable("ModerationLogs", null, t =>
                         {
                             t.HasCheckConstraint("CK_ModerationLogs_Action", "[Action] IN (N'UserSuspended', N'UserReinstated', N'ListingEdited', N'ListingRemoved', N'ListingRestored', N'ValidIdApproved', N'ValidIdRejected', N'ShelterApproved', N'ShelterRejected', N'ListingApproved', N'ListingRejected', N'AccountReportReviewed', N'AccountReportDismissed', N'UserWarned', N'HappyTailApproved', N'HappyTailHidden', N'HappyTailFeatured', N'HappyTailUnfeatured')");
