@@ -15,6 +15,11 @@ public class ModerationLogConfiguration : IEntityTypeConfiguration<ModerationLog
         builder.Property(l => l.Action).HasEnumNameConversion();
         builder.Property(l => l.Reason).HasMaxLength(500);
 
+        // The audit log pages newest first, overall or for one action: these let the database seek to a page
+        // instead of sorting the whole table.
+        builder.HasIndex(l => new { l.CreatedAt, l.Id }).IsDescending(true, true);
+        builder.HasIndex(l => new { l.Action, l.CreatedAt, l.Id }).IsDescending(false, true, true);
+
         // The audit trail must outlive everything it describes.
         builder.HasOne(l => l.Admin).WithMany()
             .HasForeignKey(l => l.AdminId)

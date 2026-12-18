@@ -110,8 +110,8 @@ public static class HappyTailDisplay
 
     public static string BadgeClass(HappyTailStatus status) => status switch
     {
-        HappyTailStatus.Published => "bg-success",
-        HappyTailStatus.Hidden => "bg-danger",
-        _ => "bg-warning text-dark",
+        HappyTailStatus.Published => "ht-badge ht-badge--published",
+        HappyTailStatus.Hidden => "ht-badge ht-badge--hidden",
+        _ => "ht-badge ht-badge--pending",
     };
 }
