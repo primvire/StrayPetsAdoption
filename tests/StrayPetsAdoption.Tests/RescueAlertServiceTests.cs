@@ -126,5 +126,27 @@ public class RescueAlertServiceTests : IDisposable
         Assert.NotNull(a2.ResolvedAt);
     }
 
+    [Fact]
+    public async Task ListActive_returns_only_open_and_in_progress_alerts_prioritized_by_urgency()
+    {
+        var rescuer = await _database.AddUserAsync(UserRole.Rescuer);
+
+        await using (var db = _database.CreateContext())
+        {
+            var service = new RescueAlertService(db, new NoPhotoStorage());
+            var low = (await service.CreateAsync(new CreateRescueAlertInput("Dog", RescueAlertUrgency.Low, "Low alert", "Details", "Pasig", null, "Gate", null, null, null), null)).Alert!.Id;
+            var critical = (await service.CreateAsync(new CreateRescueAlertInput("Cat", RescueAlertUrgency.Critical, "Critical alert", "Details", "Quezon City", null, "Gate", null, null, null), null)).Alert!.Id;
+            var closed = (await service.CreateAsync(new CreateRescueAlertInput("Cat", RescueAlertUrgency.Urgent, "Closed alert", "Details", "Manila", null, "Gate", null, null, null), null)).Alert!.Id;
+
+            Assert.True((await service.ClaimAsync(low, rescuer.Id)).Succeeded);
+            Assert.True((await service.ResolveAsync(closed, rescuer.Id, isAdmin: false, RescueAlertStatus.Rescued, "Safe")).Succeeded);
+
+            var active = await service.ListActiveAsync(10);
+            Assert.Equal(2, active.Count);
+            Assert.Equal(critical, active[0].Id);
+            Assert.Equal(low, active[1].Id);
+        }
+    }
+
     public void Dispose() => _database.Dispose();
 }

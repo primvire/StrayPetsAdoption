@@ -1,7 +1,15 @@
+@using StrayPetsAdoption.Web.Identity
+@using StrayPetsAdoption.Web.Models.Common
 @using StrayPetsAdoption.Web.ViewModels.Feed
 @using StrayPetsAdoption.Web.ViewModels.Pets
 @model CommunityRailViewModel
-@if (Model.NeedingFoster.Count > 0)
+@{
+    var rescueAlerts = Model.RescueAlerts ?? [];
+    var isResponder = User.IsInRole(AppRoles.Admin)
+        || ((User.IsInRole(AppRoles.Rescuer) || User.IsInRole(AppRoles.Shelter))
+            && User.HasClaim(c => c.Type == AppClaimTypes.VerifiedBadge));
+}
+@if (Model.NeedingFoster.Count > 0 || rescueAlerts.Count > 0)
 {
     <section class="rail-card" aria-labelledby="rail-foster">
         <div class="rail-card-head">
@@ -9,6 +17,25 @@
             <a class="small" asp-controller="Pets" asp-action="Index" asp-route-Status="NeedsFoster">See all</a>
         </div>
         <ul class="rail-list">
+            @foreach (var alert in rescueAlerts)
+            {
+                <li>
+                    <a class="rail-pet" href="@(isResponder ? Url.Action("Index", "RescueAlerts") : Url.Action("Confirmation", "RescueAlerts", new { id = alert.Id }))">
+                        @if (alert.PhotoUrl is not null)
+                        {
+                            <img src="@alert.PhotoUrl" alt="" width="48" height="48" loading="lazy" />
+                        }
+                        else
+                        {
+                            <span class="rail-pet-placeholder" aria-hidden="true">@FeedDisplay.Icon("alert")</span>
+                        }
+                        <span>
+                            <span class="fw-semibold d-block">@alert.ConditionSummary</span>
+                            <small class="text-muted">Stray report · @alert.Species · @alert.Urgency · @alert.City</small>
+                        </span>
+                    </a>
+                </li>
+            }
             @foreach (var pet in Model.NeedingFoster)
             {
                 <li>

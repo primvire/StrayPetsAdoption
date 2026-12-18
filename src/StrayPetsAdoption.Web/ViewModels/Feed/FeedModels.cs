@@ -11,4 +11,8 @@ namespace StrayPetsAdoption.Web.ViewModels.Feed;
 public record QuickFilter(string Label, string Icon, string Url, bool IsActive, string? Hint = null, string? Tone = null);
 
 /// <summary>The feed's right rail.</summary>
-public record CommunityRailViewModel(IReadOnlyList<Pet> NeedingFoster, IReadOnlyList<FeaturedRescuer> Rescuers, IReadOnlyList<CareTip> Tips);
+public record CommunityRailViewModel(
+    IReadOnlyList<Pet> NeedingFoster,
+    IReadOnlyList<FeaturedRescuer> Rescuers,
+    IReadOnlyList<CareTip> Tips,
+    IReadOnlyList<RescueAlert>? RescueAlerts = null);

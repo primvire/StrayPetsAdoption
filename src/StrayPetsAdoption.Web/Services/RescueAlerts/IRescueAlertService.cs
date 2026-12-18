@@ -33,6 +33,8 @@ public interface IRescueAlertService
 
     Task<IReadOnlyList<RescueAlert>> ListForRespondersAsync(string? city = null, RescueAlertStatus? status = null, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<RescueAlert>> ListActiveAsync(int limit = 10, CancellationToken cancellationToken = default);
+
     Task<RescueAlert?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
     Task<RescueAlertActionResult> ClaimAsync(int id, string responderUserId, CancellationToken cancellationToken = default);

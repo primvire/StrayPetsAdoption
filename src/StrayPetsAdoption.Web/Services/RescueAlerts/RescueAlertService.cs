@@ -94,6 +94,22 @@ public class RescueAlertService(ApplicationDbContext db, IPhotoStorage photos) :
             .ToList();
     }
 
+    public async Task<IReadOnlyList<RescueAlert>> ListActiveAsync(int limit = 10, CancellationToken cancellationToken = default)
+    {
+        var items = await db.RescueAlerts
+            .AsNoTracking()
+            .Where(a => a.Status == RescueAlertStatus.Open || a.Status == RescueAlertStatus.InProgress)
+            .OrderByDescending(a => a.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        return items
+            .OrderBy(a => StatusSortOrder(a.Status))
+            .ThenByDescending(a => a.Urgency)
+            .ThenByDescending(a => a.CreatedAt)
+            .Take(limit)
+            .ToList();
+    }
+
     public Task<RescueAlert?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
         db.RescueAlerts
             .AsNoTracking()

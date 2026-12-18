@@ -165,11 +165,58 @@
     <partial name="_Composer" />
 }
 
+@if (criteria.Status == PetStatus.NeedsFoster && Model.RescueAlerts is { Count: > 0 } strayAlerts)
+{
+    var isResponder = User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Admin)
+        || ((User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Rescuer) || User.IsInRole(StrayPetsAdoption.Web.Models.Common.AppRoles.Shelter))
+            && User.HasClaim(c => c.Type == StrayPetsAdoption.Web.Identity.AppClaimTypes.VerifiedBadge));
+    <section class="feed-card mb-4" aria-labelledby="stray-alerts-heading">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div>
+                <h2 class="h5 mb-0" id="stray-alerts-heading">Stray reports needing help now</h2>
+                <p class="small text-muted mb-0">Community rescue alerts submitted for strays needing urgent foster or rescue.</p>
+            </div>
+            <a asp-controller="RescueAlerts" asp-action="Create" class="btn btn-sm btn-outline-danger rounded-pill">+ Report a stray</a>
+        </div>
+        <div class="row row-cols-1 row-cols-md-2 g-3">
+            @foreach (var alert in strayAlerts)
+            {
+                <div class="col">
+                    <article class="card h-100 border-0 shadow-sm p-3">
+                        @if (!string.IsNullOrWhiteSpace(alert.PhotoUrl))
+                        {
+                            <img src="@alert.PhotoUrl" alt="@alert.Species reported in @alert.City" class="rounded-3 mb-2 w-100" style="height: 160px; object-fit: cover;" loading="lazy" />
+                        }
+                        <div class="d-flex flex-wrap gap-1 mb-2">
+                            <span class="badge bg-danger">@alert.Urgency</span>
+                            <span class="badge bg-light text-dark border">@alert.Species</span>
+                            <span class="badge bg-secondary">@alert.Status</span>
+                        </div>
+                        <h3 class="h6 mb-1">@alert.ConditionSummary</h3>
+                        <p class="small text-muted mb-2">@alert.Description</p>
+                        <div class="small text-muted mt-auto d-flex align-items-center justify-content-between gap-2">
+                            <span>@alert.City@(!string.IsNullOrWhiteSpace(alert.Barangay) ? $", {alert.Barangay}" : "")</span>
+                            @if (isResponder)
+                            {
+                                <a asp-controller="RescueAlerts" asp-action="Index" class="btn btn-sm btn-primary rounded-pill">Respond</a>
+                            }
+                            else
+                            {
+                                <a asp-controller="RescueAlerts" asp-action="Confirmation" asp-route-id="@alert.Id" class="btn btn-sm btn-outline-primary rounded-pill">View alert</a>
+                            }
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    </section>
+}
+
 @if (criteria.SavedOnly && results.TotalCount == 0)
 {
     <div class="feed-card feed-empty"><p class="mb-0">None of your saved pets matches. Tap Save on a pet to keep it here.</p></div>
 }
-else if (results.TotalCount == 0)
+else if (results.TotalCount == 0 && (criteria.Status != PetStatus.NeedsFoster || (Model.RescueAlerts?.Count ?? 0) == 0))
 {
     <div class="feed-card feed-empty">
         <p class="mb-2">No pets match this search.</p>

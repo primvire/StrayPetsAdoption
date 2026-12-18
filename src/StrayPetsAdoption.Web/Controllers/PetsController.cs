@@ -4,8 +4,10 @@ using Microsoft.AspNetCore.RateLimiting;
 using StrayPetsAdoption.Web.Hosting;
 using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Entities;
+using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Pets;
+using StrayPetsAdoption.Web.Services.RescueAlerts;
 using StrayPetsAdoption.Web.Services.SavedPets;
 using StrayPetsAdoption.Web.ViewModels.SavedPets;
 using StrayPetsAdoption.Web.ViewModels.Pets;
@@ -17,7 +19,8 @@ public class PetsController(
     IPetCatalogService catalog,
     ISavedPetService saved,
     IPhilippineAddressDirectory addresses,
-    IPetQuestionService? questions = null) : Controller
+    IPetQuestionService? questions = null,
+    IRescueAlertService? rescueAlerts = null) : Controller
 {
     [HttpGet("/pets")]
     public async Task<IActionResult> Index(PetSearchCriteria criteria)
@@ -40,12 +43,16 @@ public class PetsController(
         var viewerLocation = userId is not null && !User.IsInRole(AppRoles.Admin)
             ? await catalog.ViewerLocationAsync(userId)
             : null;
+        var activeAlerts = criteria.Status == PetStatus.NeedsFoster && rescueAlerts is not null
+            ? await rescueAlerts.ListActiveAsync(12)
+            : [];
         return View(new PetBrowseViewModel(
             criteria,
             results,
             await HeartContext.LoadAsync(saved, User, results.Items.Select(p => p.Id)),
             activeCities,
-            viewerLocation));
+            viewerLocation,
+            activeAlerts));
     }
 
     [HttpGet("/pets/{id:int}")]

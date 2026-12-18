@@ -8,4 +8,5 @@ public record PetBrowseViewModel(
     PagedResult<Pet> Results,
     SavedPets.HeartContext Hearts,
     IReadOnlyList<ActiveCityCount>? ActiveCities = null,
-    ViewerLocation? ViewerLocation = null);
+    ViewerLocation? ViewerLocation = null,
+    IReadOnlyList<RescueAlert>? RescueAlerts = null);
