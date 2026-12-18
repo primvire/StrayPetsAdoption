@@ -1,9 +1,34 @@
+@using StrayPetsAdoption.Web.Models.Enums
+@using StrayPetsAdoption.Web.ViewModels.Pets
 @model StrayPetsAdoption.Web.ViewModels.Pets.OwnerPetFormViewModel
 @* Edit listing: the List a Pet layout, with the listing's photos to manage and more to add on the right. *@
 @{
     ViewData["Title"] = "Edit listing";
 }
-<h1>Edit listing</h1>
+@{
+    var status = Model.ListingStatus ?? ListingStatus.Approved;
+    var unpublished = status != ListingStatus.Approved;
+}
+<h1>Edit listing <span class="badge fs-6 align-middle @PetDisplay.ListingBadgeClass(status)" id="listing-status">@PetDisplay.Name(status)</span></h1>
+@if (status == ListingStatus.Rejected)
+{
+    <div class="alert alert-danger" role="status">
+        An administrator did not approve this listing, so it is not public.
+        @if (Model.RejectionReason is { } reason)
+        {
+            <br /><strong>Reason:</strong> @reason
+        }
+        <br />Make the changes needed, then submit it for review again.
+    </div>
+}
+else if (status == ListingStatus.PendingReview)
+{
+    <div class="alert alert-warning" role="status">This listing is waiting for an administrator's review. Only you can see it until it is approved.</div>
+}
+else if (status == ListingStatus.Draft)
+{
+    <div class="alert alert-secondary" role="status">This is a draft. Only you can see it. Submit it for review when it is ready.</div>
+}
 <form asp-action="Edit" asp-route-id="@Model.PetId" method="post" enctype="multipart/form-data" class="listing-form" data-pet-id="@Model.PetId">
     <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
     <input type="hidden" asp-for="RowVersion" />
@@ -21,8 +46,21 @@
                 <label asp-for="FosterNeeded" class="form-check-label"></label>
             </div>
         </div>
-        <div class="listing-actions">
-            <button type="submit" class="btn btn-butter btn-lg px-5">Save</button>
+        <div class="listing-actions flex-wrap">
+            @if (!unpublished)
+            {
+                <button type="submit" class="btn btn-butter btn-lg px-5">Save</button>
+            }
+            else if (status == ListingStatus.PendingReview)
+            {
+                <button type="submit" name="Intent" value="@OwnerPetFormViewModel.SubmitIntent" class="btn btn-butter btn-lg px-4">Save and keep in review</button>
+                <button type="submit" name="Intent" value="@OwnerPetFormViewModel.DraftIntent" class="btn btn-outline-primary btn-lg" formnovalidate>Move back to draft</button>
+            }
+            else
+            {
+                <button type="submit" name="Intent" value="@OwnerPetFormViewModel.SubmitIntent" class="btn btn-butter btn-lg px-4">Submit for review</button>
+                <button type="submit" name="Intent" value="@OwnerPetFormViewModel.DraftIntent" class="btn btn-outline-primary btn-lg" formnovalidate>Save draft</button>
+            }
             <a asp-action="Index" class="btn btn-link btn-lg">Cancel</a>
         </div>
     </div>
@@ -43,4 +81,5 @@
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/address-cascade.js" asp-append-version="true"></script>
     <script src="~/js/photo-picker.js" asp-append-version="true"></script>
+    <script src="~/js/pet-form.js" asp-append-version="true"></script>
 }

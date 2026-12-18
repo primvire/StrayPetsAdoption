@@ -117,6 +117,32 @@
         </select>
         <button type="submit" class="btn btn-primary">Search</button>
     </form>
+    @{
+        var homeCities = Model.ActiveCities ?? [];
+    }
+    @if (homeCities.Count > 0 || Model.ViewerLocation is not null)
+    {
+        <div class="home-city-chips" aria-label="Browse pets by active city">
+            @if (Model.ViewerLocation is { } myLoc)
+            {
+                <a class="chip city-chip city-chip-near" asp-controller="Pets" asp-action="Index"
+                   asp-route-Region="@myLoc.Region" asp-route-Province="@myLoc.Province" asp-route-CityOrMunicipality="@myLoc.CityOrMunicipality"
+                   data-near-my-city>
+                    @FeedDisplay.Icon("pin", cssClass: "icon icon-xs")
+                    <span>Near my city · @myLoc.CityOrMunicipality</span>
+                </a>
+            }
+            @foreach (var city in homeCities)
+            {
+                <a class="chip city-chip" asp-controller="Pets" asp-action="Index"
+                   asp-route-Region="@city.Region" asp-route-Province="@city.Province" asp-route-CityOrMunicipality="@city.CityOrMunicipality"
+                   data-city-chip="@city.CityOrMunicipality">
+                    <span>@city.CityOrMunicipality</span>
+                    <span class="city-chip-count">@city.OpenPets</span>
+                </a>
+            }
+        </div>
+    }
 </section>
 
 <section class="pet-band scallop-top scallop-bottom" aria-labelledby="band-title">
@@ -144,7 +170,7 @@
                             <div class="band-body">
                                 <a class="band-name stretched-link" asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id">@pet.Name</a>
                                 <span>@pet.Species@(pet.Breed is null ? "" : $", {pet.Breed}")</span>
-                                <span>@PetDisplay.Age(pet.AgeMonths)</span>
+                                <span>@StrayPetsAdoption.Web.Services.Pets.PetAge.AgeText(pet)</span>
                                 <span class="badge @PetDisplay.BadgeClass(pet.Status) mt-1">@PetDisplay.Name(pet.Status)</span>
                             </div>
                         </li>

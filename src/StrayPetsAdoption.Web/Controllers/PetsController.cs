@@ -22,13 +22,30 @@ public class PetsController(
     [HttpGet]
     public async Task<IActionResult> Index(PetSearchCriteria criteria)
     {
+        if (!Enum.IsDefined(criteria.Sort))
+        {
+            criteria.Sort = PetSortOrder.Newest;
+        }
+
+        ModelState.Remove(nameof(criteria.Sort));
+
         if (ModelState.IsValid && !criteria.NormalizeLocation(addresses))
         {
             ModelState.AddModelError(nameof(criteria.CityOrMunicipality), PetSearchCriteria.LocationMismatch);
         }
 
-        var results = ModelState.IsValid ? await catalog.SearchAsync(criteria, User.GetUserId()) : PagedResult<Pet>.Empty;
-        return View(new PetBrowseViewModel(criteria, results, await HeartContext.LoadAsync(saved, User, results.Items.Select(p => p.Id))));
+        var userId = User.GetUserId();
+        var results = ModelState.IsValid ? await catalog.SearchAsync(criteria, userId) : PagedResult<Pet>.Empty;
+        var activeCities = await catalog.ActiveCitiesAsync();
+        var viewerLocation = userId is not null && !User.IsInRole(AppRoles.Admin)
+            ? await catalog.ViewerLocationAsync(userId)
+            : null;
+        return View(new PetBrowseViewModel(
+            criteria,
+            results,
+            await HeartContext.LoadAsync(saved, User, results.Items.Select(p => p.Id)),
+            activeCities,
+            viewerLocation));
     }
 
     [HttpGet]
@@ -44,6 +61,7 @@ public class PetsController(
         // Anonymous visitors see the action too; it sends them to log in first.
         var isOwner = userId is not null && pet.RescuerId == userId;
         var canApply = !isOwner
+            && pet.IsPosted
             && !pet.IsClosed
             && (userId is null || User.IsInRole(AppRoles.Adopter));
 

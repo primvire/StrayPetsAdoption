@@ -6,6 +6,7 @@ using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Notifications;
 using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.Services.Photos;
+using StrayPetsAdoption.Web.Services.SavedPets;
 
 namespace StrayPetsAdoption.Web.Services.Moderation;
 
@@ -13,10 +14,58 @@ public class ListingModerationService(
     ApplicationDbContext db,
     IPhotoStorage photos,
     IPhilippineAddressDirectory addresses,
-    IAdoptionNotifier notifier)
+    IAdoptionNotifier notifier,
+    TimeProvider? clock = null,
+    ISavedSearchAlertService? alerts = null)
     : IListingModerationService
 {
     private const int PageSize = 25;
+
+    public const string ApprovedLogReason = "Listing approved for public view.";
+
+    public const string RejectedLogReason = "Listing not approved.";
+
+    private DateTimeOffset Now => (clock ?? TimeProvider.System).GetUtcNow();
+
+    public async Task<PagedResult<Pet>> ReviewQueueAsync(int pageNumber) => await db.Pets
+        .IncludingRemovedPets()
+        .AsNoTracking()
+        .Include(p => p.Rescuer)
+        .Where(p => p.ListingStatus == ListingStatus.PendingReview && !p.IsArchived && !p.IsRemovedByAdmin)
+        .OrderBy(p => p.SubmittedForReviewAt) // oldest first: first come, first reviewed
+        .ThenBy(p => p.Id)
+        .ToPagedResultAsync(pageNumber, PageSize);
+
+    public async Task<ModerationResult> ApproveAsync(int petId, string adminId)
+    {
+        var now = Now;
+        var result = await ChangeAsync(
+            petId, adminId, ApprovedLogReason, ModerationAction.ListingApproved, rowVersion: null,
+            pet => !pet.IsArchived && !pet.IsRemovedByAdmin && pet.MissingForReview().Count == 0 && pet.TryApproveListing(adminId, now));
+
+        if (result == ModerationResult.Success && alerts is not null)
+        {
+            try
+            {
+                await alerts.NotifyMatchingAsync(petId);
+            }
+            catch
+            {
+                // Email alerts must never undo an approval.
+            }
+        }
+
+        return result;
+    }
+
+    public Task<ModerationResult> RejectAsync(int petId, string adminId, string? reason)
+    {
+        var now = Now;
+        var cleaned = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        return ChangeAsync(
+            petId, adminId, cleaned ?? RejectedLogReason, ModerationAction.ListingRejected, rowVersion: null,
+            pet => !pet.IsArchived && pet.TryRejectListing(adminId, now, cleaned));
+    }
 
     public async Task<PagedResult<Pet>> SearchAsync(string? search, bool removedOnly, int pageNumber)
     {

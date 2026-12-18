@@ -1,0 +1,66 @@
+@using StrayPetsAdoption.Web.Services.Pets
+@model PagedResult<Pet>
+@*
+    The listing review queue: every listing sent for review, oldest first. Approve posts it publicly at once;
+    Reject keeps it private with an optional reason the owner sees. Inspect opens the full listing first.
+*@
+@{
+    ViewData["Title"] = "Listings to review";
+}
+<h1>Listings to review</h1>
+<p class="text-muted">New and resubmitted listings stay off public pages until you approve them. Inspect a listing to see its photos and full story.</p>
+@if (Model.Items.Count == 0)
+{
+    <p id="review-empty">No listings are waiting for review.</p>
+}
+else
+{
+    <div class="table-responsive">
+    <table class="table align-middle" id="review-queue">
+        <thead><tr><th>Pet</th><th>Owner</th><th>Sent</th><th class="text-end">Decision</th></tr></thead>
+        <tbody>
+        @foreach (var pet in Model.Items)
+        {
+            var missing = pet.MissingForReview();
+            <tr>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@pet.Id" class="fw-semibold">@pet.Name</a>
+                    <div class="small text-muted">@PetAge.Describe(pet) · @pet.Location</div>
+                </td>
+                <td>@pet.Rescuer?.FullName<div class="small text-muted">@pet.Rescuer?.Email</div></td>
+                <td class="small">@pet.SubmittedForReviewAt?.LocalDateTime.ToString("MMM d, yyyy h:mm tt")</td>
+                <td class="text-end">
+                    <div class="d-flex flex-wrap gap-2 justify-content-end align-items-center">
+                        <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-outline-primary btn-sm">Inspect</a>
+                        <form asp-action="Approve" asp-route-id="@pet.Id" method="post" class="d-inline"
+                              data-confirm="Approve @pet.Name and post the listing publicly?" data-confirm-label="Approve" data-confirm-style="btn-success">
+                            <button type="submit" class="btn btn-success btn-sm" disabled="@(missing.Count > 0)"
+                                    title="@(missing.Count > 0 ? $"Still needs {string.Join(", ", missing)}" : "Post this listing publicly")">Approve</button>
+                        </form>
+                        <form asp-action="Reject" asp-route-id="@pet.Id" method="post" class="d-inline-flex gap-1"
+                              data-confirm="Reject @pet.Name? The listing stays off public pages." data-confirm-label="Reject" data-confirm-style="btn-danger">
+                            <input name="Reason" maxlength="500" class="form-control form-control-sm" placeholder="Reason (optional)" aria-label="Reason for rejecting @pet.Name" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="d-flex gap-3" aria-label="Pages">
+            @if (Model.PageNumber > 1)
+            {
+                <a asp-action="Review" asp-route-pageNumber="@(Model.PageNumber - 1)">Previous</a>
+            }
+            <span>Page @Model.PageNumber of @Model.TotalPages</span>
+            @if (Model.PageNumber < Model.TotalPages)
+            {
+                <a asp-action="Review" asp-route-pageNumber="@(Model.PageNumber + 1)">Next</a>
+            }
+        </nav>
+    }
+}

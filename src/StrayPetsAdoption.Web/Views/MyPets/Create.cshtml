@@ -1,3 +1,4 @@
+@using StrayPetsAdoption.Web.ViewModels.Pets
 @model StrayPetsAdoption.Web.ViewModels.Pets.OwnerPetFormViewModel
 @*
     List a Pet, laid out as in the wireframe: the pet's details on the left with Save and Cancel under them, the
@@ -7,6 +8,7 @@
     ViewData["Title"] = "List a Pet";
 }
 <h1>List a Pet</h1>
+<p class="text-muted">Save a draft any time and finish it later. When you send it for review, an administrator checks it before it is posted publicly.</p>
 <form asp-action="Create" method="post" enctype="multipart/form-data" class="listing-form">
     <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
     <div class="listing-grid">
@@ -23,8 +25,10 @@
                 <label asp-for="FosterNeeded" class="form-check-label"></label>
             </div>
         </div>
-        <div class="listing-actions">
-            <button type="submit" class="btn btn-butter btn-lg px-5">Save</button>
+        <div class="listing-actions flex-wrap">
+            <button type="submit" name="Intent" value="@OwnerPetFormViewModel.SubmitIntent" class="btn btn-butter btn-lg px-4">Submit for review</button>
+            @* formnovalidate: a draft may be incomplete, so the browser does not block it; the server still checks it. *@
+            <button type="submit" name="Intent" value="@OwnerPetFormViewModel.DraftIntent" class="btn btn-outline-primary btn-lg" formnovalidate>Save as draft</button>
             <a asp-action="Index" class="btn btn-link btn-lg">Cancel</a>
         </div>
     </div>
@@ -33,4 +37,5 @@
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/address-cascade.js" asp-append-version="true"></script>
     <script src="~/js/photo-picker.js" asp-append-version="true"></script>
+    <script src="~/js/pet-form.js" asp-append-version="true"></script>
 }

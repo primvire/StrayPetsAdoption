@@ -35,6 +35,14 @@ public static class PetDisplay
         _ => "bg-secondary",
     };
 
+    public static string ListingBadgeClass(ListingStatus status) => status switch
+    {
+        ListingStatus.Draft => "bg-secondary",
+        ListingStatus.PendingReview => "bg-warning text-dark",
+        ListingStatus.Rejected => "bg-danger",
+        _ => "bg-success",
+    };
+
     /// <summary>An enum value's [Display] name, or its own name.</summary>
     public static string Name<T>(T value)
         where T : struct, Enum =>

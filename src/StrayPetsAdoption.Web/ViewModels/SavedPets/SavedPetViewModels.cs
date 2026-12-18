@@ -2,6 +2,7 @@ using System.Security.Claims;
 using StrayPetsAdoption.Web.Controllers;
 using StrayPetsAdoption.Web.Models.Common;
 using StrayPetsAdoption.Web.Models.Entities;
+using StrayPetsAdoption.Web.Services.Pets;
 using StrayPetsAdoption.Web.Models.Enums;
 using StrayPetsAdoption.Web.Services.SavedPets;
 using StrayPetsAdoption.Web.ViewModels.Pets;
@@ -45,7 +46,13 @@ public record HeartContext(string? ViewerId, bool CanSave, IReadOnlySet<int> Sav
 }
 
 /// <param name="SavedStrip">The member's most recently saved pets, for "Continue reviewing".</param>
-public record HomeViewModel(IReadOnlyList<Pet> Latest, IReadOnlyList<Pet> SavedStrip, int SavedCount, HeartContext Hearts);
+public record HomeViewModel(
+    IReadOnlyList<Pet> Latest,
+    IReadOnlyList<Pet> SavedStrip,
+    int SavedCount,
+    HeartContext Hearts,
+    IReadOnlyList<ActiveCityCount>? ActiveCities = null,
+    ViewerLocation? ViewerLocation = null);
 
 /// <param name="TotalSaves">Saves by active members across the rescuer's public listings.</param>
 public record RescuerPetsViewModel(string RescuerId, IReadOnlyList<Pet> Pets, HeartContext Hearts, int TotalSaves);
@@ -127,7 +134,7 @@ public static class SavedPetDisplay
 
         var lines = new List<string> { $"My saved pets open for adoption ({pets.Count}):", string.Empty };
         lines.AddRange(pets.Select((p, i) =>
-            $"{i + 1}. {p.Name} - {p.Species}, {PetDisplay.Age(p.AgeMonths)}, {p.Sex}, {p.Location}{Environment.NewLine}   {baseUrl.TrimEnd('/')}/Pets/Details/{p.Id}"));
+            $"{i + 1}. {p.Name} - {Services.Pets.PetAge.Describe(p)}, {p.Sex}, {p.Location}{Environment.NewLine}   {baseUrl.TrimEnd('/')}/Pets/Details/{p.Id}"));
         return string.Join(Environment.NewLine, lines);
     }
 }

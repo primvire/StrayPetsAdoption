@@ -22,6 +22,7 @@
   <!-- The PSGC address list, read at startup. -->
   <ItemGroup>
     <None Update="Data/Psgc/psgc.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="wwwroot/images/furever-email-avatar.png" LogicalName="StrayPetsAdoption.Web.EmailAvatar.png" />
   </ItemGroup>
 
   <!-- User uploads are runtime data, not build-time static assets. -->

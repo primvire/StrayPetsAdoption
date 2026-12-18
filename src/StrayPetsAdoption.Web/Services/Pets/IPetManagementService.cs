@@ -21,13 +21,22 @@ public interface IPetManagementService
     /// the main photo. Every photo is checked first: if any is refused, nothing is saved. The location must come from
     /// the PSGC lists.
     /// </summary>
+    /// <remarks>
+    /// The listing is never public at once: <see cref="ListingSaveMode.Draft"/> keeps it as a draft (photos and
+    /// location may be missing) and <see cref="ListingSaveMode.Submit"/> sends it for an administrator's review.
+    /// </remarks>
     Task<PetSaveResult> CreateAsync(
-        string rescuerId, PetDetails details, IReadOnlyList<IFormFile> photos, int primaryIndex = 0, bool fosterNeeded = false);
+        string rescuerId, PetDetails details, IReadOnlyList<IFormFile> photos, int primaryIndex = 0, bool fosterNeeded = false,
+        ListingSaveMode mode = ListingSaveMode.Submit);
 
     /// <summary>Fails with a conflict when the listing changed after <paramref name="rowVersion"/> was read. New photos are checked before any change is saved.</summary>
+    /// <remarks><paramref name="mode"/> applies only to unpublished listings; an approved listing stays approved.</remarks>
     Task<PetSaveResult> UpdateAsync(
         int petId, string rescuerId, PetDetails details, byte[] rowVersion, bool fosterNeeded = false,
-        IReadOnlyList<IFormFile>? newPhotos = null);
+        IReadOnlyList<IFormFile>? newPhotos = null, ListingSaveMode mode = ListingSaveMode.Keep);
+
+    /// <summary>Sends a draft or rejected listing for review, if it is complete.</summary>
+    Task<(PetSubmitResult Result, IReadOnlyList<string> Missing)> SubmitForReviewAsync(int petId, string rescuerId);
 
     /// <summary>Adds photos at the end of the gallery, up to <see cref="Pet.MaxPhotos"/> in all; all or none.</summary>
     Task<PhotoChangeResult> AddPhotosAsync(int petId, string rescuerId, IReadOnlyList<IFormFile> files);

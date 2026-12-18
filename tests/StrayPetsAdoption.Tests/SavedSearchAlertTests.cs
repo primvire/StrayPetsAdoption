@@ -64,7 +64,7 @@ public class SavedSearchAlertTests : IDisposable
     }
 
     [Fact]
-    public async Task Creating_matching_pet_notifies_active_matching_subscribers_once_and_skips_owner_paused_and_suspended()
+    public async Task Approving_matching_pet_notifies_active_matching_subscribers_once_and_skips_owner_paused_and_suspended()
     {
         var rescuer = await _database.AddUserAsync(UserRole.Rescuer);
         var subscriber = await _database.AddUserAsync(UserRole.Adopter);
@@ -102,7 +102,7 @@ public class SavedSearchAlertTests : IDisposable
                 new StubPhotos(),
                 TestDatabase.Addresses,
                 _database.Notifier,
-                Alerts(createDb));
+                _database.Clock);
 
             var details = new PetDetails(
                 "Tala",
@@ -126,6 +126,14 @@ public class SavedSearchAlertTests : IDisposable
 
             var saved = await pets.CreateAsync(rescuer.Id, details, [new FakeFile(fileName: "cat.jpg")]);
             Assert.NotNull(saved.PetId);
+
+            // Nobody hears about a listing until an administrator approves it.
+            Assert.Empty(_database.Notifier.SavedSearchMatches);
+            Assert.Equal(0, await Alerts(createDb).NotifyMatchingAsync(saved.PetId!.Value));
+
+            var moderation = new Web.Services.Moderation.ListingModerationService(
+                createDb, new StubPhotos(), TestDatabase.Addresses, _database.Notifier, _database.Clock, Alerts(createDb));
+            Assert.Equal(Web.Services.Moderation.ModerationResult.Success, await moderation.ApproveAsync(saved.PetId!.Value, _database.Admin.Id));
 
             var match = Assert.Single(_database.Notifier.SavedSearchMatches);
             Assert.Equal((saved.PetId!.Value, subscriber.Id), (match.PetId, match.UserId));

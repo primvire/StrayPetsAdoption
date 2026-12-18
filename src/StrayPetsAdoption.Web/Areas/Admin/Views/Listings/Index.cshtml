@@ -3,6 +3,7 @@
     ViewData["Title"] = "Listings";
 }
 <h1>Listings</h1>
+<p><a asp-action="Review" class="btn btn-outline-primary">Review queue: listings waiting for approval</a></p>
 <form method="get" class="d-flex gap-2 mb-3">
     <input name="search" value="@Model.Search" class="form-control w-auto" placeholder="Pet, description or owner email" aria-label="Search" />
     <label class="form-check-label align-self-center"><input type="checkbox" name="removedOnly" value="true" checked="@Model.Flagged" /> Removed only</label>
@@ -18,7 +19,7 @@
             <td>@pet.Name</td>
             <td>@pet.Rescuer?.Email</td>
             <td>@pet.Status</td>
-            <td>@(pet.IsRemovedByAdmin ? "Removed" : pet.IsArchived ? "Archived" : pet.Rescuer!.IsSuspended ? "Hidden (owner suspended)" : "Public")</td>
+            <td>@(pet.IsRemovedByAdmin ? "Removed" : pet.IsArchived ? "Archived" : !pet.IsPosted ? StrayPetsAdoption.Web.ViewModels.Pets.PetDisplay.Name(pet.ListingStatus) : pet.Rescuer!.IsSuspended ? "Hidden (owner suspended)" : "Public")</td>
             <td><a asp-action="Edit" asp-route-id="@pet.Id">Inspect</a></td>
         </tr>
     }

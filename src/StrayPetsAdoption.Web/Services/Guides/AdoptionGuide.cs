@@ -19,7 +19,7 @@ public static class AdoptionGuide
         new("Find a pet",
             "Browse pets by species, age, size, sex and location. Read each pet's story, health and personality, and look for the Verified badge on the rescuer or shelter."),
         new("Apply",
-            "Tell the rescuer about your home, the people and pets in it, and why you want to adopt. You can apply for more than one pet, and cancel while an application is pending."),
+            "Tell the rescuer about your home, the people and pets in it, and why you want to adopt. You can still apply for a Pending pet while earlier applications are reviewed, apply for multiple pets, and cancel while pending."),
         new("Wait for the decision",
             "The rescuer reviews applications and may contact you. You get an email when they decide, and can follow every application under My applications."),
         new("Arrange the handover in the chat",

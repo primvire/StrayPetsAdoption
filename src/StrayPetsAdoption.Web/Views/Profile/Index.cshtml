@@ -147,7 +147,11 @@
                         @(user.Role == UserRole.Adopter
                             ? "You can apply to adopt once your ID is approved."
                             : user.Role == UserRole.Shelter
-                                ? "You can list pets once your ID and shelter certificate are approved."
+                                ? (user.IdVerificationStatus == IdVerificationStatus.Approved
+                                    ? "Your valid ID is approved. You can list pets once your shelter certificate is also approved."
+                                    : user.ShelterVerificationStatus == ShelterVerificationStatus.Approved
+                                        ? "Your shelter certificate is approved. You can list pets once your valid ID is also approved."
+                                        : "You can list pets once your ID and shelter certificate are approved.")
                                 : "You can list pets once your ID is approved.")
                     </p>
                 }
@@ -158,7 +162,7 @@
                         <partial name="_QaNotice" />
                         <label for="ValidId" class="form-label">Upload a valid government ID</label>
                         <input type="file" id="ValidId" name="ValidId" required class="form-control" accept="image/jpeg,image/png,image/webp" />
-                        <div class="form-text">JPEG, PNG or WebP, up to 10 MB. Only administrators can see it.</div>
+                        <div class="form-text">JPEG, PNG or WebP, up to 10 MB. Only administrators can see it; reviewed IDs are automatically deleted 30 days after review.</div>
                         <button type="submit" class="btn btn-primary mt-2">Submit ID</button>
                     </form>
                 }
@@ -196,7 +200,7 @@
                             <div class="mb-2">
                                 <label for="ShelterCertificate" class="form-label">Shelter certificate</label>
                                 <input type="file" id="ShelterCertificate" name="ShelterCertificate" required class="form-control" accept="application/pdf,image/jpeg,image/png,image/webp" />
-                                <div class="form-text">SEC/DTI Registration, Mayor's/Business Permit or BAI Animal Facility Registration. PDF, JPEG, PNG or WebP, up to 10 MB.</div>
+                                <div class="form-text">SEC/DTI Registration, Mayor's/Business Permit or BAI Animal Facility Registration. PDF, JPEG, PNG or WebP, up to 10 MB. Rejected certificates are deleted 30 days after review; approved certificates remain on record.</div>
                             </div>
                             <button type="submit" class="btn btn-primary">Submit shelter documents</button>
                         </form>

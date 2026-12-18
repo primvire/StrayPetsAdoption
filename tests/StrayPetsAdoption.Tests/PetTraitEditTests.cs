@@ -89,6 +89,14 @@ public class PetTraitEditTests : IDisposable
         Assert.Equal(names.Count, names.Distinct().Count());
         Assert.DoesNotContain(names, n => n.Contains("cat", StringComparison.OrdinalIgnoreCase) || n.Contains("dog", StringComparison.OrdinalIgnoreCase));
         Assert.Contains("Lap pet", names);
+        Assert.Contains("Loyal", names);
+        Assert.Contains("Protective", names);
+        Assert.Contains("Gentle", names);
+        Assert.Contains("Friendly", names);
+        Assert.Contains("Obedient", names);
+        Assert.Contains("Food-motivated", names);
+        Assert.Contains("Clingy", names);
+        Assert.Contains("Easily startled", names);
     }
 
     private async Task<Web.Models.Entities.Pet> PetWithTraitsAsync(Web.Models.Entities.ApplicationUser rescuer, PersonalityTraits traits)

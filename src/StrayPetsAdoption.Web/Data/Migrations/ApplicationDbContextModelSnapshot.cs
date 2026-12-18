@@ -635,7 +635,7 @@ namespace StrayPetsAdoption.Web.Data.Migrations
 
                     b.ToTable("ModerationLogs", null, t =>
                         {
-                            t.HasCheckConstraint("CK_ModerationLogs_Action", "[Action] IN (N'UserSuspended', N'UserReinstated', N'ListingEdited', N'ListingRemoved', N'ListingRestored', N'ValidIdApproved', N'ValidIdRejected', N'ShelterApproved', N'ShelterRejected')");
+                            t.HasCheckConstraint("CK_ModerationLogs_Action", "[Action] IN (N'UserSuspended', N'UserReinstated', N'ListingEdited', N'ListingRemoved', N'ListingRestored', N'ValidIdApproved', N'ValidIdRejected', N'ShelterApproved', N'ShelterRejected', N'ListingApproved', N'ListingRejected')");
                         });
                 });
 
@@ -647,7 +647,21 @@ namespace StrayPetsAdoption.Web.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("AgeMonths")
+                    b.Property<string>("AgeGroup")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasDefaultValue("Unknown");
+
+                    b.Property<string>("AgeInformation")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasDefaultValue("Known");
+
+                    b.Property<int?>("AgeMonths")
                         .HasColumnType("int");
 
                     b.Property<string>("Breed")
@@ -685,6 +699,20 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.Property<bool>("IsSpayedNeutered")
                         .HasColumnType("bit");
 
+                    b.Property<DateTimeOffset?>("ListingReviewedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ListingReviewedById")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ListingStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasDefaultValue("Approved");
+
                     b.Property<string>("Location")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -717,6 +745,10 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                     b.Property<string>("Region")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("RescuerId")
                         .IsRequired()
@@ -753,6 +785,9 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
+                    b.Property<DateTimeOffset?>("SubmittedForReviewAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("datetimeoffset");
 
@@ -771,13 +806,21 @@ namespace StrayPetsAdoption.Web.Data.Migrations
 
                     b.HasIndex("Species");
 
+                    b.HasIndex("ListingStatus", "SubmittedForReviewAt");
+
                     b.HasIndex("IsRemovedByAdmin", "Status", "CreatedAt");
 
                     b.ToTable("Pets", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Pets_AgeGroup", "[AgeGroup] IN (N'Unknown', N'Puppy', N'Kitten', N'Baby', N'Young', N'Adult', N'Senior')");
+
+                            t.HasCheckConstraint("CK_Pets_AgeInformation", "[AgeInformation] IN (N'Known', N'Estimated', N'Unknown')");
+
                             t.HasCheckConstraint("CK_Pets_AgeMonths", "[AgeMonths] >= 0");
 
                             t.HasCheckConstraint("CK_Pets_FivFelvStatus", "[FivFelvStatus] IN (N'NotTested', N'Negative', N'Positive')");
+
+                            t.HasCheckConstraint("CK_Pets_ListingStatus", "[ListingStatus] IN (N'Draft', N'PendingReview', N'Approved', N'Rejected')");
 
                             t.HasCheckConstraint("CK_Pets_Sex", "[Sex] IN (N'Male', N'Female', N'Unknown')");
 
@@ -786,6 +829,8 @@ namespace StrayPetsAdoption.Web.Data.Migrations
                             t.HasCheckConstraint("CK_Pets_Species", "[Species] IN (N'Dog', N'Cat', N'Other')");
 
                             t.HasCheckConstraint("CK_Pets_Status", "[Status] IN (N'Available', N'Pending', N'Adopted', N'NeedsFoster', N'Reunited')");
+
+                            t.HasCheckConstraint("CK_Pets_UnknownAgeHasNoMonths", "[AgeInformation] <> N'Unknown' OR [AgeMonths] IS NULL");
 
                             t.HasCheckConstraint("CK_Pets_VaccinationStatus", "[VaccinationStatus] IN (N'Unknown', N'NotVaccinated', N'Partial', N'UpToDate')");
                         });

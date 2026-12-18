@@ -55,7 +55,7 @@ public class AdoptionEmailComposer(string baseUrl)
         html.Append("</table>")
             .Append($"<p><a href=\"{Encode(reviewUrl)}\">Review the application</a></p>");
 
-        return new EmailMessage(rescuer.Email!, OneLine($"New adoption application for {pet.Name}"), text.ToString(), html.ToString());
+        return new EmailMessage(rescuer.Email!, OneLine($"New adoption application for {pet.Name}"), text.ToString(), EmailBranding.WrapHtml(html.ToString()));
     }
 
     /// <summary>To the adopter: their application was approved.</summary>
@@ -96,7 +96,7 @@ public class AdoptionEmailComposer(string baseUrl)
 
         html.Append("</ul>").Append($"<p><a href=\"{Encode(url)}\">Open the chat</a></p>");
 
-        return new EmailMessage(adopter.Email!, OneLine($"Your application to adopt {pet.Name} was approved"), text.ToString(), html.ToString());
+        return new EmailMessage(adopter.Email!, OneLine($"Your application to adopt {pet.Name} was approved"), text.ToString(), EmailBranding.WrapHtml(html.ToString()));
     }
 
     /// <summary>To an applicant who was not chosen: a polite notice with a way to keep looking.</summary>
@@ -124,7 +124,7 @@ public class AdoptionEmailComposer(string baseUrl)
             .Append($"<p>{Encode(thanks)}</p>")
             .Append($"<p><a href=\"{Encode(browseUrl)}\">Browse pets</a></p>");
 
-        return new EmailMessage(adopter.Email!, OneLine($"Update on your application for {pet.Name}"), text.ToString(), html.ToString());
+        return new EmailMessage(adopter.Email!, OneLine($"Update on your application for {pet.Name}"), text.ToString(), EmailBranding.WrapHtml(html.ToString()));
     }
 
     /// <summary>
@@ -152,7 +152,7 @@ public class AdoptionEmailComposer(string baseUrl)
             .Append($"<p><a href=\"{Encode(url)}\">Read and reply</a></p>")
             .Append($"<p>{Encode(note)}</p>");
 
-        return new EmailMessage(recipient.Email!, OneLine($"New message about {pet.Name}"), text.ToString(), html.ToString());
+        return new EmailMessage(recipient.Email!, OneLine($"New message about {pet.Name}"), text.ToString(), EmailBranding.WrapHtml(html.ToString()));
     }
 
     /// <summary>To a member: outcome of a valid ID or shelter certificate review. Never includes ID document files or details.</summary>
@@ -218,23 +218,31 @@ public class AdoptionEmailComposer(string baseUrl)
             [("Log in", $"{_baseUrl}/Account/Login")]);
     }
 
-    /// <summary>To a listing owner: an administrator edited, removed, or restored their pet listing.</summary>
+    /// <summary>To a listing owner: an administrator approved, rejected, edited, removed, or restored their pet listing.</summary>
     public EmailMessage ListingModerated(Pet pet, ApplicationUser owner, ModerationAction action, string reason, string? moderationNote)
     {
         var summary = action switch
         {
             ModerationAction.ListingRemoved => $"Your listing for {pet.Name} (listing #{pet.Id}) was removed from public view by an administrator.",
             ModerationAction.ListingRestored => $"Your listing for {pet.Name} (listing #{pet.Id}) was restored to public view by an administrator.",
+            ModerationAction.ListingApproved => $"Your listing for {pet.Name} (listing #{pet.Id}) was approved and is now posted publicly.",
+            ModerationAction.ListingRejected => $"Your listing for {pet.Name} (listing #{pet.Id}) was not approved. It stays private; you can edit it and send it for review again.",
             _ => $"Your listing for {pet.Name} (listing #{pet.Id}) was updated by an administrator.",
         };
         var subject = action switch
         {
             ModerationAction.ListingRemoved => $"Your listing for {pet.Name} was removed",
             ModerationAction.ListingRestored => $"Your listing for {pet.Name} was restored",
+            ModerationAction.ListingApproved => $"Your listing for {pet.Name} is now posted",
+            ModerationAction.ListingRejected => $"Your listing for {pet.Name} was not approved",
             _ => $"Your listing for {pet.Name} was updated by an administrator",
         };
         var links = new List<(string Label, string Url)> { ("My pets", $"{_baseUrl}/MyPets") };
-        if (action != ModerationAction.ListingRemoved)
+        if (action == ModerationAction.ListingRejected)
+        {
+            links.Add(("Edit and resubmit", $"{_baseUrl}/MyPets/Edit/{pet.Id}"));
+        }
+        else if (action != ModerationAction.ListingRemoved)
         {
             links.Add(("View listing", $"{_baseUrl}/Pets/Details/{pet.Id}"));
         }
@@ -242,15 +250,16 @@ public class AdoptionEmailComposer(string baseUrl)
         var noteSuffix = action == ModerationAction.ListingEdited && !string.IsNullOrWhiteSpace(moderationNote)
             ? $"{reason}\nNote shown on listing: {moderationNote}"
             : reason;
+        var detailLabel = action == ModerationAction.ListingRejected ? "Feedback" : "Reason";
 
-        return BuildNotice(owner, subject, summary, "Reason", noteSuffix, links);
+        return BuildNotice(owner, subject, summary, detailLabel, noteSuffix, links);
     }
 
     /// <summary>To a member with a matching saved-search alert: a newly listed pet fits their filters.</summary>
     public EmailMessage SavedSearchMatch(Pet pet, ApplicationUser subscriber, string alertName)
     {
         var summary = $"A newly listed pet matches your saved search alert \"{alertName}\": {pet.Name} in {pet.Location}.";
-        var details = $"{pet.Species} · {pet.Breed ?? "Mixed / unspecified"} · {PetDisplay.Age(pet.AgeMonths)} · {pet.Sex} · {pet.Size}";
+        var details = $"{pet.Species} · {pet.Breed ?? "Mixed / unspecified"} · {Services.Pets.PetAge.AgeText(pet)} · {pet.Sex} · {pet.Size}";
         var links = new (string Label, string Url)[]
         {
             ("View pet", $"{_baseUrl}/Pets/Details/{pet.Id}"),
@@ -342,7 +351,7 @@ public class AdoptionEmailComposer(string baseUrl)
             html.Append($"<p><a href=\"{Encode(url)}\">{Encode(label)}</a></p>");
         }
 
-        return new EmailMessage(recipient.Email!, OneLine(subject), text.ToString(), html.ToString());
+        return new EmailMessage(recipient.Email!, OneLine(subject), text.ToString(), EmailBranding.WrapHtml(html.ToString()));
     }
 
     public static string FullAddress(AdoptionApplication application) => string.Join(", ", new[]

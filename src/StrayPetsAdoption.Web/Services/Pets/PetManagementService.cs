@@ -6,7 +6,6 @@ using StrayPetsAdoption.Web.Services.Addresses;
 using StrayPetsAdoption.Web.Services.Applications;
 using StrayPetsAdoption.Web.Services.Notifications;
 using StrayPetsAdoption.Web.Services.Photos;
-using StrayPetsAdoption.Web.Services.SavedPets;
 
 namespace StrayPetsAdoption.Web.Services.Pets;
 
@@ -15,13 +14,17 @@ public class PetManagementService(
     IPhotoStorage photos,
     IPhilippineAddressDirectory addresses,
     IAdoptionNotifier? notifier = null,
-    ISavedSearchAlertService? alerts = null)
+    TimeProvider? clock = null)
     : IPetManagementService
 {
+    private DateTimeOffset Now => (clock ?? TimeProvider.System).GetUtcNow();
+
     // Owners keep seeing listings an administrator removed, with the moderator's note.
+    // Photos are loaded so drafts can say what they still need before review.
     public async Task<IReadOnlyList<Pet>> ListAsync(string rescuerId) => await db.Pets
         .IncludingRemovedPets()
         .AsNoTracking()
+        .Include(p => p.Photos)
         .Where(p => p.RescuerId == rescuerId)
         .OrderBy(p => p.IsArchived)
         .ThenByDescending(p => p.CreatedAt)
@@ -43,9 +46,13 @@ public class PetManagementService(
             is { IsVerified: true, IsSuspended: false };
 
     public async Task<PetSaveResult> CreateAsync(
-        string rescuerId, PetDetails details, IReadOnlyList<IFormFile> photoFiles, int primaryIndex = 0, bool fosterNeeded = false)
+        string rescuerId, PetDetails details, IReadOnlyList<IFormFile> photoFiles, int primaryIndex = 0, bool fosterNeeded = false,
+        ListingSaveMode mode = ListingSaveMode.Submit)
     {
-        if (PhotoCountError(photoFiles.Count, existing: 0) is { } countError)
+        var isDraft = mode == ListingSaveMode.Draft;
+
+        // A draft may be saved before any photo is chosen, but never with too many.
+        if (PhotoCountError(photoFiles.Count, existing: 0) is { } countError && !(isDraft && photoFiles.Count == 0))
         {
             return PetSaveResult.InvalidPhoto(countError);
         }
@@ -55,7 +62,7 @@ public class PetManagementService(
             return PetSaveResult.Unverified;
         }
 
-        if (PetLocation.Normalize(details, addresses) is not { } located)
+        if (Locate(details, allowEmpty: isDraft) is not { } located)
         {
             return PetSaveResult.InvalidLocation;
         }
@@ -90,27 +97,20 @@ public class PetManagementService(
             pet.AddPhoto(url);
         }
 
+        // New listings are never public at once: they stay drafts or wait for an administrator's approval.
+        // Saved-search alerts go out when the listing is approved.
+        pet.StartAsDraft();
+        var missing = mode == ListingSaveMode.Submit ? SubmitOrKeepDraft(pet) : [];
+
         db.Pets.Add(pet);
         await SaveOrDiscardPhotosAsync(urls);
 
-        if (alerts is not null)
-        {
-            try
-            {
-                await alerts.NotifyMatchingAsync(pet.Id);
-            }
-            catch
-            {
-                // Email alerts must never undo a saved listing.
-            }
-        }
-
-        return new PetSaveResult(pet.Id);
+        return new PetSaveResult(pet.Id) { MissingForReview = missing, ListingStatus = pet.ListingStatus };
     }
 
     public async Task<PetSaveResult> UpdateAsync(
         int petId, string rescuerId, PetDetails details, byte[] rowVersion, bool fosterNeeded = false,
-        IReadOnlyList<IFormFile>? newPhotos = null)
+        IReadOnlyList<IFormFile>? newPhotos = null, ListingSaveMode mode = ListingSaveMode.Keep)
     {
         var pet = await FindEditableAsync(petId, rescuerId);
         if (pet is null)
@@ -123,7 +123,13 @@ public class PetManagementService(
             return PetSaveResult.Unverified;
         }
 
-        if (PetLocation.Normalize(details, addresses) is not { } located)
+        // An approved listing stays approved; only unpublished ones move between draft and review.
+        if (pet.IsPosted)
+        {
+            mode = ListingSaveMode.Keep;
+        }
+
+        if (Locate(details, allowEmpty: mode == ListingSaveMode.Draft || (mode == ListingSaveMode.Keep && pet.ListingStatus == ListingStatus.Draft)) is not { } located)
         {
             return PetSaveResult.InvalidLocation;
         }
@@ -157,6 +163,22 @@ public class PetManagementService(
             pet.AddPhoto(url);
         }
 
+        IReadOnlyList<string> missing = [];
+        if (mode == ListingSaveMode.Draft)
+        {
+            pet.TrySaveAsDraft();
+        }
+        else if (mode == ListingSaveMode.Submit)
+        {
+            missing = SubmitOrKeepDraft(pet);
+        }
+        else if (pet.ListingStatus == ListingStatus.PendingReview && pet.MissingForReview().Count > 0)
+        {
+            // A listing waiting for review must stay complete; an incomplete save takes it back to draft.
+            missing = pet.MissingForReview();
+            pet.TrySaveAsDraft();
+        }
+
         // The save succeeds only if nobody changed the listing since the form was opened.
         db.Entry(pet).Property(p => p.RowVersion).OriginalValue = rowVersion;
         try
@@ -169,7 +191,69 @@ public class PetManagementService(
             return PetSaveResult.Conflict;
         }
 
-        return new PetSaveResult(pet.Id);
+        return new PetSaveResult(pet.Id) { MissingForReview = missing, ListingStatus = pet.ListingStatus };
+    }
+
+    public async Task<(PetSubmitResult Result, IReadOnlyList<string> Missing)> SubmitForReviewAsync(int petId, string rescuerId)
+    {
+        var pet = await FindEditableAsync(petId, rescuerId);
+        if (pet is null || pet.IsRemovedByAdmin)
+        {
+            return (PetSubmitResult.NotFound, []);
+        }
+
+        if (!await CanPublishAsync(rescuerId))
+        {
+            return (PetSubmitResult.Unverified, []);
+        }
+
+        if (pet.IsPosted)
+        {
+            return (PetSubmitResult.AlreadyPosted, []);
+        }
+
+        var missing = pet.MissingForReview();
+        if (missing.Count > 0)
+        {
+            return (PetSubmitResult.Incomplete, missing);
+        }
+
+        pet.TrySubmitForReview(Now);
+        await db.SaveChangesAsync();
+        return (PetSubmitResult.Submitted, []);
+    }
+
+    /// <summary>Sends a complete listing for review; an incomplete one stays a draft and the gaps are returned.</summary>
+    private IReadOnlyList<string> SubmitOrKeepDraft(Pet pet)
+    {
+        var missing = pet.MissingForReview();
+        if (missing.Count == 0)
+        {
+            pet.TrySubmitForReview(Now);
+        }
+        else
+        {
+            pet.TrySaveAsDraft();
+        }
+
+        return missing;
+    }
+
+    /// <summary>
+    /// The details with an official location, or null when it is not valid. A draft may leave all three levels
+    /// empty; a partly filled location must still be valid.
+    /// </summary>
+    private PetDetails? Locate(PetDetails details, bool allowEmpty)
+    {
+        if (allowEmpty
+            && string.IsNullOrWhiteSpace(details.Region)
+            && string.IsNullOrWhiteSpace(details.Province)
+            && string.IsNullOrWhiteSpace(details.CityOrMunicipality))
+        {
+            return details with { Region = null, Province = null, CityOrMunicipality = null, Location = string.Empty };
+        }
+
+        return PetLocation.Normalize(details, addresses);
     }
 
     public async Task<PhotoChangeResult> AddPhotosAsync(int petId, string rescuerId, IReadOnlyList<IFormFile> files)
@@ -323,7 +407,7 @@ public class PetManagementService(
         await using var transaction = await db.Database.BeginTransactionAsync();
 
         var pet = await db.LockPetAsync(petId);
-        if (pet is null || pet.RescuerId != rescuerId || pet.IsArchived || pet.IsRemovedByAdmin)
+        if (pet is null || pet.RescuerId != rescuerId || pet.IsArchived || pet.IsRemovedByAdmin || !pet.IsPosted)
         {
             return PetReuniteResult.NotFound;
         }
