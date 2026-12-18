@@ -9,9 +9,6 @@
     var stats = gallery.Stats;
     var isAdopter = User.IsInRole(AppRoles.Adopter);
 }
-@section Styles {
-    <link rel="stylesheet" href="~/css/happy-tails.css" asp-append-version="true" />
-}
 
 <section class="ht-hero" aria-labelledby="ht-heading">
     <div class="ht-hero-inner d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3">
@@ -92,8 +89,8 @@
                 <div class="p-4">
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                         <span class="ht-spotlight-badge" id="story-of-the-week">&#9733; Story of the Week</span>
-                        <span class="badge rounded-pill bg-success">&#10003; Verified Adoption</span>
-                        <span class="badge rounded-pill text-bg-light border">@PhilippineTime.TimeInForeverHome(featured.AdoptedDate, Model.Today) in forever home</span>
+                        <span class="ht-badge ht-badge--verified">&#10003; Verified Adoption</span>
+                        <span class="ht-badge ht-badge--neutral">@PhilippineTime.TimeInForeverHome(featured.AdoptedDate, Model.Today) in forever home</span>
                     </div>
                     <h2 class="h3 fw-bold mb-1">
                         <a asp-action="Details" asp-route-id="@featured.Id" class="text-decoration-none text-reset">@featured.Title</a>
@@ -101,7 +98,7 @@
                     <p class="small text-muted mb-3">
                         @FeedDisplay.Icon("paw", cssClass: "icon icon-xs") <strong>@featured.PetName</strong> · @FeedDisplay.Icon("pin", cssClass: "icon icon-xs") @featured.Location
                     </p>
-                    <p class="mb-3" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line">@featured.StoryBody</p>
+                    <p class="ht-spotlight-excerpt mb-3">@featured.StoryBody</p>
                     <a asp-action="Details" asp-route-id="@featured.Id" class="btn btn-butter rounded-pill px-4 fw-semibold">
                         Read @featured.PetName's story &rarr;
                     </a>
@@ -150,7 +147,7 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="h5 mb-0 fw-bold">
         @(Model.Search.IsFiltered ? "Matching stories" : "All adoption stories")
-        <span class="badge rounded-pill text-bg-light border ms-1 fw-semibold">@results.TotalCount</span>
+        <span class="ht-badge ht-badge--neutral ms-1 fw-semibold">@results.TotalCount</span>
     </h2>
     <a asp-controller="Pets" asp-action="Index" asp-route-Status="Adopted" class="small text-decoration-none">View Adopted archive &rarr;</a>
 </div>

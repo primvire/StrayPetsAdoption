@@ -9,11 +9,13 @@ namespace StrayPetsAdoption.Web.Areas.Admin.Controllers;
 public class AuditLogsController(IModerationHistory history) : AdminController
 {
     /// <param name="type">The action to show. Not named "action", which MVC reserves for the action's own name.</param>
+    /// <param name="page">The page; out of range shows the first or last.</param>
+    /// <param name="pageSize">Rows a page; capped at 100 by <see cref="AuditLogQuery"/>.</param>
+    /// <param name="pageNumber">The old name for <paramref name="page"/>, so bookmarked links still work.</param>
     [HttpGet]
-    public async Task<IActionResult> Index(ModerationAction? type, string? search, int pageNumber = 1)
+    public async Task<IActionResult> Index(ModerationAction? type, string? search, int? page, int? pageSize, int? pageNumber)
     {
-        var chosen = type is { } a && Enum.IsDefined(a) ? a : (ModerationAction?)null;
-        var text = string.IsNullOrWhiteSpace(search) ? null : search.Trim()[..Math.Min(search.Trim().Length, 100)];
-        return View(new AuditLogViewModel(await history.SearchAsync(chosen, text, pageNumber), chosen, text));
+        var query = AuditLogQuery.Create(type, search, page ?? pageNumber, pageSize);
+        return View(new AuditLogViewModel(await history.SearchAsync(query), query));
     }
 }

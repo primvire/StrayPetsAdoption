@@ -19,26 +19,29 @@ public class ModerationHistory(ApplicationDbContext db) : IModerationHistory
 
     public const int AuditPageSize = 25;
 
-    public async Task<PagedResult<AuditLogEntry>> SearchAsync(ModerationAction? action, string? search, int pageNumber)
+    public Task<PagedResult<AuditLogEntry>> SearchAsync(ModerationAction? action, string? search, int pageNumber) =>
+        SearchAsync(AuditLogQuery.Create(action, search, pageNumber));
+
+    public async Task<PagedResult<AuditLogEntry>> SearchAsync(AuditLogQuery query)
     {
         // Pets are looked up past the removed-listing filter: the log must still name a removed listing.
         var pets = db.Pets.IncludingRemovedPets();
         var logs = db.ModerationLogs.AsNoTracking();
-        if (action is { } chosen)
+        if (query.Action is { } chosen)
         {
             logs = logs.Where(l => l.Action == chosen);
         }
 
-        if (!string.IsNullOrWhiteSpace(search))
+        if (query.Search is { } text)
         {
-            var text = search.Trim();
             logs = logs.Where(l => l.Reason.Contains(text)
                 || l.Admin!.Email!.Contains(text)
                 || db.Users.Any(u => u.Id == l.TargetUserId && u.Email!.Contains(text))
                 || pets.Any(p => p.Id == l.PetId && p.Name.Contains(text)));
         }
 
-        // Filtered and sorted on the log rows; the names are looked up for the page only.
+        // Filtered and sorted on the log rows (index IX_ModerationLogs_CreatedAt_Id, or _Action_CreatedAt_Id when
+        // an action is chosen); the names are looked up for the page's rows only.
         return await logs
             .OrderByDescending(l => l.CreatedAt)
             .ThenByDescending(l => l.Id)
@@ -52,6 +55,6 @@ public class ModerationHistory(ApplicationDbContext db) : IModerationHistory
                 db.Users.Where(u => u.Id == l.TargetUserId).Select(u => u.Email).FirstOrDefault(),
                 l.PetId,
                 pets.Where(p => p.Id == l.PetId).Select(p => p.Name).FirstOrDefault()))
-            .ToPagedResultAsync(pageNumber, AuditPageSize);
+            .ToPagedResultAsync(query.Page);
     }
 }
