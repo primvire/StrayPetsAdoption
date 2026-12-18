@@ -106,21 +106,23 @@ public sealed class CallSignalingBroker(TimeProvider timeProvider) : ICallSignal
             timeProvider.GetUtcNow());
 
         var targetKey = (conversationId, recipientId);
+        // Always enqueue so HTTP polling fallback and reconnecting tabs never miss a signal
+        // even if a mobile WebSocket is half-open or closed mid-handshake.
+        Enqueue(targetKey, envelope);
+
         if (_sockets.TryGetValue(targetKey, out var socket) && socket.State == WebSocketState.Open)
         {
             try
             {
                 var bytes = JsonSerializer.SerializeToUtf8Bytes(envelope, JsonOptions);
                 await socket.SendAsync(bytes, WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
-                return envelope;
             }
             catch
             {
-                // Fall through to queue so the recipient can still receive it on reconnect/poll.
+                // Already enqueued for HTTP poll / reconnect delivery.
             }
         }
 
-        Enqueue(targetKey, envelope);
         return envelope;
     }
 
@@ -133,8 +135,13 @@ public sealed class CallSignalingBroker(TimeProvider timeProvider) : ICallSignal
         }
 
         var cutoff = timeProvider.GetUtcNow() - SignalTtl;
+        while (queue.TryPeek(out var head) && head.SentAt < cutoff)
+        {
+            queue.TryDequeue(out _);
+        }
+
         var results = new List<CallSignalEnvelope>();
-        while (queue.TryDequeue(out var item))
+        foreach (var item in queue)
         {
             if (item.SentAt >= cutoff && item.Sequence > afterSequence)
             {

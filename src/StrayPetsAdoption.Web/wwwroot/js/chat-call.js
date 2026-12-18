@@ -2,32 +2,33 @@
 (function (root) {
     "use strict";
 
-    // STUN + public TURN relay servers (UDP, TCP, and port 443) so calls connect reliably
+    // Fast, reachable STUN + TURN relay servers (UDP, TCP, and port 443) so calls connect reliably
     // across laptop Wi-Fi, campus/office firewalls, and Android 4G/5G carrier-grade NAT.
     const ICE_SERVERS = [
         { urls: "stun:stun.l.google.com:19302" },
         { urls: "stun:stun1.l.google.com:19302" },
-        { urls: "stun:stun2.l.google.com:19302" },
-        { urls: "stun:openrelay.metered.ca:80" },
+        { urls: "stun:stun.cloudflare.com:3478" },
+        { urls: "stun:global.stun.twilio.com:3478" },
         {
-            urls: "turn:openrelay.metered.ca:80",
+            urls: "turn:standard.relay.metered.ca:80",
             username: "openrelayproject",
             credential: "openrelayproject",
         },
         {
-            urls: "turn:openrelay.metered.ca:443",
+            urls: "turn:standard.relay.metered.ca:443",
             username: "openrelayproject",
             credential: "openrelayproject",
         },
         {
-            urls: "turn:openrelay.metered.ca:443?transport=tcp",
+            urls: "turn:standard.relay.metered.ca:443?transport=tcp",
             username: "openrelayproject",
             credential: "openrelayproject",
         },
     ];
     const IDLE_POLL_MS = 1500;
-    const ACTIVE_POLL_MS = 550;
+    const ACTIVE_POLL_MS = 450;
     const WS_PING_MS = 25000;
+    const WS_RECONNECT_MS = 5000;
     const DISCONNECT_GRACE_MS = 10000;
     const CONNECT_TIMEOUT_MS = 30000;
 
@@ -80,6 +81,7 @@
     const rejectBtn = document.getElementById("btn-call-reject");
     const stage = document.getElementById("call-stage");
     const videoWrap = document.getElementById("call-video-wrap");
+    const remoteAudio = document.getElementById("call-remote-audio");
     const remoteVideo = document.getElementById("call-remote-video");
     const localVideo = document.getElementById("call-local-video");
     const voicePlaceholder = document.getElementById("call-voice-placeholder");
@@ -92,7 +94,9 @@
     const endBtn = document.getElementById("btn-call-end");
     const callError = document.getElementById("call-error");
     const form = document.getElementById("send-form");
-    const csrfToken = form?.querySelector("input[name='__RequestVerificationToken']")?.value || "";
+    const csrfToken = form?.querySelector("input[name='__RequestVerificationToken']")?.value
+        || document.querySelector("input[name='__RequestVerificationToken']")?.value
+        || "";
 
     if (!voiceBtn || !videoBtn || !stage) return;
 
@@ -105,6 +109,7 @@
     let pendingCandidates = [];
     let socket = null;
     let pingTimer = null;
+    let wsReconnectTimer = null;
     let lastSequence = 0;
     let pollTimer = null;
     let pollingInFlight = false;
@@ -155,7 +160,13 @@
         videoBtn.disabled = inCall || callState === "ringing";
 
         const isVideo = callType === "video";
-        if (remoteVideo) remoteVideo.hidden = !isVideo;
+        if (remoteVideo) {
+            remoteVideo.hidden = !isVideo;
+            remoteVideo.muted = !isVideo;
+        }
+        if (remoteAudio) {
+            remoteAudio.muted = isVideo;
+        }
         if (localVideo) localVideo.hidden = !isVideo;
         if (voicePlaceholder) voicePlaceholder.hidden = isVideo;
         if (camBtn) camBtn.hidden = !isVideo;
@@ -228,8 +239,7 @@
             if (res.ok) {
                 const data = await res.json();
                 for (const sig of (data.signals || [])) {
-                    lastSequence = Math.max(lastSequence, sig.sequence || 0);
-                    await handleSignal(sig);
+                    await processIncomingSignal(sig);
                 }
             }
         } catch {
@@ -253,9 +263,30 @@
         }
     }
 
+    function scheduleWsReconnect() {
+        if (wsReconnectTimer || typeof WebSocket === "undefined") return;
+        wsReconnectTimer = setTimeout(() => {
+            wsReconnectTimer = null;
+            if (!socket || socket.readyState === WebSocket.CLOSED) {
+                connectSignaling();
+            }
+        }, WS_RECONNECT_MS);
+    }
+
+    async function processIncomingSignal(sig) {
+        if (!sig) return;
+        const seq = Number(sig.sequence) || 0;
+        if (seq > 0 && seq <= lastSequence) return;
+        if (seq > lastSequence) lastSequence = seq;
+        await handleSignal(sig);
+    }
+
     function connectSignaling() {
         if (typeof WebSocket === "undefined") {
             startHttpPolling();
+            return;
+        }
+        if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
             return;
         }
         const proto = location.protocol === "https:" ? "wss:" : "ws:";
@@ -273,8 +304,7 @@
             socket.addEventListener("message", async event => {
                 try {
                     const sig = JSON.parse(event.data);
-                    lastSequence = Math.max(lastSequence, sig.sequence || 0);
-                    await handleSignal(sig);
+                    await processIncomingSignal(sig);
                 } catch {
                     // Ignore malformed frames.
                 }
@@ -285,6 +315,7 @@
             socket.addEventListener("close", () => {
                 stopWsPing();
                 startHttpPolling();
+                scheduleWsReconnect();
             });
         } catch {
             startHttpPolling();
@@ -324,6 +355,9 @@
         if (remoteVideo) {
             remoteVideo.srcObject = remoteStream;
         }
+        if (remoteAudio) {
+            remoteAudio.srcObject = remoteStream;
+        }
         if (localStream) {
             for (const track of localStream.getTracks()) {
                 pc.addTrack(track, localStream);
@@ -338,14 +372,21 @@
             if (event.streams && event.streams[0]) {
                 remoteStream = event.streams[0];
                 if (remoteVideo) remoteVideo.srcObject = remoteStream;
+                if (remoteAudio) remoteAudio.srcObject = remoteStream;
             } else if (event.track) {
                 remoteStream.addTrack(event.track);
                 if (remoteVideo && remoteVideo.srcObject !== remoteStream) {
                     remoteVideo.srcObject = remoteStream;
                 }
+                if (remoteAudio && remoteAudio.srcObject !== remoteStream) {
+                    remoteAudio.srcObject = remoteStream;
+                }
             }
-            if (remoteVideo) {
+            if (remoteVideo && callType === "video") {
                 remoteVideo.play().catch(() => {});
+            }
+            if (remoteAudio && callType === "voice") {
+                remoteAudio.play().catch(() => {});
             }
         });
         pc.addEventListener("iceconnectionstatechange", () => {
@@ -405,6 +446,7 @@
         remoteStream = null;
         if (localVideo) { localVideo.srcObject = null; delete localVideo.dataset.orientation; }
         if (remoteVideo) { remoteVideo.srcObject = null; delete remoteVideo.dataset.orientation; }
+        if (remoteAudio) { remoteAudio.srcObject = null; }
         if (videoWrap) videoWrap.dataset.fit = "contain";
         if (fitBtn) fitBtn.textContent = "Full frame";
         stage.classList.remove("call-stage--expanded");
