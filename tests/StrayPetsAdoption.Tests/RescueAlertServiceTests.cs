@@ -227,7 +227,10 @@ public class RescueAlertServiceTests : IDisposable
 
         public Task SendAsync(EmailMessage message)
         {
-            Messages.Add(message);
+            lock (Messages)
+            {
+                Messages.Add(message);
+            }
             return Task.CompletedTask;
         }
     }

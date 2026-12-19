@@ -34,10 +34,15 @@ public sealed class CallSignalingE2ETests : IDisposable
         LoginViaLowercaseRoute(_rescuerSession, "rescuer@test.local", "DevPass123!");
         LoginViaLowercaseRoute(_adopterSession, "adopter@test.local", "DevPass123!");
 
-        // Open the first shared conversation from Adopter's inbox.
+        // Open the first shared conversation between Rescuer and Adopter.
+        _rescuerSession.GoTo("/messages");
+        var rescuerThreads = _rescuerSession.Driver.FindElements(By.CssSelector("a[href^='/messages/']"))
+            .Select(a => new Uri(a.GetAttribute("href")!).AbsolutePath)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         _adopterSession.GoTo("/messages");
-        var firstThread = _adopterSession.WaitVisible(By.CssSelector("a[href^='/messages/']"));
-        var conversationPath = new Uri(firstThread.GetAttribute("href")!).AbsolutePath;
+        var conversationPath = _adopterSession.Driver.FindElements(By.CssSelector("a[href^='/messages/']"))
+            .Select(a => new Uri(a.GetAttribute("href")!).AbsolutePath)
+            .First(p => rescuerThreads.Contains(p));
 
         _adopterSession.GoTo(conversationPath);
         _adopterSession.WaitVisible(By.Id("btn-video-call"));

@@ -350,18 +350,24 @@ public class AdoptionNotifier(
                 return false;
             }
 
-            var anySent = false;
-            foreach (var responder in responders)
-            {
-                var sent = await TryNotifyAsync(async () =>
+            var sentCount = 0;
+            await Parallel.ForEachAsync(
+                responders,
+                new ParallelOptions { MaxDegreeOfParallelism = 5 },
+                async (responder, _) =>
                 {
-                    await emailSender.SendAsync(Composer.RescueAlertSubmitted(alert, responder));
-                    return true;
-                }, $"Urgent rescue alert email #{alertId} to {responder.Email}");
-                anySent |= sent;
-            }
+                    var sent = await TryNotifyAsync(async () =>
+                    {
+                        await emailSender.SendAsync(Composer.RescueAlertSubmitted(alert, responder));
+                        return true;
+                    }, $"Urgent rescue alert email #{alertId} to {responder.Email}");
+                    if (sent)
+                    {
+                        Interlocked.Increment(ref sentCount);
+                    }
+                });
 
-            return anySent;
+            return sentCount > 0;
         }, $"Urgent rescue alert email for alert {alertId}");
 
     private async Task<bool> TryNotifyAsync(Func<Task<bool>> send, string description)

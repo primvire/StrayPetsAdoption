@@ -199,9 +199,11 @@
 
     async function sendSignal(type, payload = null, explicitCallType = null, keepalive = false) {
         const msg = { type, callType: explicitCallType || callType, payload: payload ? JSON.stringify(payload) : null };
-        // Use WebSocket only for high-frequency ICE candidates; send critical call control & SDP signals
-        // via HTTP POST so we get confirmed server delivery even on half-open mobile WebSockets.
-        const useWs = !keepalive && type === "webrtc-ice" && socket && socket.readyState === WebSocket.OPEN;
+        // Send critical control, SDP, and server-reflexive/relay ICE candidates via HTTP POST so they
+        // succeed even on half-open mobile WebSockets; local host candidates can still use WebSocket.
+        const isCriticalIce = type === "webrtc-ice" && payload?.candidate
+            && (payload.candidate.includes(" typ relay ") || payload.candidate.includes(" typ srflx "));
+        const useWs = !keepalive && type === "webrtc-ice" && !isCriticalIce && socket && socket.readyState === WebSocket.OPEN;
         if (useWs) {
             try {
                 socket.send(JSON.stringify(msg));
@@ -351,10 +353,10 @@
             try {
                 localStream = await navigator.mediaDevices.getUserMedia({
                     audio: true,
-                    video: { facingMode: "user", width: { ideal: 960 }, height: { ideal: 720 } },
+                    video: { facingMode: "user" },
                 });
             } catch (err) {
-                if (err && (err.name === "OverconstrainedError" || err.name === "ConstraintNotSatisfiedError")) {
+                if (err && (err.name === "OverconstrainedError" || err.name === "ConstraintNotSatisfiedError" || err.name === "NotReadableError" || err.name === "AbortError")) {
                     localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
                 } else {
                     throw err;
@@ -462,6 +464,10 @@
             if (pc.connectionState === "connected") {
                 markConnected();
             } else if (pc.connectionState === "failed") {
+                // Allow caller's iceRestart attempt in iceconnectionstatechange to finish before giving up.
+                if (isCaller && !iceRestarted && typeof pc.restartIce === "function") {
+                    return;
+                }
                 sendSignal("call-end", null);
                 cleanupCall("Call connection failed. Please try again.");
             }
@@ -523,9 +529,13 @@
     }
 
     async function startCall(type) {
+        if (callState !== "idle") return;
         setError("");
         callType = normalizeCallType(type);
         isCaller = true;
+        callState = nextCallState(callState, "invite-sent");
+        setStatus(callType === "video" ? "Starting camera…" : "Starting microphone…");
+        updateCallUi();
         primePlaybackElements();
         try {
             await acquireMedia(callType);
@@ -533,7 +543,7 @@
             cleanupCall(err?.message || "Could not access microphone/camera. Please allow permission in your browser.");
             return;
         }
-        callState = nextCallState(callState, "invite-sent");
+        if (callState !== "calling") return;
         setStatus(callType === "video" ? "Calling (video)…" : "Calling (voice)…");
         updateCallUi();
         scheduleNextPoll();
