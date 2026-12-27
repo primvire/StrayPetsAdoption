@@ -1466,6 +1466,84 @@ a.stat-card:hover .card-body > :first-child { transform: scale(1.07); color: var
 .profile-avatar { transition: transform .22s var(--spring-ease), box-shadow .2s ease; }
 .profile-avatar:hover { transform: scale(1.05) rotate(-2deg); }
 
+/* Overall appeal: verified badge warm sheen, charming empty states, smooth image fade-in & floating back-to-top paw */
+.verified-tag {
+  position: relative;
+  overflow: hidden;
+}
+.verified-tag::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, .65) 50%, transparent 75%);
+  transform: translateX(-130%);
+  transition: transform .55s var(--smooth-ease);
+  pointer-events: none;
+}
+.verified-tag:hover::after,
+.pet-card:hover .verified-tag::after { transform: translateX(130%); }
+
+.feed-empty {
+  text-align: center;
+  padding: 2rem 1.25rem;
+}
+.feed-empty::before {
+  content: "🐾";
+  display: block;
+  font-size: 1.85rem;
+  line-height: 1;
+  margin-bottom: .6rem;
+  opacity: .85;
+  animation: emptyPawFloat 3.2s var(--smooth-ease) infinite;
+}
+@keyframes emptyPawFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(-4deg); }
+}
+
+.pet-card .card-img-top.pet-img-loading { opacity: 0; }
+.pet-card .card-img-top.pet-img-loaded { animation: imgFadeIn .26s var(--smooth-ease); }
+@keyframes imgFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.back-to-top-btn {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1030;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .5rem .95rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--blue);
+  background: var(--butter);
+  color: var(--ink);
+  font-size: .85rem;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(35, 77, 132, .22);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(12px) scale(.94);
+  transition: opacity .2s var(--smooth-ease), transform .22s var(--spring-ease), background-color .14s ease, box-shadow .18s ease;
+}
+.back-to-top-btn[hidden] { display: none; }
+.back-to-top-btn.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.back-to-top-btn:hover {
+  background: var(--butter-deep);
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 10px 24px rgba(35, 77, 132, .28);
+}
+.back-to-top-btn:active {
+  transform: translateY(0) scale(.95);
+  transition-duration: .08s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important;

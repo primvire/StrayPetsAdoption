@@ -5,7 +5,45 @@
     if (typeof window === "undefined" || typeof document === "undefined") return;
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    // ---- Floating "Back to Top" paw pill (works with reduced motion too, scrolling without animation).
+    const topBtn = document.getElementById("back-to-top");
+    if (topBtn) {
+        let hideTimer = 0;
+        const syncTopBtn = () => {
+            const show = window.scrollY > 420;
+            if (show) {
+                clearTimeout(hideTimer);
+                topBtn.hidden = false;
+                requestAnimationFrame(() => topBtn.classList.add("is-visible"));
+            } else if (!topBtn.hidden) {
+                topBtn.classList.remove("is-visible");
+                clearTimeout(hideTimer);
+                hideTimer = setTimeout(() => {
+                    if (window.scrollY <= 420) topBtn.hidden = true;
+                }, 220);
+            }
+        };
+        window.addEventListener("scroll", syncTopBtn, { passive: true });
+        topBtn.addEventListener("click", () => {
+            window.scrollTo({ top: 0, behavior: reduceMotion.matches ? "auto" : "smooth" });
+        });
+        syncTopBtn();
+    }
+
     if (reduceMotion.matches) return;
+
+    // ---- Smooth fade-in for lazy-loaded pet card photos that have not finished decoding yet.
+    document.querySelectorAll(".pet-card .card-img-top[loading='lazy']").forEach(img => {
+        if (img.complete) return;
+        img.classList.add("pet-img-loading");
+        const revealImg = () => {
+            img.classList.remove("pet-img-loading");
+            img.classList.add("pet-img-loaded");
+        };
+        img.addEventListener("load", revealImg, { once: true });
+        img.addEventListener("error", revealImg, { once: true });
+    });
 
     // ---- Scroll reveal: elements rise into place just before they scroll into view.
     // Nothing is hidden up front: the class is only added as an element approaches the viewport, and removed when
