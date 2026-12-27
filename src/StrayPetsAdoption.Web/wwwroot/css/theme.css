@@ -68,8 +68,8 @@
   --lift-ease: cubic-bezier(.22, 1, .36, 1);       /* fast start, long gentle settle */
   --spring-ease: cubic-bezier(.34, 1.4, .64, 1);   /* a small overshoot for playful pops */
   --smooth-ease: cubic-bezier(.4, 0, .2, 1);       /* slow in & slow out for on-screen moves/resizes */
-  --lift-shadow: 0 2px 4px rgba(29, 29, 27, .04), 0 14px 28px -10px rgba(var(--brand-rgb), .28), 0 26px 44px -26px rgba(29, 29, 27, .22);
-  --soft-shadow: 0 1px 2px rgba(29, 29, 27, .05), 0 6px 14px -8px rgba(var(--brand-rgb), .35);
+  --lift-shadow: 0 2px 4px rgba(35, 77, 132, .06), 0 14px 28px -10px rgba(var(--brand-rgb), .28), 0 26px 44px -26px rgba(35, 77, 132, .24);
+  --soft-shadow: 0 1px 2px rgba(35, 77, 132, .06), 0 6px 14px -8px rgba(var(--brand-rgb), .34);
   --topbar-h: 64px;
 
   --bs-body-font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -87,6 +87,10 @@
   --bs-border-radius-lg: var(--radius);
 }
 
+html, body {
+  overflow-x: clip;
+}
+
 body {
   background: var(--cream);
   color: var(--ink);
@@ -102,7 +106,8 @@ a { text-underline-offset: 2px; }
 
 /* ---- Buttons: blue for the main action (Apply to adopt, Search), butter for "List a pet" and similar */
 
-.btn { font-weight: 500; border-radius: 10px; }
+.btn { font-weight: 500; border-radius: 10px; white-space: nowrap; }
+.btn.btn-link, .btn.text-wrap { white-space: normal; }
 
 .btn-primary {
   --bs-btn-bg: var(--blue);
@@ -440,7 +445,7 @@ textarea.form-control { border-radius: 16px; }
 
 /* ---- Page frame: the footer sits at the bottom of short pages */
 
-body { min-height: 100vh; display: flex; flex-direction: column; }
+body { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
 .page-container, .feed-shell { flex: 1 0 auto; width: 100%; }
 
 .section-title { font-size: clamp(1.4rem, 1.2rem + .8vw, 1.85rem); font-weight: 700; margin-bottom: 1rem; }
@@ -1000,7 +1005,7 @@ h1 .verified-tag { font-size: .4em; vertical-align: middle; }
   position: absolute;
   inset: 0;
   overflow: hidden;
-  box-shadow: 0 4px 10px rgba(29, 29, 27, .08), 0 14px 30px -12px rgba(29, 29, 27, .28);
+  box-shadow: 0 4px 10px rgba(35, 77, 132, .1), 0 14px 30px -12px rgba(35, 77, 132, .28);
   transition: transform .32s var(--smooth-ease), box-shadow .32s var(--smooth-ease);
 }
 
@@ -1064,14 +1069,14 @@ h1 .verified-tag { font-size: .4em; vertical-align: middle; }
   border-radius: 50%;
   background: rgba(255, 254, 250, .9);
   color: var(--ink);
-  box-shadow: 0 2px 8px rgba(29, 29, 27, .2);
+  box-shadow: 0 2px 8px rgba(35, 77, 132, .22);
   transform: translateY(-50%);
   transition: background-color .15s, box-shadow .15s, transform .15s;
 }
 
 .gallery-nav-prev { left: .75rem; }
 .gallery-nav-next { right: .75rem; }
-.gallery-nav:hover { background: #fff; box-shadow: 0 4px 12px rgba(29, 29, 27, .26); transform: translateY(-50%) scale(1.06); }
+.gallery-nav:hover { background: #fff; box-shadow: 0 4px 12px rgba(35, 77, 132, .3); transform: translateY(-50%) scale(1.06); }
 .gallery-nav:active { transform: translateY(-50%) scale(.97); }
 .gallery-nav:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
@@ -1806,4 +1811,47 @@ a.fe-page-link:focus-visible {
   .pagination .page-link:hover {
     transform: none;
   }
+}
+
+/* ---- Sitewide Design Polish ---- */
+
+/* Slashed zeros & tabular numerals for codes, OTPs, phone numbers, postal codes, and counters */
+code, kbd, samp, pre,
+input[autocomplete="one-time-code"],
+input[data-ph-mobile-input],
+#call-timer,
+.pet-preview-photo-counter,
+.pet-preview-pet-pos {
+  font-variant-numeric: slashed-zero tabular-nums;
+}
+
+/* Highlights stick out slightly so highlighted text breathes */
+mark, .mark {
+  background: var(--butter);
+  color: var(--ink);
+  padding: .08em .35em;
+  margin-inline: -.12em;
+  border-radius: 6px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Hang opening/closing quote marks cleanly outside the text edge */
+blockquote, q, .pet-preview-story {
+  hanging-punctuation: first last;
+}
+
+/* Fade overlapping photo/card stacks as a single composited group */
+.hero-photos, .gallery-stack, .pet-preview-dialog, .call-stage {
+  isolation: isolate;
+}
+
+/* Keep small text readable (never thin/washed out) */
+small, .small, .form-text { font-weight: 400; }
+.badge, .form-label { font-weight: 600; }
+
+/* Preserve keyboard focus rings across interactive elements */
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
 }

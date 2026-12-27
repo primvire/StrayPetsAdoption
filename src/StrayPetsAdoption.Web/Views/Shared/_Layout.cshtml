@@ -1,10 +1,29 @@
+@{
+    var pageTitle = ViewData["Title"] is string t && !string.IsNullOrWhiteSpace(t) ? $"{t} - FurEver" : "FurEver - Adopt a Rescued Cat or Dog";
+    var metaDesc = ViewData["MetaDescription"] as string ?? "Connect with verified animal rescuers and shelters across the Philippines to adopt rescued cats and dogs or report a stray in need.";
+    var ogImagePath = ViewData["OgImage"] as string ?? Url.Content("~/images/og-preview.jpg");
+    var ogImageUrl = ogImagePath.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+        ? ogImagePath
+        : $"{Context.Request.Scheme}://{Context.Request.Host}{ogImagePath}";
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#2f62a5" />
-    <title>@ViewData["Title"] - FurEver</title>
+    <meta name="description" content="@metaDesc" />
+    <meta property="og:site_name" content="FurEver" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="@pageTitle" />
+    <meta property="og:description" content="@metaDesc" />
+    <meta property="og:image" content="@ogImageUrl" />
+    <meta property="og:image:alt" content="FurEver — Give a stray pet a home in the Philippines" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@pageTitle" />
+    <meta name="twitter:description" content="@metaDesc" />
+    <meta name="twitter:image" content="@ogImageUrl" />
+    <title>@pageTitle</title>
     @* The FurEver paw (the top bar's brand mark), served locally: SVG for modern browsers, ICO as the fallback. *@
     <link rel="icon" href="~/favicon.ico" sizes="16x16 32x32 48x48" asp-append-version="true" />
     <link rel="icon" href="~/favicon.svg" type="image/svg+xml" asp-append-version="true" />

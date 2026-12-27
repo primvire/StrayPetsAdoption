@@ -84,10 +84,11 @@ body.pet-preview-open .pet-grid {
   position: relative;
   width: min(920px, 100%);
   max-height: min(90vh, 660px);
+  max-height: min(90svh, 660px);
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 1.25rem;
-  box-shadow: 0 24px 64px rgba(15, 28, 46, 0.34);
+  box-shadow: 0 24px 64px rgba(35, 77, 132, 0.34);
   overflow: hidden;
   display: flex;
   flex-direction: column;

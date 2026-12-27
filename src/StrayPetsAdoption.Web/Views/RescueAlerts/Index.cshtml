@@ -3,6 +3,14 @@
 @{
     ViewData["Title"] = "Rescue Alerts";
 
+    string UrgencyLabel(RescueAlertUrgency u) => u switch
+    {
+        RescueAlertUrgency.Critical => "Critical · Immediate rescue needed",
+        RescueAlertUrgency.Urgent => "Urgent · Needs help today",
+        RescueAlertUrgency.Moderate => "Moderate · Needs check-in",
+        _ => u.ToString(),
+    };
+
     string UrgencyBadge(RescueAlertUrgency u) => u switch
     {
         RescueAlertUrgency.Critical => "bg-danger",
@@ -82,7 +90,7 @@ else
                         }
                         <div class="@(string.IsNullOrWhiteSpace(alert.PhotoUrl) ? "col-12" : "col-sm-8 col-md-9")">
                             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                                <span class="badge @UrgencyBadge(alert.Urgency)">@alert.Urgency</span>
+                                <span class="badge @UrgencyBadge(alert.Urgency)">@UrgencyLabel(alert.Urgency)</span>
                                 <span class="badge @StatusBadge(alert.Status)">@alert.Status</span>
                                 <span class="badge bg-light text-dark border">@alert.Species</span>
                                 <span class="text-muted small ms-auto">#@alert.Id &middot; @alert.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</span>
