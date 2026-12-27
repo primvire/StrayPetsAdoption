@@ -68,6 +68,7 @@
     if (!backdrop || !dialog) return;
 
     const closeBtn = document.getElementById("pet-preview-close");
+    const photoFrame = dialog.querySelector(".pet-preview-photo-frame");
     const imgEl = document.getElementById("pet-preview-img");
     const fallbackEl = document.getElementById("pet-preview-photo-fallback");
     const photoPrevBtn = document.getElementById("pet-preview-photo-prev");
@@ -100,6 +101,7 @@
 
     const primaryCtaEl = document.getElementById("pet-preview-primary-cta");
     const detailsLinkEl = document.getElementById("pet-preview-details-link");
+    const copyLinkBtn = document.getElementById("pet-preview-copy-link");
     const prevPetBtn = document.getElementById("pet-preview-prev-pet");
     const nextPetBtn = document.getElementById("pet-preview-next-pet");
     const petPosEl = document.getElementById("pet-preview-pet-pos");
@@ -110,6 +112,7 @@
     let currentFocusKey = "story";
     let lastTriggerEl = null;
     let stageRaf = null;
+    let copyResetTimer = null;
 
     function collectPets() {
         const cards = Array.from(document.querySelectorAll(".pet-grid [data-pet-card-id]"));
@@ -260,6 +263,13 @@
         if (detailsLinkEl) {
             detailsLinkEl.href = pet.detailsUrl;
         }
+        if (copyLinkBtn) {
+            if (copyResetTimer) {
+                clearTimeout(copyResetTimer);
+                copyResetTimer = null;
+            }
+            copyLinkBtn.textContent = "Copy link";
+        }
 
         const multiplePets = items.length > 1;
         if (prevPetBtn) prevPetBtn.disabled = !multiplePets;
@@ -332,6 +342,47 @@
 
     prevPetBtn?.addEventListener("click", () => renderPet(currentIndex - 1));
     nextPetBtn?.addEventListener("click", () => renderPet(currentIndex + 1));
+
+    copyLinkBtn?.addEventListener("click", () => {
+        if (!items.length) return;
+        const pet = items[currentIndex].data;
+        const url = new URL(pet.detailsUrl, root.location?.origin || window.location.origin).href;
+        const markCopied = () => {
+            copyLinkBtn.textContent = "Copied! ✓";
+            if (copyResetTimer) clearTimeout(copyResetTimer);
+            copyResetTimer = setTimeout(() => {
+                copyLinkBtn.textContent = "Copy link";
+                copyResetTimer = null;
+            }, 1600);
+        };
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            navigator.clipboard.writeText(url).then(markCopied).catch(() => {});
+        }
+    });
+
+    if (photoFrame) {
+        let touchStartX = 0;
+        let touchStartY = 0;
+        photoFrame.addEventListener("touchstart", event => {
+            if (event.touches.length !== 1) return;
+            touchStartX = event.touches[0].clientX;
+            touchStartY = event.touches[0].clientY;
+        }, { passive: true });
+        photoFrame.addEventListener("touchend", event => {
+            if (!items.length || event.changedTouches.length !== 1) return;
+            const dx = event.changedTouches[0].clientX - touchStartX;
+            const dy = event.changedTouches[0].clientY - touchStartY;
+            if (Math.abs(dx) < 45 || Math.abs(dy) >= 60) return;
+            const direction = dx < 0 ? 1 : -1;
+            const pet = items[currentIndex].data;
+            if (pet.photos.length > 1) {
+                currentPhotoIndex += direction;
+                renderPhoto(pet);
+            } else {
+                renderPet(currentIndex + direction);
+            }
+        }, { passive: true });
+    }
 
     document.addEventListener("keydown", event => {
         if (backdrop.hidden) return;

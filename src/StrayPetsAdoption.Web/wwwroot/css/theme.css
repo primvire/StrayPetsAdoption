@@ -627,12 +627,13 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
   height: 8px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 999px;
   background: #d8bf63;
   cursor: pointer;
-  transition: background .2s var(--smooth-ease), transform .22s var(--smooth-ease);
+  transition: width .24s var(--smooth-ease), background .2s var(--smooth-ease);
 }
-.carousel-dots button.is-active { background: var(--blue-deep); transform: scale(1.25); }
+.carousel-dots button:hover:not(.is-active) { background: #bfa443; }
+.carousel-dots button.is-active { width: 22px; background: var(--blue-deep); }
 .band-more { color: var(--ink); font-weight: 600; }
 
 @media (max-width: 767.98px) {

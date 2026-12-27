@@ -57,4 +57,44 @@
         input.addEventListener("input", sync);
         sync();
     });
+
+    // Postel's Law: gracefully clean pasted OTP codes, trailing email whitespace, and scheme-less profile URLs.
+    document.querySelectorAll('input[autocomplete="one-time-code"]').forEach(input => {
+        const cleanOtp = () => {
+            const max = Number(input.getAttribute("maxlength")) || 6;
+            const cleaned = input.value.replace(/\D+/g, "").slice(0, max);
+            if (input.value !== cleaned) input.value = cleaned;
+        };
+        input.addEventListener("input", cleanOtp);
+        input.addEventListener("paste", () => setTimeout(cleanOtp, 0));
+    });
+
+    const normalizeLooseInputs = root => {
+        root.querySelectorAll('input[type="email"]').forEach(input => {
+            const trimmed = input.value.trim();
+            if (input.value !== trimmed) input.value = trimmed;
+        });
+        root.querySelectorAll('input[type="url"]').forEach(input => {
+            const trimmed = input.value.trim();
+            if (!trimmed) return;
+            if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(trimmed) && /^[^\s]+\.[^\s]+$/.test(trimmed)) {
+                input.value = `https://${trimmed}`;
+            } else if (input.value !== trimmed) {
+                input.value = trimmed;
+            }
+        });
+    };
+
+    document.addEventListener("blur", event => {
+        const target = event.target;
+        if (target instanceof HTMLInputElement && (target.type === "email" || target.type === "url")) {
+            normalizeLooseInputs(target.parentElement || document);
+        }
+    }, true);
+
+    document.addEventListener("submit", event => {
+        if (event.target instanceof HTMLFormElement) {
+            normalizeLooseInputs(event.target);
+        }
+    }, true);
 })();

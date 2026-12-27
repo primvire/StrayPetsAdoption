@@ -31,6 +31,7 @@
             else if (isPetManager)
             {
                 <a asp-controller="MyPets" asp-action="Create" class="btn btn-butter btn-lg">List a pet</a>
+                <a asp-controller="RescueAlerts" asp-action="Index" class="btn btn-outline-primary btn-lg">Rescue alerts</a>
             }
             else if (User.IsInRole(AppRoles.Adopter))
             {

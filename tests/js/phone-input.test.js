@@ -16,6 +16,8 @@ const check = (name, ok, detail) => {
 };
 
 check("strips non-digits from pasted input", sanitizeMobileDigits("0917-123 4567abc") === "09171234567", sanitizeMobileDigits("0917-123 4567abc"));
+check("normalizes +63 mobile format to 09XXXXXXXXX", sanitizeMobileDigits("+63 917 123 4567") === "09171234567", sanitizeMobileDigits("+63 917 123 4567"));
+check("normalizes 10-digit 9XXXXXXXXX format to 09XXXXXXXXX", sanitizeMobileDigits("9171234567") === "09171234567", sanitizeMobileDigits("9171234567"));
 check("caps digits at 11 characters", sanitizeMobileDigits("091712345678999") === "09171234567", sanitizeMobileDigits("091712345678999"));
 check("accepts valid 11-digit PH mobile number", validatePhilippineMobile("09171234567") === "", validatePhilippineMobile("09171234567"));
 check("reports required message when empty", validatePhilippineMobile("") === REQUIRED_MESSAGE, validatePhilippineMobile(""));

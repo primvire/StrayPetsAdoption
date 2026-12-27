@@ -85,6 +85,16 @@
         prev.hidden = next.hidden = false;
         prev.addEventListener("click", () => track.scrollBy({ left: -step() }));
         next.addEventListener("click", () => track.scrollBy({ left: step() }));
+        if (!track.hasAttribute("tabindex")) track.setAttribute("tabindex", "0");
+        track.addEventListener("keydown", event => {
+            if (event.key === "ArrowLeft") {
+                event.preventDefault();
+                track.scrollBy({ left: -step(), behavior: "smooth" });
+            } else if (event.key === "ArrowRight") {
+                event.preventDefault();
+                track.scrollBy({ left: step(), behavior: "smooth" });
+            }
+        });
         track.addEventListener("scroll", () => requestAnimationFrame(update), { passive: true });
         root.addEventListener("resize", update);
         update();

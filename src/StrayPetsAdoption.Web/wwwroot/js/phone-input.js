@@ -8,9 +8,16 @@
     const REQUIRED_MESSAGE = "Enter your telephone number.";
     const INVALID_MESSAGE = "Enter a valid 11-digit Philippine mobile number (e.g. 09171234567).";
 
-    /** Strips any non-digit characters and caps the result at 11 digits. */
+    /** Strips non-digits and forgivingly normalizes +639XXXXXXXXX / 639XXXXXXXXX / 9XXXXXXXXX into 09XXXXXXXXX. */
     function sanitizeMobileDigits(value) {
-        return String(value ?? "").replace(/\D+/g, "").slice(0, MAX_LENGTH);
+        const digits = String(value ?? "").replace(/\D+/g, "");
+        if (digits.startsWith("639") && digits.length >= 12) {
+            return `0${digits.slice(2, 12)}`;
+        }
+        if (digits.startsWith("9") && digits.length === 10) {
+            return `0${digits}`;
+        }
+        return digits.slice(0, MAX_LENGTH);
     }
 
     /** Returns an empty string when valid, or the validation error message when incomplete or invalid. */
