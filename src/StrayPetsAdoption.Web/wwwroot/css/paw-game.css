@@ -167,7 +167,12 @@
   align-items: center;
   justify-content: center;
   padding: 0.6rem;
-  box-shadow: 0 4px 14px rgba(35, 77, 132, 0.08);
+  box-shadow: 0 6px 16px rgba(35, 77, 132, 0.14), 0 2px 4px rgba(29, 29, 27, 0.06);
+  transform-style: preserve-3d;
+}
+
+.paw-card:not(.is-flipped):not(.is-matched):hover .paw-card-face {
+  box-shadow: 0 14px 28px rgba(35, 77, 132, 0.22), 0 4px 8px rgba(29, 29, 27, 0.08);
 }
 
 .paw-card-back {
@@ -181,12 +186,13 @@
 .paw-card-back-mark {
   font-size: 2rem;
   line-height: 1;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.16));
-  transition: transform 0.25s ease;
+  transform: translateZ(14px);
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.2));
+  transition: transform 0.22s ease;
 }
 
 .paw-card:not(.is-flipped):hover .paw-card-back-mark {
-  transform: scale(1.12) rotate(-6deg);
+  transform: translateZ(20px) scale(1.12) rotate(-6deg);
 }
 
 .paw-card-back-sub {
@@ -220,6 +226,8 @@
 .paw-card-emoji {
   font-size: clamp(2rem, 5vw, 2.75rem);
   line-height: 1.05;
+  transform: translateZ(16px);
+  filter: drop-shadow(0 4px 6px rgba(29, 29, 27, 0.14));
 }
 
 .paw-card-name {
@@ -254,7 +262,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  animation: pawBannerIn 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pawBannerIn 0.42s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.paw-win-banner:not([hidden]) h2 {
+  animation: pawBannerCheer 0.55s cubic-bezier(0.34, 1.4, 0.64, 1) 0.12s both;
 }
 
 .paw-win-banner[hidden] {
@@ -270,19 +282,29 @@
 
 @keyframes pawMatchPop {
   0% { transform: rotateY(180deg) scale(1); }
-  45% { transform: rotateY(180deg) scale(1.07); }
+  45% { transform: rotateY(180deg) scale(1.09); }
   100% { transform: rotateY(180deg) scale(1); }
 }
 
 @keyframes pawBannerIn {
-  from {
+  0% {
     opacity: 0;
-    transform: translateY(10px) scale(0.98);
+    transform: translateY(14px) scale(0.92);
   }
-  to {
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.025);
+  }
+  100% {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+}
+
+@keyframes pawBannerCheer {
+  0% { transform: scale(0.9); }
+  55% { transform: scale(1.08); }
+  100% { transform: scale(1); }
 }
 
 @media (max-width: 575.98px) {

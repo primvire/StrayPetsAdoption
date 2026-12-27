@@ -999,8 +999,8 @@ h1 .verified-tag { font-size: .4em; vertical-align: middle; }
   position: absolute;
   inset: 0;
   overflow: hidden;
-  box-shadow: 0 1px 2px rgba(29, 29, 27, .05), 0 10px 24px -14px rgba(29, 29, 27, .22);
-  transition: transform .32s var(--smooth-ease);
+  box-shadow: 0 4px 10px rgba(29, 29, 27, .08), 0 14px 30px -12px rgba(29, 29, 27, .28);
+  transition: transform .32s var(--smooth-ease), box-shadow .32s var(--smooth-ease);
 }
 
 /* The layer photo fills its card like the front one, slightly muted so the front photo leads. */
@@ -1291,8 +1291,22 @@ a.stat-card:hover, a.stat-card:focus-visible {
 }
 
 @keyframes alertSlideIn {
-  from { opacity: 0; transform: translateY(-10px) scale(.98); }
+  from { opacity: 0; transform: translateY(-10px) scale(.96); }
+  65% { opacity: 1; transform: translateY(1px) scale(1.012); }
   to { opacity: 1; transform: none; }
+}
+
+@keyframes fieldShake {
+  0%, 100% { transform: translateX(0); }
+  22% { transform: translateX(-5px); }
+  48% { transform: translateX(5px); }
+  74% { transform: translateX(-3px); }
+}
+
+@keyframes urgentBeacon {
+  0% { box-shadow: 0 0 0 0 rgba(198, 43, 43, .45); }
+  70% { box-shadow: 0 0 0 8px rgba(198, 43, 43, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(198, 43, 43, 0); }
 }
 
 @keyframes menuIn {
@@ -1358,13 +1372,16 @@ main { animation: pageIn .55s var(--lift-ease) backwards; }
   transition: transform .36s var(--smooth-ease), box-shadow .28s var(--smooth-ease);
   animation: revealUp .46s var(--lift-ease) backwards;
 }
-.hero-photo-1 { animation-delay: .08s; }
-.hero-photo-2 { animation-delay: .15s; }
+.hero-photo-0 { box-shadow: 0 6px 14px rgba(29, 29, 27, .14), 0 18px 32px -12px rgba(35, 77, 132, .26); }
+.hero-photo-1 { animation-delay: .08s; box-shadow: 0 10px 22px rgba(29, 29, 27, .18), 0 22px 40px -12px rgba(35, 77, 132, .32); }
+.hero-photo-2 { animation-delay: .15s; box-shadow: 0 14px 28px rgba(29, 29, 27, .22), 0 26px 46px -12px rgba(35, 77, 132, .36); }
 .hero:hover .hero-photo-0 { transform: rotate(5deg) translateY(-6px); }
 .hero:hover .hero-photo-1 { transform: rotate(-7deg) translate(-4px, -4px); }
 .hero:hover .hero-photo-2 { transform: rotate(.5deg) translateY(-8px); }
-.how-steps .offset-card { transition: transform .22s var(--lift-ease); }
-.how-steps .offset-card:hover { transform: translateY(-4px); }
+.offset-card { transition: transform .18s var(--lift-ease), box-shadow .18s var(--lift-ease); }
+.offset-card:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--blue); }
+.offset-card:active { transform: translate(2px, 2px); box-shadow: 3px 3px 0 var(--blue); transition-duration: .08s; }
+.how-steps .offset-card:hover { transform: translate(-2px, -3px); }
 
 /* Pet cards: snappy lift, tilt and glare (tilt and glare are set by motion.js on devices with a mouse). */
 .pet-card, .band-card {
@@ -1438,8 +1455,13 @@ a.stat-card:hover .card-body > :first-child { transform: scale(1.07); color: var
 /* Tables: rows highlight cleanly. */
 .table > tbody > tr > * { transition: background-color .14s ease; }
 
-/* Alerts, chat bubbles, Q&A & updates */
-.alert { animation: alertSlideIn .22s var(--lift-ease) backwards; }
+/* Alerts, validation feedback, chat bubbles, Q&A & updates */
+.alert { animation: alertSlideIn .28s var(--spring-ease) backwards; }
+.input-validation-error, .form-control.is-invalid, .form-select.is-invalid, .validation-summary-errors {
+  animation: fieldShake .28s ease;
+}
+.offset-card .badge.bg-danger { animation: urgentBeacon 2.2s ease-out infinite; }
+.tone-urgent .icon { animation: pawWiggle 2.6s var(--smooth-ease) 1.2s infinite; }
 #messages > div[data-message-id] { animation: fadeSlideUp .2s var(--lift-ease) backwards; }
 .profile-avatar { transition: transform .22s var(--spring-ease), box-shadow .2s ease; }
 .profile-avatar:hover { transform: scale(1.05) rotate(-2deg); }
