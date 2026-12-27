@@ -85,7 +85,7 @@ else
                         @if (!string.IsNullOrWhiteSpace(alert.PhotoUrl))
                         {
                             <div class="col-sm-4 col-md-3">
-                                <img src="@alert.PhotoUrl" alt="@alert.Species reported in @alert.City" class="img-fluid rounded-3 w-100" style="max-height: 200px; object-fit: cover;" />
+                                <img src="@alert.PhotoUrl" alt="@alert.Species reported in @alert.City" class="img-fluid rounded-3 w-100" style="aspect-ratio: 16 / 10; object-fit: cover;" loading="lazy" />
                             </div>
                         }
                         <div class="@(string.IsNullOrWhiteSpace(alert.PhotoUrl) ? "col-12" : "col-sm-8 col-md-9")">

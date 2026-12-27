@@ -33,8 +33,8 @@
 }
 
 .chat-icon-btn {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border-radius: 50%;
   display: inline-flex;
@@ -406,11 +406,12 @@
 
 /* Unified composer card */
 .chat-composer {
-  background: #fff;
-  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: var(--paper);
+  border: 1px solid var(--line);
   border-radius: 1.15rem;
   padding: 0.75rem 0.9rem;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+  margin-bottom: env(safe-area-inset-bottom, 0px);
+  box-shadow: 0 6px 20px rgba(35, 77, 132, 0.08);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 

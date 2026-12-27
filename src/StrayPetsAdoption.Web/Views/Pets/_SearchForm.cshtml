@@ -4,7 +4,26 @@
 @model PetSearchCriteria
 <form asp-action="Index" method="get" class="row g-2 mb-3">
     <div asp-validation-summary="All" class="text-danger" role="alert"></div>
-    <div class="col-md-4"><label asp-for="Search" class="form-label"></label><input asp-for="Search" class="form-control" placeholder="Name, breed or story" /></div>
+    <div class="col-md-4">
+        <label asp-for="Search" class="form-label"></label>
+        <input asp-for="Search" class="form-control" list="browse-search-suggestions" placeholder="Name, breed or story" autocomplete="off" />
+        <datalist id="browse-search-suggestions">
+            <option value="Aspin"></option>
+            <option value="Puspin"></option>
+            <option value="Shih Tzu"></option>
+            <option value="Siamese"></option>
+            <option value="Persian"></option>
+            <option value="Pomeranian"></option>
+            <option value="Beagle"></option>
+            <option value="Labrador"></option>
+            <option value="Calico"></option>
+            <option value="Tabby"></option>
+            <option value="Tuxedo"></option>
+            <option value="Kitten"></option>
+            <option value="Puppy"></option>
+            <option value="Senior"></option>
+        </datalist>
+    </div>
     <div class="col-md-4"><label asp-for="Region" class="form-label"></label><input asp-for="Region" class="form-control" data-address-level="region" data-address-placeholder="Any region" /></div>
     <div class="col-md-4"><label asp-for="Province" class="form-label"></label><input asp-for="Province" class="form-control" data-address-level="province" data-address-placeholder="Any province" /></div>
     <div class="col-md-4"><label asp-for="CityOrMunicipality" class="form-label"></label><input asp-for="CityOrMunicipality" class="form-control" data-address-level="city" data-address-placeholder="Any city or municipality" /></div>

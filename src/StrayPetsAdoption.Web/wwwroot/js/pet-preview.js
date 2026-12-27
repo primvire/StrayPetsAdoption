@@ -286,6 +286,18 @@
         const foundIdx = items.findIndex(item => item.data.id === Number(petId));
         lastTriggerEl = triggerEl || null;
 
+        // Origin-aware animation: spring the Spotlight modal from the clicked card's screen position.
+        if (triggerEl && typeof triggerEl.getBoundingClientRect === "function" && window.innerWidth > 0 && window.innerHeight > 0) {
+            const rect = triggerEl.getBoundingClientRect();
+            const ox = Math.min(88, Math.max(12, Math.round(((rect.left + rect.width / 2) / window.innerWidth) * 100)));
+            const oy = Math.min(88, Math.max(12, Math.round(((rect.top + rect.height / 2) / window.innerHeight) * 100)));
+            dialog.style.setProperty("--origin-x", `${ox}%`);
+            dialog.style.setProperty("--origin-y", `${oy}%`);
+        } else {
+            dialog.style.removeProperty("--origin-x");
+            dialog.style.removeProperty("--origin-y");
+        }
+
         backdrop.hidden = false;
         document.body.classList.add("pet-preview-open");
         renderPet(foundIdx >= 0 ? foundIdx : 0);

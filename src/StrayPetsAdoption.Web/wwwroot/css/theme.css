@@ -426,7 +426,7 @@ textarea.form-control { border-radius: 16px; }
 
 .site-footer {
   margin-top: 4rem;
-  padding: 1.25rem 0 1.75rem;
+  padding: 1.25rem 0 calc(1.75rem + env(safe-area-inset-bottom, 0px));
   background: var(--butter);
   color: var(--ink);
   font-size: .9375rem;
@@ -628,6 +628,7 @@ body { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: col
 
 .carousel-dots { display: flex; justify-content: center; gap: .45rem; margin-top: .25rem; }
 .carousel-dots button {
+  position: relative;
   width: 8px;
   height: 8px;
   padding: 0;
@@ -636,6 +637,12 @@ body { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: col
   background: #d8bf63;
   cursor: pointer;
   transition: width .24s var(--smooth-ease), background .2s var(--smooth-ease);
+}
+/* Expanded invisible touch target so 8px indicator dots are easy to tap on mobile */
+.carousel-dots button::after {
+  content: "";
+  position: absolute;
+  inset: -16px -6px;
 }
 .carousel-dots button:hover:not(.is-active) { background: #bfa443; }
 .carousel-dots button.is-active { width: 22px; background: var(--blue-deep); }
@@ -1516,13 +1523,14 @@ a.stat-card:hover .card-body > :first-child { transform: scale(1.07); color: var
 
 .back-to-top-btn {
   position: fixed;
-  right: 1.25rem;
-  bottom: 1.25rem;
+  right: calc(1.25rem + env(safe-area-inset-right, 0px));
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
   z-index: 1030;
   display: inline-flex;
   align-items: center;
   gap: .35rem;
-  padding: .5rem .95rem;
+  min-height: 44px;
+  padding: .5rem 1rem;
   border-radius: 999px;
   border: 1.5px solid var(--blue);
   background: var(--butter);
@@ -1815,13 +1823,17 @@ a.fe-page-link:focus-visible {
 
 /* ---- Sitewide Design Polish ---- */
 
-/* Slashed zeros & tabular numerals for codes, OTPs, phone numbers, postal codes, and counters */
+/* Slashed zeros & tabular numerals for codes, OTPs, phone numbers, postal codes, stats, and counters */
 code, kbd, samp, pre,
 input[autocomplete="one-time-code"],
 input[data-ph-mobile-input],
 #call-timer,
 .pet-preview-photo-counter,
-.pet-preview-pet-pos {
+.pet-preview-pet-pos,
+.stat-card .card-body > :first-child,
+.fe-pagination-meta,
+.fe-page-link,
+.city-chip-count {
   font-variant-numeric: slashed-zero tabular-nums;
 }
 
@@ -1841,6 +1853,45 @@ blockquote, q, .pet-preview-story {
   hanging-punctuation: first last;
 }
 
+/* Kerning, tracking, leading, widow prevention, and readable line length */
+h1, h2, h3, .h1, .h2, .h3, .hero-title, .section-title {
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+  text-wrap: balance;
+}
+h1, .h1, .hero-title { letter-spacing: -.02em; line-height: 1.12; }
+h2, h3, .h2, .h3, .section-title { line-height: 1.22; }
+
+p, .alert, .pet-preview-story, .profile-about {
+  text-wrap: pretty;
+  line-height: 1.6;
+}
+.pet-preview-story { max-width: 65ch; }
+
+/* Optical centre nudges for asymmetric directional icons inside round buttons */
+.gallery-nav-prev { padding-right: 2px; }
+.gallery-nav-next { padding-left: 2px; }
+.carousel-step[data-carousel-prev] { padding-right: 1px; }
+.carousel-step[data-carousel-next] { padding-left: 1px; }
+
+/* Progressive OKLCH perceptual tinting for interactive surfaces */
+@supports (color: oklch(0.5 0.1 250)) {
+  .fe-page-link:hover,
+  .pagination .page-link:hover {
+    background: oklch(0.94 0.03 245);
+  }
+}
+
+/* Native multi-page cross-fade view transitions in supporting browsers */
+@view-transition {
+  navigation: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
 /* Fade overlapping photo/card stacks as a single composited group */
 .hero-photos, .gallery-stack, .pet-preview-dialog, .call-stage {
   isolation: isolate;
@@ -1848,7 +1899,7 @@ blockquote, q, .pet-preview-story {
 
 /* Keep small text readable (never thin/washed out) */
 small, .small, .form-text { font-weight: 400; }
-.badge, .form-label { font-weight: 600; }
+.badge, .form-label { font-weight: 600; letter-spacing: .015em; }
 
 /* Preserve keyboard focus rings across interactive elements */
 :where(a, button, summary, [tabindex]):focus-visible {
