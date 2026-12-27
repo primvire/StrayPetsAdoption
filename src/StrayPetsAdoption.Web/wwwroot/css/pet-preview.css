@@ -32,7 +32,7 @@
   border-radius: 999px;
   opacity: 0;
   transform: translateY(4px);
-  transition: opacity 0.22s ease, transform 0.22s ease;
+  transition: opacity 0.14s ease, transform 0.16s ease;
   pointer-events: none;
 }
 
@@ -52,7 +52,7 @@ body.pet-preview-open {
 }
 
 body.pet-preview-open .pet-grid {
-  transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   opacity: 0.35;
   transform: scale(0.985);
 }
@@ -69,7 +69,7 @@ body.pet-preview-open .pet-grid {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   opacity: 0;
-  transition: opacity 0.24s ease;
+  transition: opacity 0.18s ease;
 }
 
 .pet-preview-backdrop[hidden] {
@@ -91,9 +91,9 @@ body.pet-preview-open .pet-grid {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transform: translateY(14px) scale(0.965);
+  transform: translateY(10px) scale(0.97);
   opacity: 0;
-  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
 }
 
 .pet-preview-backdrop.is-open .pet-preview-dialog {
@@ -133,11 +133,11 @@ body.pet-preview-open .pet-grid {
   max-height: inherit;
 }
 
-/* Stage choreography: guide the eye in 4 crisp sequential beats. */
+/* Stage choreography: guide the eye in 4 snappy sequential beats. */
 .pet-preview-dialog [data-preview-stage] {
   opacity: 0;
-  transform: translateY(10px);
-  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(8px);
+  transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .pet-preview-dialog.is-staged [data-preview-stage="1"] {
@@ -149,19 +149,19 @@ body.pet-preview-open .pet-grid {
 .pet-preview-dialog.is-staged [data-preview-stage="2"] {
   opacity: 1;
   transform: translateY(0);
-  transition-delay: 85ms;
+  transition-delay: 50ms;
 }
 
 .pet-preview-dialog.is-staged [data-preview-stage="3"] {
   opacity: 1;
   transform: translateY(0);
-  transition-delay: 165ms;
+  transition-delay: 100ms;
 }
 
 .pet-preview-dialog.is-staged [data-preview-stage="4"] {
   opacity: 1;
   transform: translateY(0);
-  transition-delay: 230ms;
+  transition-delay: 145ms;
 }
 
 .pet-preview-media {
@@ -188,8 +188,8 @@ body.pet-preview-open .pet-grid {
   max-height: min(82vh, 610px);
   object-fit: cover;
   display: block;
-  transform: scale(1.035);
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  transform: scale(1.03);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
 }
 
 .pet-preview-dialog.is-staged .pet-preview-img {
@@ -325,7 +325,7 @@ body.pet-preview-open .pet-grid {
   padding: 0.34rem 0.82rem;
   border-radius: 999px;
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 
 .pet-preview-tab:hover {
@@ -342,7 +342,7 @@ body.pet-preview-open .pet-grid {
 }
 
 .pet-preview-panel.is-active {
-  animation: petPreviewFocusIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: petPreviewFocusIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes petPreviewFocusIn {

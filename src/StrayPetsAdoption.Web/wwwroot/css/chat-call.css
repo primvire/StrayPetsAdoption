@@ -40,12 +40,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.13s ease, box-shadow 0.13s ease, background-color 0.13s ease;
 }
 
 .chat-icon-btn:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+}
+
+.chat-icon-btn:active:not(:disabled) {
+  transform: scale(0.92);
+  transition-duration: 0.07s;
 }
 
 .chat-icon-badge {
@@ -371,13 +376,18 @@
   background: #fff;
   border: 1px solid rgba(47, 98, 165, 0.22);
   color: #1f487e;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.13s ease, border-color 0.13s ease, transform 0.13s ease;
 }
 
 .chat-quick-chip:hover {
   background: #eef4fc;
   border-color: #2f62a5;
   color: #163763;
+}
+
+.chat-quick-chip:active {
+  transform: scale(0.95);
+  transition-duration: 0.07s;
 }
 
 /* Unified composer card */
