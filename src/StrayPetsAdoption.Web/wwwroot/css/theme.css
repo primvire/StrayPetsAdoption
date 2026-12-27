@@ -67,6 +67,7 @@
   /* Hover lift for clickable cards: a soft, blue-tinted floating shadow instead of the solid offset block. */
   --lift-ease: cubic-bezier(.22, 1, .36, 1);       /* fast start, long gentle settle */
   --spring-ease: cubic-bezier(.34, 1.4, .64, 1);   /* a small overshoot for playful pops */
+  --smooth-ease: cubic-bezier(.4, 0, .2, 1);       /* slow in & slow out for on-screen moves/resizes */
   --lift-shadow: 0 2px 4px rgba(29, 29, 27, .04), 0 14px 28px -10px rgba(var(--brand-rgb), .28), 0 26px 44px -26px rgba(29, 29, 27, .22);
   --soft-shadow: 0 1px 2px rgba(29, 29, 27, .05), 0 6px 14px -8px rgba(var(--brand-rgb), .35);
   --topbar-h: 64px;
@@ -629,7 +630,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
   border-radius: 50%;
   background: #d8bf63;
   cursor: pointer;
-  transition: background .2s, transform .2s;
+  transition: background .2s var(--smooth-ease), transform .22s var(--smooth-ease);
 }
 .carousel-dots button.is-active { background: var(--blue-deep); transform: scale(1.25); }
 .band-more { color: var(--ink); font-weight: 600; }
@@ -999,7 +1000,7 @@ h1 .verified-tag { font-size: .4em; vertical-align: middle; }
   inset: 0;
   overflow: hidden;
   box-shadow: 0 1px 2px rgba(29, 29, 27, .05), 0 10px 24px -14px rgba(29, 29, 27, .22);
-  transition: transform .35s ease;
+  transition: transform .32s var(--smooth-ease);
 }
 
 /* The layer photo fills its card like the front one, slightly muted so the front photo leads. */
@@ -1348,12 +1349,13 @@ main { animation: pageIn .55s var(--lift-ease) backwards; }
 .modal.fade .modal-dialog { transform: translateY(14px) scale(.97); transition: transform .22s var(--lift-ease); }
 .modal.show .modal-dialog { transform: none; }
 .modal-backdrop.fade { transition: opacity .18s ease; }
-.offcanvas { transition: transform .24s var(--lift-ease), visibility .24s; }
+.offcanvas { transition: transform .26s var(--smooth-ease), visibility .26s; }
+.collapsing { transition: height .26s var(--smooth-ease); }
 
 /* Home hero & step cards */
 .hero-copy { animation: fadeSlideUp .42s var(--lift-ease) .04s backwards; }
 .hero-photo {
-  transition: transform .34s var(--lift-ease), box-shadow .28s ease;
+  transition: transform .36s var(--smooth-ease), box-shadow .28s var(--smooth-ease);
   animation: revealUp .46s var(--lift-ease) backwards;
 }
 .hero-photo-1 { animation-delay: .08s; }
