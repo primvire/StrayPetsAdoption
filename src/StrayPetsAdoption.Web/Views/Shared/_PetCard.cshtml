@@ -1,4 +1,6 @@
+@using System.Text.Json
 @using StrayPetsAdoption.Web.Models.Common
+@using StrayPetsAdoption.Web.Models.Enums
 @using StrayPetsAdoption.Web.ViewModels.Pets
 @model StrayPetsAdoption.Web.ViewModels.SavedPets.PetCardModel
 @*
@@ -13,10 +15,67 @@
     var isOwner = Model.Hearts.ViewerId is not null && pet.RescuerId == Model.Hearts.ViewerId;
     // The same rule as the pet's page: visitors see Adopt too and are asked to log in first.
     var canApply = !isOwner && !pet.IsClosed && (!signedIn || User.IsInRole(AppRoles.Adopter));
+    var ageLine = StrayPetsAdoption.Web.Services.Pets.PetAge.Describe(pet);
+    var metaLine = $"{(pet.Breed is null ? "" : $"{pet.Breed} · ")}{pet.Sex.ToString().ToLowerInvariant()}, {pet.Size.ToString().ToLowerInvariant()} · {pet.Location}";
+    var detailsUrl = Url.Action("Details", "Pets", new { area = "", id = pet.Id })!;
+    var applyUrl = canApply ? Url.Action("Create", "AdoptionApplications", new { area = "", petId = pet.Id }) : null;
+    var editUrl = isOwner ? Url.Action("Edit", "MyPets", new { area = "", id = pet.Id }) : null;
+    var rescuerUrl = pet.Rescuer is not null ? Url.Action("Details", "Profile", new { area = "", id = pet.RescuerId }) : null;
+    var galleryPhotos = pet.Photos.Count > 0
+        ? pet.Photos.OrderByDescending(ph => ph.IsPrimary).ThenBy(ph => ph.DisplayOrder)
+            .Select(ph => new { url = ph.PhotoUrl, caption = ph.Caption ?? string.Empty }).ToList()
+        : (pet.PhotoUrl is not null
+            ? new[] { new { url = pet.PhotoUrl, caption = string.Empty } }.ToList()
+            : Enumerable.Empty<object>().Select(_ => new { url = string.Empty, caption = string.Empty }).ToList());
+    var vaccinationLabel = pet.VaccinationStatus switch
+    {
+        VaccinationStatus.UpToDate => "Up to date",
+        VaccinationStatus.Partial => "Partially vaccinated",
+        VaccinationStatus.NotVaccinated => "Not vaccinated",
+        _ => "Unknown",
+    };
+    var previewJson = JsonSerializer.Serialize(new
+    {
+        id = pet.Id,
+        name = pet.Name,
+        statusLabel = PetDisplay.Name(pet.Status),
+        statusClass = PetDisplay.BadgeClass(pet.Status),
+        ageLine,
+        metaLine,
+        location = pet.Location,
+        story = pet.Story,
+        healthStatus = pet.HealthStatus,
+        vaccination = vaccinationLabel,
+        spayedNeutered = pet.IsSpayedNeutered ? "Yes" : "No",
+        medicalNotes = pet.MedicalNotes ?? string.Empty,
+        traits,
+        rescuerName = pet.Rescuer?.DisplayName ?? "Verified Member",
+        rescuerBadge = pet.Rescuer?.VerifiedBadge ?? string.Empty,
+        rescuerUrl,
+        detailsUrl,
+        applyUrl,
+        editUrl,
+        photos = galleryPhotos,
+    });
+    var enablePreview = ViewData["EnablePetPreview"] is true;
 }
-<article class="card h-100 pet-card" aria-labelledby="pet-@pet.Id-name">
+<article class="card h-100 pet-card" aria-labelledby="pet-@pet.Id-name" data-pet-card-id="@pet.Id">
     <div class="pet-card-photo">
-        @if (pet.PhotoUrl is not null)
+        @if (enablePreview)
+        {
+            <button type="button" class="pet-card-photo-btn" data-pet-preview-trigger="@pet.Id" aria-label="Quick preview @pet.Name">
+                @if (pet.PhotoUrl is not null)
+                {
+                    <img src="@pet.PhotoUrl" class="card-img-top" alt="Photo of @pet.Name" loading="lazy" />
+                }
+                else
+                {
+                    <div class="card-img-top photo-missing" aria-hidden="true">@StrayPetsAdoption.Web.ViewModels.Feed.FeedDisplay.Icon("paw")</div>
+                }
+                <span class="pet-preview-cue" aria-hidden="true">Preview</span>
+            </button>
+        }
+        else if (pet.PhotoUrl is not null)
         {
             <img src="@pet.PhotoUrl" class="card-img-top" alt="Photo of @pet.Name" loading="lazy" />
         }
@@ -28,6 +87,10 @@
             <partial name="_SaveHeart" model="(pet, Model.Hearts)" />
         </div>
     </div>
+    @if (enablePreview)
+    {
+        <script type="application/json" data-pet-preview-json>@Html.Raw(previewJson)</script>
+    }
     <div class="card-body d-flex flex-column">
         <div class="d-flex align-items-start justify-content-between gap-2">
             <h2 class="card-title h5 mb-1" id="pet-@pet.Id-name">

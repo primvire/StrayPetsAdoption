@@ -20,7 +20,7 @@ public class PetCatalogService(ApplicationDbContext db, IPhilippineAddressDirect
             query = query.Where(p => db.SavedPets.Any(s => s.PetId == p.Id && s.UserId == viewerId));
         }
 
-        query = query.Include(p => p.Rescuer).ThenInclude(r => r!.Profile);
+        query = query.Include(p => p.Rescuer).ThenInclude(r => r!.Profile).Include(p => p.Photos);
         IOrderedQueryable<Pet> ordered = criteria.Sort switch
         {
             PetSortOrder.NeedsFosterFirst => query

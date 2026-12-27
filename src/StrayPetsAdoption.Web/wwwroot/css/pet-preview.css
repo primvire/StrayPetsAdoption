@@ -1,0 +1,498 @@
+/* Staged-focus Spotlight preview for Browse Pets.
+   Dims the background grid and reveals one focal point at a time:
+   1. Photo -> 2. Identity -> 3. Single active focus chapter -> 4. Primary CTA. */
+
+.pet-card-photo-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: zoom-in;
+  position: relative;
+}
+
+.pet-card-photo-btn:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: -3px;
+}
+
+.pet-preview-cue {
+  position: absolute;
+  left: 0.65rem;
+  bottom: 0.65rem;
+  z-index: 2;
+  background: rgba(29, 29, 27, 0.72);
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.24rem 0.65rem;
+  border-radius: 999px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  pointer-events: none;
+}
+
+.pet-card:hover .pet-preview-cue,
+.pet-card-photo-btn:focus-visible .pet-preview-cue {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.pet-card-photo .heart-slot {
+  z-index: 3;
+}
+
+/* Gently recede the browse grid so 100% of attention stays on the spotlighted pet. */
+body.pet-preview-open {
+  overflow: hidden;
+}
+
+body.pet-preview-open .pet-grid {
+  transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0.35;
+  transform: scale(0.985);
+}
+
+.pet-preview-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(24, 34, 48, 0.64);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+.pet-preview-backdrop[hidden] {
+  display: none;
+}
+
+.pet-preview-backdrop.is-open {
+  opacity: 1;
+}
+
+.pet-preview-dialog {
+  position: relative;
+  width: min(920px, 100%);
+  max-height: min(90vh, 660px);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  box-shadow: 0 24px 64px rgba(15, 28, 46, 0.34);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(14px) scale(0.965);
+  opacity: 0;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+}
+
+.pet-preview-backdrop.is-open .pet-preview-dialog {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+.pet-preview-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 5;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 254, 250, 0.92);
+  color: var(--ink);
+  font-size: 1.45rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.pet-preview-close:hover {
+  background: var(--sky-soft);
+  transform: scale(1.06);
+}
+
+.pet-preview-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  min-height: 460px;
+  max-height: inherit;
+}
+
+/* Stage choreography: guide the eye in 4 crisp sequential beats. */
+.pet-preview-dialog [data-preview-stage] {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pet-preview-dialog.is-staged [data-preview-stage="1"] {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 0ms;
+}
+
+.pet-preview-dialog.is-staged [data-preview-stage="2"] {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 85ms;
+}
+
+.pet-preview-dialog.is-staged [data-preview-stage="3"] {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 165ms;
+}
+
+.pet-preview-dialog.is-staged [data-preview-stage="4"] {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 230ms;
+}
+
+.pet-preview-media {
+  background: #161c24;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-height: 320px;
+}
+
+.pet-preview-photo-frame {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  min-height: 320px;
+}
+
+.pet-preview-img {
+  width: 100%;
+  height: 100%;
+  max-height: min(82vh, 610px);
+  object-fit: cover;
+  display: block;
+  transform: scale(1.035);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+
+.pet-preview-dialog.is-staged .pet-preview-img {
+  transform: scale(1);
+}
+
+.pet-preview-photo-fallback {
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sky-soft);
+  color: var(--blue-deep);
+}
+
+.pet-preview-photo-fallback svg {
+  width: 4rem;
+  height: 4rem;
+}
+
+.pet-preview-photo-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(29, 29, 27, 0.62);
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.pet-preview-photo-nav:hover {
+  background: rgba(29, 29, 27, 0.85);
+}
+
+.pet-preview-photo-prev { left: 0.7rem; }
+.pet-preview-photo-next { right: 0.7rem; }
+
+.pet-preview-photo-counter {
+  position: absolute;
+  bottom: 0.7rem;
+  right: 0.75rem;
+  background: rgba(29, 29, 27, 0.72);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pet-preview-caption {
+  margin: 0;
+  padding: 0.55rem 0.9rem;
+  background: rgba(15, 22, 32, 0.88);
+  color: #f3f5f8;
+  font-size: 0.82rem;
+}
+
+.pet-preview-content {
+  display: flex;
+  flex-direction: column;
+  padding: 1.4rem 1.5rem 1.2rem;
+  overflow-y: auto;
+  gap: 1rem;
+}
+
+.pet-preview-head {
+  padding-right: 2.2rem;
+}
+
+.pet-preview-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-bottom: 0.35rem;
+}
+
+.pet-preview-name {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+  line-height: 1.2;
+}
+
+.pet-preview-age {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--blue-deep);
+}
+
+.pet-preview-meta {
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+/* Directed Focus Chapters: keep only ONE chapter in focus at a time. */
+.pet-preview-focus-area {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.pet-preview-tabs {
+  display: inline-flex;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.22rem;
+  gap: 0.2rem;
+  width: fit-content;
+}
+
+.pet-preview-tab {
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.34rem 0.82rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.pet-preview-tab:hover {
+  color: var(--ink);
+}
+
+.pet-preview-tab.is-active {
+  background: var(--blue);
+  color: #fff;
+}
+
+.pet-preview-panel-viewport {
+  min-height: 150px;
+}
+
+.pet-preview-panel.is-active {
+  animation: petPreviewFocusIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes petPreviewFocusIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pet-preview-story {
+  font-size: 0.94rem;
+  line-height: 1.58;
+  color: var(--ink);
+  margin-bottom: 0.85rem;
+  white-space: pre-line;
+}
+
+.pet-preview-traits {
+  margin-bottom: 0;
+}
+
+.pet-preview-health-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: 0;
+}
+
+.pet-preview-health-list > div {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.75rem;
+}
+
+.pet-preview-health-list dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  font-weight: 600;
+  margin-bottom: 0.15rem;
+}
+
+.pet-preview-health-list dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+#pet-preview-medical-row {
+  grid-column: 1 / -1;
+}
+
+.pet-preview-rescuer-box {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  padding: 0.9rem 1rem;
+}
+
+.pet-preview-step-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.35rem;
+  border-top: 1px dashed var(--line);
+}
+
+.pet-preview-next-step {
+  border: 0;
+  background: transparent;
+  color: var(--blue-deep);
+  font-size: 0.83rem;
+  font-weight: 700;
+  padding: 0.15rem 0.25rem;
+  cursor: pointer;
+}
+
+.pet-preview-next-step:hover {
+  text-decoration: underline;
+}
+
+.pet-preview-footer {
+  border-top: 1px solid var(--line);
+  padding-top: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.pet-preview-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.pet-preview-cta-row .btn {
+  flex: 1 1 auto;
+}
+
+.pet-preview-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+@media (max-width: 767.98px) {
+  .pet-preview-dialog {
+    max-height: 92vh;
+  }
+
+  .pet-preview-layout {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .pet-preview-media,
+  .pet-preview-photo-frame,
+  .pet-preview-photo-fallback {
+    min-height: 220px;
+  }
+
+  .pet-preview-img {
+    max-height: 280px;
+  }
+
+  .pet-preview-content {
+    overflow-y: visible;
+    padding: 1.1rem 1.1rem 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.pet-preview-open .pet-grid,
+  .pet-preview-cue,
+  .pet-preview-backdrop,
+  .pet-preview-dialog,
+  .pet-preview-dialog [data-preview-stage],
+  .pet-preview-img,
+  .pet-preview-panel.is-active {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}

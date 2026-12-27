@@ -1,0 +1,115 @@
+@*
+    Staged-focus Spotlight preview for Browse Pets: clicking any pet card photo dims the grid and directs
+    attention step by step — photo first, then identity, then one focused chapter at a time (Story, Health,
+    Rescuer), and finally the primary action.
+*@
+<div id="pet-preview-backdrop" class="pet-preview-backdrop" hidden>
+    <div id="pet-preview-dialog" class="pet-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="pet-preview-name" tabindex="-1">
+        <button type="button" class="pet-preview-close" id="pet-preview-close" aria-label="Close preview">
+            <span aria-hidden="true">&times;</span>
+        </button>
+
+        <div class="pet-preview-layout">
+            @* Stage 1: Unobstructed Pet Photo Spotlight *@
+            <div class="pet-preview-media" data-preview-stage="1">
+                <div class="pet-preview-photo-frame">
+                    <img id="pet-preview-img" class="pet-preview-img" src="" alt="" hidden />
+                    <div id="pet-preview-photo-fallback" class="pet-preview-photo-fallback" hidden aria-hidden="true">
+                        @StrayPetsAdoption.Web.ViewModels.Feed.FeedDisplay.Icon("paw")
+                    </div>
+                    <button type="button" class="pet-preview-photo-nav pet-preview-photo-prev" id="pet-preview-photo-prev" aria-label="Previous photo" hidden>&#8249;</button>
+                    <button type="button" class="pet-preview-photo-nav pet-preview-photo-next" id="pet-preview-photo-next" aria-label="Next photo" hidden>&#8250;</button>
+                    <span class="pet-preview-photo-counter" id="pet-preview-photo-counter" hidden>1 / 1</span>
+                </div>
+                <p id="pet-preview-caption" class="pet-preview-caption" hidden></p>
+            </div>
+
+            <div class="pet-preview-content">
+                @* Stage 2: Identity (Name, Status, Age & Location) *@
+                <header class="pet-preview-head" data-preview-stage="2">
+                    <div class="pet-preview-title-row">
+                        <h2 id="pet-preview-name" class="pet-preview-name"></h2>
+                        <span id="pet-preview-status" class="badge"></span>
+                    </div>
+                    <p id="pet-preview-age" class="pet-preview-age mb-1"></p>
+                    <p id="pet-preview-meta" class="pet-preview-meta mb-0"></p>
+                </header>
+
+                @* Stage 3: Directed Focus Chapters (One thing at a time) *@
+                <div class="pet-preview-focus-area" data-preview-stage="3">
+                    <div class="pet-preview-tabs" role="tablist" aria-label="Pet preview focus sections">
+                        <button type="button" class="pet-preview-tab is-active" role="tab" aria-selected="true"
+                                aria-controls="pet-preview-panel-story" data-focus-tab="story">
+                            1. Story
+                        </button>
+                        <button type="button" class="pet-preview-tab" role="tab" aria-selected="false"
+                                aria-controls="pet-preview-panel-health" data-focus-tab="health">
+                            2. Health
+                        </button>
+                        <button type="button" class="pet-preview-tab" role="tab" aria-selected="false"
+                                aria-controls="pet-preview-panel-rescuer" data-focus-tab="rescuer">
+                            3. Rescuer
+                        </button>
+                    </div>
+
+                    <div class="pet-preview-panel-viewport">
+                        <section id="pet-preview-panel-story" class="pet-preview-panel is-active" role="tabpanel" data-focus-panel="story">
+                            <p id="pet-preview-story" class="pet-preview-story"></p>
+                            <ul id="pet-preview-traits" class="trait-list pet-preview-traits" aria-label="Personality traits"></ul>
+                        </section>
+
+                        <section id="pet-preview-panel-health" class="pet-preview-panel" role="tabpanel" data-focus-panel="health" hidden>
+                            <dl class="pet-preview-health-list">
+                                <div>
+                                    <dt>Health</dt>
+                                    <dd id="pet-preview-health"></dd>
+                                </div>
+                                <div>
+                                    <dt>Vaccination</dt>
+                                    <dd id="pet-preview-vaccination"></dd>
+                                </div>
+                                <div>
+                                    <dt>Spayed / Neutered</dt>
+                                    <dd id="pet-preview-spayed"></dd>
+                                </div>
+                                <div id="pet-preview-medical-row" hidden>
+                                    <dt>Medical notes</dt>
+                                    <dd id="pet-preview-medical"></dd>
+                                </div>
+                            </dl>
+                        </section>
+
+                        <section id="pet-preview-panel-rescuer" class="pet-preview-panel" role="tabpanel" data-focus-panel="rescuer" hidden>
+                            <div class="pet-preview-rescuer-box">
+                                <div class="fw-semibold" id="pet-preview-rescuer-name"></div>
+                                <div id="pet-preview-rescuer-badge-wrap" class="mt-1" hidden>
+                                    <span class="verified-tag" id="pet-preview-rescuer-badge"></span>
+                                </div>
+                                <p class="small text-muted mt-2 mb-2" id="pet-preview-rescuer-location"></p>
+                                <a id="pet-preview-rescuer-link" href="#" class="btn btn-sm btn-outline-primary rounded-pill" hidden>View rescuer profile</a>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="pet-preview-step-bar">
+                        <span id="pet-preview-step-indicator" class="small text-muted">Focus 1 of 3 · Story</span>
+                        <button type="button" id="pet-preview-next-focus" class="pet-preview-next-step">Next: Health &rarr;</button>
+                    </div>
+                </div>
+
+                @* Stage 4: Clear Single Primary Action + Calm Pet-to-Pet Spotlight Stepper *@
+                <footer class="pet-preview-footer" data-preview-stage="4">
+                    <div class="pet-preview-cta-row">
+                        <a id="pet-preview-primary-cta" href="#" class="btn btn-primary rounded-pill px-4" hidden>Adopt</a>
+                        <a id="pet-preview-details-link" href="#" class="btn btn-outline-primary rounded-pill px-3">View full profile</a>
+                    </div>
+                    <div class="pet-preview-pager" aria-label="Browse pets in preview">
+                        <button type="button" id="pet-preview-prev-pet" class="btn btn-sm btn-light rounded-pill">&larr; Previous pet</button>
+                        <span id="pet-preview-pet-pos" class="small text-muted">1 / 1</span>
+                        <button type="button" id="pet-preview-next-pet" class="btn btn-sm btn-light rounded-pill">Next pet &rarr;</button>
+                    </div>
+                </footer>
+            </div>
+        </div>
+    </div>
+</div>

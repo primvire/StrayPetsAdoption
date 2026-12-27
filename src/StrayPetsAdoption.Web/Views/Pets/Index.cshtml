@@ -6,6 +6,7 @@
 @{
     ViewData["Title"] = "Browse pets";
     ViewData["Feed"] = true;
+    ViewData["EnablePetPreview"] = true;
     var results = Model.Results;
     var criteria = Model.Criteria;
     var heading = criteria.SavedOnly ? "Your saved pets"
@@ -21,8 +22,12 @@
         || criteria.Traits.Count > 0 || criteria.Sort != PetSortOrder.Newest
         || (criteria.Status is not null && criteria.Status != PetStatus.NeedsFoster && criteria.Status != PetStatus.Adopted);
 }
+@section Styles {
+    <link rel="stylesheet" href="~/css/pet-preview.css" asp-append-version="true" />
+}
 @section Scripts {
     <script src="~/js/address-cascade.js" asp-append-version="true"></script>
+    <script src="~/js/pet-preview.js" asp-append-version="true"></script>
 }
 <section class="feed-card feed-header" aria-labelledby="browse-title">
     <div class="feed-header-row">
@@ -232,6 +237,7 @@ else if (results.TotalCount == 0 && (criteria.Status != PetStatus.NeedsFoster ||
             <div class="col"><partial name="_PetCard" model="new StrayPetsAdoption.Web.ViewModels.SavedPets.PetCardModel(pet, Model.Hearts)" /></div>
         }
     </div>
+    <partial name="_PetPreviewModal" />
 }
 
 @if (results.TotalPages > 1)
