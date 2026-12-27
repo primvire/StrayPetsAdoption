@@ -173,19 +173,6 @@
         }
     </div>
 
-    @if (results.TotalPages > 1)
-    {
-        <nav class="mt-3 d-flex gap-3 no-print" aria-label="Pages">
-            @if (results.PageNumber > 1)
-            {
-                <a asp-action="Index" asp-all-route-data="Model.RouteFor(results.PageNumber - 1)">Previous</a>
-            }
-            <span>Page @results.PageNumber of @results.TotalPages</span>
-            @if (results.PageNumber < results.TotalPages)
-            {
-                <a asp-action="Index" asp-all-route-data="Model.RouteFor(results.PageNumber + 1)">Next</a>
-            }
-        </nav>
-    }
+    <partial name="_Pagination" model='PaginationModel.From(results, p => Url.Action("Index", PaginationModel.ToRoutes(Model.RouteFor(p)))!, itemLabel: "saved pets", cssClass: "no-print")' />
     </div>
 }

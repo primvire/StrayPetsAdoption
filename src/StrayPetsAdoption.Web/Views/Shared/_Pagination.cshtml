@@ -1,0 +1,87 @@
+@model PaginationModel
+@if (Model.TotalPages > 1)
+{
+    var hasPrev = Model.PageNumber > 1;
+    var hasNext = Model.PageNumber < Model.TotalPages;
+    var navClass = string.IsNullOrWhiteSpace(Model.CssClass)
+        ? "fe-pagination"
+        : $"fe-pagination {Model.CssClass}";
+    var labelSuffix = string.IsNullOrWhiteSpace(Model.ItemLabel) ? string.Empty : $" {Model.ItemLabel}";
+
+    <nav class="@navClass" aria-label="@Model.AriaLabel">
+        <ul class="fe-pagination-list">
+            <li class="fe-page-item fe-page-nav @(hasPrev ? null : "is-disabled")">
+                @if (hasPrev)
+                {
+                    <a class="fe-page-link" rel="prev" href="@Model.PageUrl(Model.PageNumber - 1)" aria-label="Previous page">
+                        <span aria-hidden="true">&larr;</span>
+                        <span>Previous</span>
+                    </a>
+                }
+                else
+                {
+                    <span class="fe-page-link" aria-disabled="true">
+                        <span aria-hidden="true">&larr;</span>
+                        <span>Previous</span>
+                    </span>
+                }
+            </li>
+
+            @foreach (var number in Model.PageNumbers)
+            {
+                if (number is null)
+                {
+                    <li class="fe-page-item fe-page-ellipsis" aria-hidden="true">
+                        <span class="fe-page-dots">&hellip;</span>
+                    </li>
+                }
+                else if (number.Value == Model.PageNumber)
+                {
+                    <li class="fe-page-item fe-page-number is-active">
+                        <span class="fe-page-link" aria-current="page">@number.Value</span>
+                    </li>
+                }
+                else
+                {
+                    <li class="fe-page-item fe-page-number">
+                        <a class="fe-page-link" href="@Model.PageUrl(number.Value)" aria-label="Page @number.Value">@number.Value</a>
+                    </li>
+                }
+            }
+
+            <li class="fe-page-mobile-status" aria-hidden="true">Page @Model.PageNumber / @Model.TotalPages</li>
+
+            <li class="fe-page-item fe-page-nav @(hasNext ? null : "is-disabled")">
+                @if (hasNext)
+                {
+                    <a class="fe-page-link" rel="next" href="@Model.PageUrl(Model.PageNumber + 1)" aria-label="Next page">
+                        <span>Next</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
+                }
+                else
+                {
+                    <span class="fe-page-link" aria-disabled="true">
+                        <span>Next</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </span>
+                }
+            </li>
+        </ul>
+
+        <p class="fe-pagination-meta">
+            @if (Model.HasRange)
+            {
+                @:Showing @Model.FirstItem&ndash;@Model.LastItem of @Model.TotalCount@labelSuffix
+            }
+            else if (Model.TotalCount is > 0)
+            {
+                @:Page @Model.PageNumber of @Model.TotalPages &middot; @Model.TotalCount@labelSuffix
+            }
+            else
+            {
+                @:Page @Model.PageNumber of @Model.TotalPages
+            }
+        </p>
+    </nav>
+}

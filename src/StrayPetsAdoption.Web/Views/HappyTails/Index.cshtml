@@ -182,17 +182,4 @@ else
     </div>
 }
 
-@if (results.TotalPages > 1)
-{
-    <nav class="mt-4 d-flex justify-content-center align-items-center gap-3" aria-label="Pages">
-        @if (results.PageNumber > 1)
-        {
-            <a class="btn btn-outline-primary btn-sm rounded-pill px-3" asp-action="Index" asp-all-route-data="Model.RouteFor(results.PageNumber - 1)">&larr; Previous</a>
-        }
-        <span class="small text-muted">Page @results.PageNumber of @results.TotalPages</span>
-        @if (results.PageNumber < results.TotalPages)
-        {
-            <a class="btn btn-outline-primary btn-sm rounded-pill px-3" asp-action="Index" asp-all-route-data="Model.RouteFor(results.PageNumber + 1)">Next &rarr;</a>
-        }
-    </nav>
-}
+<partial name="_Pagination" model='PaginationModel.From(results, p => Url.Action("Index", PaginationModel.ToRoutes(Model.RouteFor(p)))!, itemLabel: "stories")' />

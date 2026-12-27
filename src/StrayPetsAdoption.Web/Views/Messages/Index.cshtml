@@ -56,17 +56,4 @@ else
     </div>
 }
 
-@if (results.TotalPages > 1)
-{
-    <nav class="d-flex gap-3" aria-label="Pages">
-        @if (results.PageNumber > 1)
-        {
-            <a asp-action="Index" asp-route-search="@Model.Search" asp-route-show="@(Model.UnreadOnly ? "unread" : "all")" asp-route-pageNumber="@(results.PageNumber - 1)">Previous</a>
-        }
-        <span>Page @results.PageNumber of @results.TotalPages</span>
-        @if (results.PageNumber < results.TotalPages)
-        {
-            <a asp-action="Index" asp-route-search="@Model.Search" asp-route-show="@(Model.UnreadOnly ? "unread" : "all")" asp-route-pageNumber="@(results.PageNumber + 1)">Next</a>
-        }
-    </nav>
-}
+<partial name="_Pagination" model='PaginationModel.From(results, p => Url.Action("Index", new { search = Model.Search, show = Model.UnreadOnly ? "unread" : "all", pageNumber = p })!, itemLabel: "conversations")' />

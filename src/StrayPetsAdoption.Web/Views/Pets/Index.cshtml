@@ -237,17 +237,4 @@ else if (results.TotalCount == 0 && (criteria.Status != PetStatus.NeedsFoster ||
     <partial name="_PetPreviewModal" />
 }
 
-@if (results.TotalPages > 1)
-{
-    <nav class="feed-pager" aria-label="Pages">
-        @if (results.PageNumber > 1)
-        {
-            <a class="btn btn-light rounded-pill" asp-action="Index" asp-all-route-data="criteria.ToRouteValues(results.PageNumber - 1)">Previous</a>
-        }
-        <span class="text-muted small">Page @results.PageNumber of @results.TotalPages</span>
-        @if (results.PageNumber < results.TotalPages)
-        {
-            <a class="btn btn-light rounded-pill" asp-action="Index" asp-all-route-data="criteria.ToRouteValues(results.PageNumber + 1)">Next</a>
-        }
-    </nav>
-}
+<partial name="_Pagination" model='PaginationModel.From(results, p => Url.Action("Index", PaginationModel.ToRoutes(criteria.ToRouteValues(p)))!, itemLabel: "pets")' />

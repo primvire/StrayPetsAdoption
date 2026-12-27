@@ -114,17 +114,4 @@ else
     </div>
 }
 
-@if (results.TotalPages > 1)
-{
-    <nav class="d-flex gap-3" aria-label="Pages">
-        @if (results.PageNumber > 1)
-        {
-            <a asp-action="Index" asp-route-status="@Model.Status" asp-route-showAll="@(Model.Status is null ? "true" : null)" asp-route-pageNumber="@(results.PageNumber - 1)">Previous</a>
-        }
-        <span>Page @results.PageNumber of @results.TotalPages</span>
-        @if (results.PageNumber < results.TotalPages)
-        {
-            <a asp-action="Index" asp-route-status="@Model.Status" asp-route-showAll="@(Model.Status is null ? "true" : null)" asp-route-pageNumber="@(results.PageNumber + 1)">Next</a>
-        }
-    </nav>
-}
+<partial name="~/Views/Shared/_Pagination.cshtml" model='PaginationModel.From(results, p => Url.Action("Index", new { status = Model.Status, showAll = Model.Status is null ? "true" : null, pageNumber = p })!, itemLabel: "reports")' />

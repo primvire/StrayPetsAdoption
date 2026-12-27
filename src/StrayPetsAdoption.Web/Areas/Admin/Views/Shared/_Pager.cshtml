@@ -1,21 +1,15 @@
 @model (int PageNumber, int TotalPages, string? Search, string FlagName, bool Flagged)
-@if (Model.TotalPages > 1)
-{
-    string Link(int page) => Url.Action("Index", new Dictionary<string, string?>
+@{
+    var pager = new PaginationModel
     {
-        ["search"] = Model.Search,
-        [Model.FlagName] = Model.Flagged ? "true" : null,
-        ["pageNumber"] = page.ToString(),
-    })!;
-    <nav class="d-flex gap-3" aria-label="Pages">
-        @if (Model.PageNumber > 1)
+        PageNumber = Model.PageNumber,
+        TotalPages = Model.TotalPages,
+        PageUrl = page => Url.Action("Index", PaginationModel.ToRoutes(new Dictionary<string, string?>
         {
-            <a href="@Link(Model.PageNumber - 1)">Previous</a>
-        }
-        <span>Page @Model.PageNumber of @Model.TotalPages</span>
-        @if (Model.PageNumber < Model.TotalPages)
-        {
-            <a href="@Link(Model.PageNumber + 1)">Next</a>
-        }
-    </nav>
+            ["search"] = Model.Search,
+            [Model.FlagName] = Model.Flagged ? "true" : null,
+            ["pageNumber"] = page.ToString(),
+        }))!,
+    };
 }
+<partial name="~/Views/Shared/_Pagination.cshtml" model="pager" />
