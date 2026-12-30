@@ -107,40 +107,68 @@
         }).observe(document.body, { childList: true, subtree: true });
     }
 
-    // ---- Card tilt and glare: only for a real mouse or trackpad, never on touch.
+    // ---- 3D Tilt & Glare + Dot-Field Cursor Reveal: only for a real mouse or trackpad, never on touch.
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
     if (!finePointer.matches) return;
 
-    const MaxTilt = 3.5; // degrees
-    const tiltSelector = ".pet-card, .band-card";
+    const tiltSelector = ".pet-card, .band-card, .hero-photo, .offset-card, .pet-preview-photo-frame, .paw-card:not(.is-flipped):not(.is-matched)";
+    const dotFieldSelector = ".hero, .paw-game-hero";
     let frame = 0;
 
+    function maxTiltFor(el) {
+        if (el.matches(".hero-photo, .paw-card")) return 5;
+        if (el.matches(".offset-card, .pet-preview-photo-frame")) return 3;
+        return 3.8;
+    }
+
     document.addEventListener("pointermove", event => {
-        const card = event.target instanceof Element ? event.target.closest(tiltSelector) : null;
-        if (!card) return;
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
+        const card = target.closest(tiltSelector);
+        const dotField = target.closest(dotFieldSelector);
+        if (!card && !dotField) return;
 
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() => {
-            const rect = card.getBoundingClientRect();
-            const x = (event.clientX - rect.left) / rect.width;  // 0 … 1
-            const y = (event.clientY - rect.top) / rect.height;  // 0 … 1
-            card.classList.add("is-tilting");
-            card.style.setProperty("--tilt-x", `${((0.5 - y) * MaxTilt * 2).toFixed(2)}deg`);
-            card.style.setProperty("--tilt-y", `${((x - 0.5) * MaxTilt * 2).toFixed(2)}deg`);
-            card.style.setProperty("--glare-x", `${(x * 100).toFixed(1)}%`);
-            card.style.setProperty("--glare-y", `${(y * 100).toFixed(1)}%`);
+            if (card) {
+                const rect = card.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) {
+                    const x = (event.clientX - rect.left) / rect.width;
+                    const y = (event.clientY - rect.top) / rect.height;
+                    const max = maxTiltFor(card);
+                    card.classList.add("is-tilting");
+                    card.style.setProperty("--tilt-x", `${((0.5 - y) * max * 2).toFixed(2)}deg`);
+                    card.style.setProperty("--tilt-y", `${((x - 0.5) * max * 2).toFixed(2)}deg`);
+                    card.style.setProperty("--glare-x", `${(x * 100).toFixed(1)}%`);
+                    card.style.setProperty("--glare-y", `${(y * 100).toFixed(1)}%`);
+                }
+            }
+            if (dotField) {
+                const rect = dotField.getBoundingClientRect();
+                dotField.classList.add("is-dot-active");
+                dotField.style.setProperty("--dot-x", `${(event.clientX - rect.left).toFixed(1)}px`);
+                dotField.style.setProperty("--dot-y", `${(event.clientY - rect.top).toFixed(1)}px`);
+            }
         });
     }, { passive: true });
 
     document.addEventListener("pointerout", event => {
-        const card = event.target instanceof Element ? event.target.closest(tiltSelector) : null;
-        if (!card || (event.relatedTarget instanceof Node && card.contains(event.relatedTarget))) return;
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
 
-        cancelAnimationFrame(frame);
-        card.classList.remove("is-tilting");
-        card.style.removeProperty("--tilt-x");
-        card.style.removeProperty("--tilt-y");
-        card.style.removeProperty("--glare-x");
-        card.style.removeProperty("--glare-y");
+        const card = target.closest(tiltSelector);
+        if (card && !(event.relatedTarget instanceof Node && card.contains(event.relatedTarget))) {
+            cancelAnimationFrame(frame);
+            card.classList.remove("is-tilting");
+            card.style.removeProperty("--tilt-x");
+            card.style.removeProperty("--tilt-y");
+            card.style.removeProperty("--glare-x");
+            card.style.removeProperty("--glare-y");
+        }
+
+        const dotField = target.closest(dotFieldSelector);
+        if (dotField && !(event.relatedTarget instanceof Node && dotField.contains(event.relatedTarget))) {
+            dotField.classList.remove("is-dot-active");
+        }
     }, { passive: true });
 })();

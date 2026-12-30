@@ -52,6 +52,21 @@
         let files = [];
         let cover = 0;
         let urls = [];
+        let dragFrom = -1;
+        let lastDragX = 0;
+        let justDroppedIndex = -1;
+
+        function movePhoto(fromIndex, toIndex) {
+            if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= files.length || toIndex >= files.length) return;
+            const [moved] = files.splice(fromIndex, 1);
+            files.splice(toIndex, 0, moved);
+            if (cover === fromIndex) cover = toIndex;
+            else if (fromIndex < cover && toIndex >= cover) cover -= 1;
+            else if (fromIndex > cover && toIndex <= cover) cover += 1;
+            justDroppedIndex = toIndex;
+            status.textContent = `Moved ${moved.name} to position ${toIndex + 1}.`;
+            sync();
+        }
 
         function sync() {
             if (canEdit) {
@@ -70,7 +85,50 @@
             preview.hidden = files.length === 0;
             files.forEach((file, index) => {
                 const item = document.createElement("li");
-                item.className = "photo-tile" + (chooseCover && index === cover ? " is-cover" : "");
+                item.className = "photo-tile"
+                    + (chooseCover && index === cover ? " is-cover" : "")
+                    + (index === justDroppedIndex ? " just-dropped" : "");
+
+                // Physics drag-and-drop reorder when multiple photos are staged.
+                if (canEdit && files.length > 1) {
+                    item.draggable = true;
+                    item.title = "Drag to reorder photos";
+                    item.addEventListener("dragstart", event => {
+                        dragFrom = index;
+                        lastDragX = event.clientX;
+                        item.classList.add("is-dragging");
+                        if (event.dataTransfer) {
+                            event.dataTransfer.effectAllowed = "move";
+                            event.dataTransfer.setData("text/plain", String(index));
+                        }
+                    });
+                    item.addEventListener("drag", event => {
+                        if (!event.clientX) return;
+                        const vx = Math.max(-10, Math.min(10, (event.clientX - lastDragX) * 0.6));
+                        lastDragX = event.clientX;
+                        item.style.setProperty("--drag-tilt", `${vx.toFixed(1)}deg`);
+                    });
+                    item.addEventListener("dragover", event => {
+                        if (dragFrom === -1 || dragFrom === index) return;
+                        event.preventDefault();
+                        item.classList.add("is-drop-target");
+                    });
+                    item.addEventListener("dragleave", () => item.classList.remove("is-drop-target"));
+                    item.addEventListener("drop", event => {
+                        event.preventDefault();
+                        item.classList.remove("is-drop-target");
+                        const source = dragFrom;
+                        dragFrom = -1;
+                        movePhoto(source, index);
+                    });
+                    item.addEventListener("dragend", () => {
+                        dragFrom = -1;
+                        item.classList.remove("is-dragging");
+                        item.style.removeProperty("--drag-tilt");
+                        preview.querySelectorAll(".is-drop-target").forEach(el => el.classList.remove("is-drop-target"));
+                    });
+                }
+
                 const img = document.createElement("img");
                 img.src = urls[index];
                 img.alt = `Preview of ${file.name}`;
@@ -99,6 +157,7 @@
                 item.appendChild(actions);
                 preview.appendChild(item);
             });
+            justDroppedIndex = -1;
         }
 
         function button(text, label, onClick, danger) {

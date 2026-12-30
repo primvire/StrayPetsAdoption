@@ -102,7 +102,13 @@
                     <div class="pet-preview-cta-row">
                         <a id="pet-preview-primary-cta" href="#" class="btn btn-primary rounded-pill px-4" hidden>Adopt</a>
                         <a id="pet-preview-details-link" href="#" class="btn btn-outline-primary rounded-pill px-3">View full profile</a>
-                        <button type="button" id="pet-preview-copy-link" class="btn btn-light rounded-pill px-3">Copy link</button>
+                        <button type="button" id="pet-preview-copy-link" class="btn btn-light rounded-pill px-3 pet-copy-btn">
+                            <span class="morph-icon-stack" aria-hidden="true">
+                                <span class="morph-icon morph-icon-default">&#128279;</span>
+                                <span class="morph-icon morph-icon-active">&#10003;</span>
+                            </span>
+                            <span id="pet-preview-copy-label">Copy link</span>
+                        </button>
                     </div>
                     <div class="pet-preview-pager" aria-label="Browse pets in preview">
                         <button type="button" id="pet-preview-prev-pet" class="btn btn-sm btn-light rounded-pill">&larr; Previous pet</button>

@@ -182,6 +182,30 @@ body.pet-preview-open .pet-grid {
   justify-content: center;
   overflow: hidden;
   min-height: 320px;
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --glare-x: 50%;
+  --glare-y: 50%;
+  transform: perspective(1000px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pet-preview-photo-frame.is-tilting {
+  transition: transform 0.1s ease-out;
+}
+
+.pet-preview-photo-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle 260px at var(--glare-x) var(--glare-y), rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 68%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.pet-preview-photo-frame.is-tilting::after {
+  opacity: 1;
 }
 
 .pet-preview-img {
@@ -342,6 +366,13 @@ body.pet-preview-open .pet-grid {
 
 .pet-preview-panel-viewport {
   min-height: 150px;
+  max-height: 240px;
+  overflow-y: auto;
+  transition: height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  /* Reasoning-scroll style soft top/bottom fade edges */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 12px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 12px), transparent 100%);
+  padding: 6px 0 8px;
 }
 
 .pet-preview-panel.is-active {

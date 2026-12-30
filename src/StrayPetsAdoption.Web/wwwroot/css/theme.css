@@ -198,7 +198,15 @@ a { text-underline-offset: 2px; }
   padding: .55rem 1.1rem;
 }
 
-.form-select { padding-right: 2.5rem; }
+.form-select {
+  padding-right: 2.5rem;
+  appearance: none;
+  -webkit-appearance: none;
+  background-repeat: no-repeat;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 textarea.form-control { border-radius: 16px; }
 .form-control::placeholder { color: #3b5269; }
 .form-control:focus, .form-select:focus { background-color: #c3def3; border-color: var(--blue); }
@@ -1905,4 +1913,223 @@ small, .small, .form-text { font-weight: 400; }
 :where(a, button, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 2px;
+}
+
+/* ---- 3D Tilt High-Craft & 10 Signature Transitions ---- */
+
+/* 3D Tilt on Home Hero stacked photos and Quick Action / How-It-Works offset cards */
+.hero-photo {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+}
+.hero-photo.is-tilting {
+  transition: transform .1s ease-out, box-shadow .22s var(--smooth-ease);
+  transform: perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) translateY(-6px) scale(1.02) !important;
+}
+
+.offset-card {
+  position: relative;
+  overflow: hidden;
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --glare-x: 50%;
+  --glare-y: 50%;
+}
+.offset-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle 220px at var(--glare-x) var(--glare-y), rgba(255, 255, 255, .36), rgba(255, 255, 255, 0) 70%);
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+.offset-card.is-tilting {
+  transition: transform .12s ease-out, box-shadow .18s var(--lift-ease);
+  transform: perspective(900px) translate(-2px, -2px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+}
+.offset-card.is-tilting::after { opacity: 1; }
+
+/* 1. Physics Drag & Drop (Pet Listing Photo Reorder) */
+.photo-tile[draggable="true"] { cursor: grab; }
+.photo-tile.is-dragging {
+  cursor: grabbing;
+  opacity: .88;
+  transform: scale(1.05) rotate(var(--drag-tilt, 0deg));
+  box-shadow: 0 14px 28px rgba(35, 77, 132, .28);
+  transition: transform .08s ease-out, box-shadow .14s ease;
+  z-index: 4;
+}
+.photo-tile.is-drop-target {
+  border-color: var(--blue-deep);
+  border-style: dashed;
+  transform: scale(.96);
+  transition: transform .16s var(--spring-ease), border-color .14s ease;
+}
+.photo-tile.just-dropped {
+  animation: photoDropSettle .34s var(--spring-ease);
+}
+@keyframes photoDropSettle {
+  0% { transform: scale(1.08); }
+  65% { transform: scale(.97); }
+  100% { transform: scale(1); }
+}
+
+/* 2. Hue Rotation (subtle hover shimmer on Quick Match primary CTA) */
+#qm-go:hover {
+  animation: feHueGlow 2.4s ease-in-out infinite alternate;
+}
+@keyframes feHueGlow {
+  from { filter: hue-rotate(-8deg) brightness(1.02); }
+  to { filter: hue-rotate(10deg) brightness(1.05); }
+}
+
+/* 3. Flipping Chevron (Filters drawer button & Topbar dropdown) */
+.fe-chevron {
+  display: inline-block;
+  font-size: .85em;
+  line-height: 1;
+  transition: transform .22s var(--smooth-ease);
+}
+[aria-expanded="true"] > .fe-chevron {
+  transform: rotate(180deg);
+}
+.topbar .dropdown-toggle::after {
+  transition: transform .22s var(--smooth-ease);
+}
+.topbar .dropdown-toggle.show::after {
+  transform: rotate(180deg);
+}
+
+/* 4. Morphing Icons (Copy Link & Save Heart cross-rotate/scale morph) */
+.pet-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+}
+.morph-icon-stack {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1em;
+  height: 1em;
+}
+.morph-icon {
+  grid-area: 1 / 1;
+  transition: transform .24s var(--spring-ease), opacity .18s ease;
+}
+.morph-icon-active {
+  opacity: 0;
+  transform: scale(.4) rotate(-40deg);
+  color: var(--green);
+  font-weight: 700;
+}
+.pet-copy-btn.is-copied .morph-icon-default {
+  opacity: 0;
+  transform: scale(.4) rotate(40deg);
+}
+.pet-copy-btn.is-copied .morph-icon-active {
+  opacity: 1;
+  transform: scale(1.1) rotate(0deg);
+}
+.heart-btn svg {
+  transition: transform .24s var(--spring-ease);
+}
+.heart-btn[aria-pressed="true"] svg {
+  transform: scale(1.14);
+}
+
+/* 6. Overshoot Toggle (Springy bounce on pill toggles, tabs, and checkboxes) */
+.choice-pill, .tag-toggle, .qm-pill, .pet-preview-tab, .paw-diff-btn {
+  transition: transform .22s cubic-bezier(.34, 1.56, .64, 1), background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+.btn-check:checked + .choice-pill,
+.btn-check:checked + .tag-toggle,
+.qm-pill.is-active,
+.pet-preview-tab.is-active,
+.paw-diff-btn.is-active {
+  animation: feOvershootPop .28s cubic-bezier(.34, 1.56, .64, 1);
+}
+.form-check-input:checked {
+  animation: feOvershootPop .24s cubic-bezier(.34, 1.56, .64, 1);
+}
+@keyframes feOvershootPop {
+  0% { transform: scale(.9); }
+  60% { transform: scale(1.07); }
+  100% { transform: scale(1); }
+}
+
+/* 7. Stacking Banners (Sonner-style stacked floating alert notices) */
+.feed-alert {
+  position: relative;
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(35, 77, 132, .12);
+  transition: transform .24s var(--lift-ease), box-shadow .24s var(--lift-ease), opacity .2s ease;
+  animation: feBannerStackIn .32s var(--lift-ease);
+}
+.feed-alert + .feed-alert {
+  margin-top: -.6rem;
+  transform: scale(.97);
+  opacity: .92;
+  z-index: 1;
+}
+.feed-alert + .feed-alert:hover {
+  transform: translateY(4px) scale(1);
+  opacity: 1;
+  z-index: 2;
+}
+@keyframes feBannerStackIn {
+  from { opacity: 0; transform: translateY(-10px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 8. Diagonal Badge Pop (notification counters & urgent/status badges) */
+.topbar-badge,
+.chat-icon-badge,
+#pet-preview-status,
+.badge.bg-danger {
+  transform-origin: left bottom;
+  animation: diagBadgePop .34s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+@keyframes diagBadgePop {
+  0% { opacity: 0; transform: translate(-6px, 6px) scale(.72); }
+  65% { opacity: 1; transform: translate(1px, -1px) scale(1.06); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+/* 9. Ease-Out Resize (Browse Pets Filters collapse) */
+#browse-filters.collapsing {
+  transition: height .28s var(--lift-ease);
+}
+
+/* 10. Dot Field Reveal (Cursor-illuminated subtle dot texture on Home Hero) */
+.hero {
+  position: relative;
+  --dot-x: 50%;
+  --dot-y: 50%;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(35, 77, 132, .22) 1.5px, transparent 1.5px);
+  background-size: 18px 18px;
+  -webkit-mask-image: radial-gradient(circle 220px at var(--dot-x) var(--dot-y), #000 0%, transparent 72%);
+  mask-image: radial-gradient(circle 220px at var(--dot-x) var(--dot-y), #000 0%, transparent 72%);
+  opacity: 0;
+  transition: opacity .28s var(--smooth-ease);
+}
+.hero.is-dot-active::before {
+  opacity: 1;
+}
+.hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero::before, .offset-card::after { display: none; }
+  .fe-chevron, .topbar .dropdown-toggle::after, .morph-icon { transition: none; }
+  #qm-go:hover, .topbar-badge, .chat-icon-badge, #pet-preview-status, .badge.bg-danger { animation: none; }
 }

@@ -96,12 +96,14 @@
 
     const tabBtns = Array.from(dialog.querySelectorAll("[data-focus-tab]"));
     const panels = Array.from(dialog.querySelectorAll("[data-focus-panel]"));
+    const panelViewport = dialog.querySelector(".pet-preview-panel-viewport");
     const stepIndicatorEl = document.getElementById("pet-preview-step-indicator");
     const nextFocusBtn = document.getElementById("pet-preview-next-focus");
 
     const primaryCtaEl = document.getElementById("pet-preview-primary-cta");
     const detailsLinkEl = document.getElementById("pet-preview-details-link");
     const copyLinkBtn = document.getElementById("pet-preview-copy-link");
+    const copyLinkLabel = document.getElementById("pet-preview-copy-label");
     const prevPetBtn = document.getElementById("pet-preview-prev-pet");
     const nextPetBtn = document.getElementById("pet-preview-next-pet");
     const petPosEl = document.getElementById("pet-preview-pet-pos");
@@ -133,10 +135,11 @@
         return list;
     }
 
-    function setFocusTab(key) {
+    function setFocusTab(key, animateHeight = true) {
         currentFocusKey = FOCUS_STEPS.some(s => s.key === key) ? key : "story";
         const stepIdx = FOCUS_STEPS.findIndex(s => s.key === currentFocusKey);
         const step = FOCUS_STEPS[stepIdx];
+        const prevHeight = animateHeight && panelViewport && !backdrop.hidden ? panelViewport.offsetHeight : 0;
 
         for (const btn of tabBtns) {
             const active = btn.dataset.focusTab === currentFocusKey;
@@ -147,6 +150,22 @@
             const active = panel.dataset.focusPanel === currentFocusKey;
             panel.hidden = !active;
             panel.classList.toggle("is-active", active);
+        }
+        if (panelViewport && prevHeight > 0) {
+            panelViewport.style.height = "auto";
+            const nextHeight = panelViewport.offsetHeight;
+            if (Math.abs(nextHeight - prevHeight) > 2) {
+                panelViewport.style.height = `${prevHeight}px`;
+                void panelViewport.offsetHeight;
+                panelViewport.style.height = `${nextHeight}px`;
+                const onEnd = () => {
+                    panelViewport.style.height = "";
+                    panelViewport.removeEventListener("transitionend", onEnd);
+                };
+                panelViewport.addEventListener("transitionend", onEnd);
+            } else {
+                panelViewport.style.height = "";
+            }
         }
         if (stepIndicatorEl) {
             stepIndicatorEl.textContent = `Focus ${stepIdx + 1} of ${FOCUS_STEPS.length} · ${step.label}`;
@@ -268,7 +287,9 @@
                 clearTimeout(copyResetTimer);
                 copyResetTimer = null;
             }
-            copyLinkBtn.textContent = "Copy link";
+            copyLinkBtn.classList.remove("is-copied");
+            if (copyLinkLabel) copyLinkLabel.textContent = "Copy link";
+            else copyLinkBtn.textContent = "Copy link";
         }
 
         const multiplePets = items.length > 1;
@@ -276,7 +297,7 @@
         if (nextPetBtn) nextPetBtn.disabled = !multiplePets;
         if (petPosEl) petPosEl.textContent = `${currentIndex + 1} / ${items.length}`;
 
-        setFocusTab("story");
+        setFocusTab("story", false);
         replayStaging();
     }
 
@@ -360,10 +381,14 @@
         const pet = items[currentIndex].data;
         const url = new URL(pet.detailsUrl, root.location?.origin || window.location.origin).href;
         const markCopied = () => {
-            copyLinkBtn.textContent = "Copied! ✓";
+            copyLinkBtn.classList.add("is-copied");
+            if (copyLinkLabel) copyLinkLabel.textContent = "Copied!";
+            else copyLinkBtn.textContent = "Copied! ✓";
             if (copyResetTimer) clearTimeout(copyResetTimer);
             copyResetTimer = setTimeout(() => {
-                copyLinkBtn.textContent = "Copy link";
+                copyLinkBtn.classList.remove("is-copied");
+                if (copyLinkLabel) copyLinkLabel.textContent = "Copy link";
+                else copyLinkBtn.textContent = "Copy link";
                 copyResetTimer = null;
             }, 1600);
         };
