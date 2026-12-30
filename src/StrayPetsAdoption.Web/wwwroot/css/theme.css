@@ -2133,3 +2133,48 @@ small, .small, .form-text { font-weight: 400; }
   .fe-chevron, .topbar .dropdown-toggle::after, .morph-icon { transition: none; }
   #qm-go:hover, .topbar-badge, .chat-icon-badge, #pet-preview-status, .badge.bg-danger { animation: none; }
 }
+
+/* ---- Magnetic Buttons (desktop fine pointer only; uses independent `translate` so existing transforms stay intact) ---- */
+@media (hover: hover) and (pointer: fine) {
+  .hero-actions .btn,
+  .offset-card .btn,
+  #qm-go,
+  #back-to-top,
+  #pet-preview-primary-cta,
+  .pet-preview-close,
+  .carousel-step,
+  .gallery-nav,
+  .chat-icon-btn {
+    translate: var(--mag-x, 0px) var(--mag-y, 0px);
+    transition-property: translate, transform, background-color, border-color, color, box-shadow, opacity;
+    transition-duration: .36s, .2s, .16s, .16s, .16s, .2s, .2s;
+    transition-timing-function: cubic-bezier(.34, 1.56, .64, 1), var(--lift-ease), ease, ease, ease, ease, ease;
+  }
+
+  .hero-actions .btn.is-magnetic,
+  .offset-card .btn.is-magnetic,
+  #qm-go.is-magnetic,
+  #back-to-top.is-magnetic,
+  #pet-preview-primary-cta.is-magnetic,
+  .pet-preview-close.is-magnetic,
+  .carousel-step.is-magnetic,
+  .gallery-nav.is-magnetic,
+  .chat-icon-btn.is-magnetic {
+    transition-duration: .1s, .14s, .16s, .16s, .16s, .18s, .18s;
+    transition-timing-function: ease-out, var(--lift-ease), ease, ease, ease, ease, ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-actions .btn,
+  .offset-card .btn,
+  #qm-go,
+  #back-to-top,
+  #pet-preview-primary-cta,
+  .pet-preview-close,
+  .carousel-step,
+  .gallery-nav,
+  .chat-icon-btn {
+    translate: 0 0 !important;
+  }
+}
